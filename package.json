@@ -76,7 +76,6 @@
     "eslint-config-next": "16.4.6",
     "jsdom": "^31.0.1",
     "playwright": "^1.64.0",
-    "prettier": "3.9.9",
     "sharp": "0.35.5",
     "supabase": "3.4.0",
     "tailwindcss": "^4.3.3",
