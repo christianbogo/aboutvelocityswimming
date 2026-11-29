@@ -1,9 +1,7 @@
-import { forwardRef } from "react";
+import { forwardRef, type ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/classes";
-import { motion } from "framer-motion";
-import type { HTMLMotionProps } from "framer-motion";
 
-export interface ButtonProps extends HTMLMotionProps<"button"> {
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "outline" | "ghost" | "danger";
   size?: "sm" | "md" | "lg";
 }
@@ -11,12 +9,10 @@ export interface ButtonProps extends HTMLMotionProps<"button"> {
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "primary", size = "md", ...props }, ref) => {
     return (
-      <motion.button
-        whileHover={{ scale: 1.01 }}
-        whileTap={{ scale: 0.98 }}
+      <button
         ref={ref}
         className={cn(
-          "inline-flex items-center justify-center font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer",
+          "inline-flex items-center justify-center font-semibold transition-all motion-safe:enabled:hover:scale-[1.01] motion-safe:enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer",
           {
             "bg-accent text-primary-ink hover:bg-accent-hover active:bg-[#065343] shadow-xs":
               variant === "primary",

@@ -1,18 +1,14 @@
-import { forwardRef } from "react";
+import { forwardRef, type HTMLAttributes } from "react";
 import { cn } from "@/lib/classes";
-import { motion } from "framer-motion";
-import type { HTMLMotionProps } from "framer-motion";
 
-type CardProps = HTMLMotionProps<"div">;
+type CardProps = HTMLAttributes<HTMLDivElement>;
 
 export const Card = forwardRef<HTMLDivElement, CardProps>(
   ({ className, ...props }, ref) => (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
+    <div
       ref={ref}
       className={cn(
-        "rounded-2xl bg-surface border border-border shadow-xs p-5 md:p-6 text-text-primary",
+        "rounded-2xl bg-surface border border-border shadow-xs p-5 md:p-6 text-text-primary motion-safe:animate-card-enter",
         className,
       )}
       {...props}

@@ -28,6 +28,18 @@
   --color-brand-accent-hover: var(--accent-hover);
   --color-brand-accent-light: var(--background-alt);
   --color-brand-accent-muted: var(--background-alt);
+  --animate-card-enter: card-enter 200ms ease-out;
+
+  @keyframes card-enter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 }
 :root {
   --primary-ink: #fff;
