@@ -189,6 +189,7 @@ export function createAccountAutosave(
   }
 
   return {
+    athleteKey: key,
     getSnapshot: () => state,
     subscribe(listener: () => void) {
       listeners.add(listener);

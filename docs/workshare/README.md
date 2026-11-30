@@ -129,6 +129,23 @@ RPCs mirror these operations: `list_workshare_seasons`, `create_workshare_season
 adopts the legacy quotas, actual changes to obsolete scalar quota/current-season
 fields are rejected, including direct table writes. Use scoped requirements instead.
 
+## TeamUnify registration review
+
+Open **Admin → Registration → Upload export** and select the full TeamUnify
+`.xlsx` report. The browser reads the first worksheet by header name and sends
+only registration names, contact emails, roster assignments, account/member
+status, and source row numbers. The four competitive roster names retain their
+site group. Other named rosters map to Other. Blank rosters remain unassigned.
+
+Each proposal shows the site and export values. Approve applies the displayed
+change. Archive for manual fixing saves it in a shared staff queue, and Decline
+dismisses it. Both decisions can be revisited after refresh or a later upload.
+Missing registrations produce archive proposals. Ambiguous household matches,
+transfers, and possible athlete renames need manual review to preserve identity
+and Times links. Tickets, workshare settings and hours retain their own editors.
+
+Apply `20261130204544_workshare_registration_review.sql` before releasing the registration tab.
+
 ## Workbook preparation and CLI editing
 
 Prepare a registration export without changing the workbook or database:
@@ -208,8 +225,7 @@ and the distinction between maintained smoke checks and older targeted scripts.
 
 ## Account editor and workshare preferences
 
-The Accounts table has a Columns menu for Athletes, General, Starlight, and Apple
-Capital. Choices are remembered in this browser. Edit opens a persistent form on
+The Accounts table shows group chips and has a Columns menu for Athletes and Hours. Choices are remembered in this browser. Edit opens a persistent form on
 the right and temporarily collapses navigation. The editor fills the screen height
 and scrolls independently. Drag its divider, use Left/Right arrows, or press Enter
 to reset the split. The left table becomes a clickable account picker with only
@@ -217,8 +233,8 @@ search; hidden archive and training-group filters do not limit that picker. Sele
 another account flushes both account and required-hours edits first. Invalid drafts
 stay open. Done closes the editor and restores the full table and sidebar preference.
 On narrow screens the picker and editor stack vertically. Add account stays beside
-the Accounts and Tickets tabs. An account’s tickets appear first in its editor,
-without category or date filters; those filters remain on the all-accounts Tickets tab.
+the Accounts and Tickets tabs. Tickets follow the athlete cards. Open All expands
+the account and each athlete and loads the selected account’s season tickets.
 
 Require Workshare defaults to Yes for existing and new accounts. No makes the
 account exempt across seasons, with zero effective required hours on the table and
@@ -234,8 +250,8 @@ Older clients may omit them without resetting either field. Apply migration
 
 ## Archiving and athlete navigation
 
-The account editor places Archive/Unarchive account beside Done. Each athlete
-has Archive/Unarchive beside their name, followed by the settings button.
+Each card has a pencil for editing. Opening the account card reveals Archive or
+Unarchive account beside Open All. Each athlete card reveals its own archive action.
 Archived athletes appear in the fixed Archived filter, have no training-group
 assignment, and cannot be selected for group moves. Unarchiving leaves them
 unassigned. A database trigger enforces this for older clients as well.

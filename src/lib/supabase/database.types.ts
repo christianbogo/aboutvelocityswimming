@@ -1740,6 +1740,8 @@ export type Database = {
         Args: { season_id: string }
         Returns: Json
       }
+      read_workshare_registration: { Args: never; Returns: Json }
+      review_workshare_registration: { Args: { input: Json }; Returns: undefined }
       list_workshare_accounts: { Args: never; Returns: Json }
       list_workshare_seasons: { Args: never; Returns: Json }
       list_workshare_tickets: { Args: { input: Json }; Returns: Json }

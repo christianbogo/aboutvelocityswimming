@@ -6,6 +6,7 @@ import { Button } from "@/components/shared/Button";
 import type { WorkshareAccount } from "../../lib/accounts";
 import type { AccountSeasonSummary, WorkshareSeason } from "../../lib/tickets";
 import styles from "./Accounts.module.css";
+import { fixedGroupNames } from "../../lib/athletes";
 import { useAuth } from "@/features/auth/context";
 
 export const accountColumns = [
@@ -124,6 +125,9 @@ export function AccountTableRow({
   onSelect: () => void;
   onAddTicket: () => void;
 }) {
+  const groups = fixedGroupNames.filter((name) =>
+    account.athletes.some((athlete) => !athlete.isArchived && athlete.trainingGroup === name),
+  );
   return (
     <tr
       className={styles.accountRow}
@@ -149,6 +153,11 @@ export function AccountTableRow({
           <span className="mt-1 block text-xs font-normal text-text-secondary">
             {account.emails.join(" · ") || "No email listed"}
           </span>
+          {groups.length > 0 && (
+            <span className="mt-2 flex flex-wrap gap-1" aria-label="Practice groups">
+              {groups.map((group) => <span key={group} className={styles.groupChip}>{group}</span>)}
+            </span>
+          )}
           {compact && account.athletes.length > 0 && (
             <span className="mt-1 block text-xs font-normal text-text-secondary">
               {account.athletes.map((athlete) => athlete.fullName).join(" · ")}

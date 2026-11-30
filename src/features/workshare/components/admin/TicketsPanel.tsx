@@ -30,10 +30,12 @@ export function TicketsPanel({
   onAdd,
   onReuse,
   onEditingChange,
+  loadAccountTickets = false,
 }: {
   season: WorkshareSeason;
   accounts: WorkshareAccount[];
   accountId?: string;
+  loadAccountTickets?: boolean;
   revision: number;
   onChanged: () => void;
   onAdd: (accountId?: string) => void;
@@ -41,7 +43,7 @@ export function TicketsPanel({
   onEditingChange?: (editing: boolean) => void;
 }) {
   const [requestedAccount, setRequestedAccount] = useState<string>();
-  const enabled = !accountId || requestedAccount === accountId;
+  const enabled = !accountId || loadAccountTickets || requestedAccount === accountId;
   const [category, setCategory] = useState<TicketCategory | "">("");
   const [filterAccountId, setFilterAccountId] = useState("");
   const [from, setFrom] = useState("");

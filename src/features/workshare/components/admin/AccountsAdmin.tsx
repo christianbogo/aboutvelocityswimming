@@ -34,13 +34,15 @@ import {
 import { useSidebarFocus } from "@/components/shared/ToolSidebarFocus";
 import styles from "./Accounts.module.css";
 import { AccountPaneDivider } from "./AccountPaneDivider";
+import { RegistrationPanel } from "./RegistrationPanel";
 import { AthletesPanel } from "./AthletesPanel";
 import { loadTrainingGroups, type TrainingGroup } from "../../lib/athletes";
 
-const adminTabs = ["accounts", "athletes", "tickets"] as const;
+const adminTabs = ["accounts", "athletes", "tickets", "registration"] as const;
 
 export function AccountsAdmin() {
   const [groups, setGroups] = useState<TrainingGroup[]>([]);
+  const [registrationBusy, setRegistrationBusy] = useState(false);
   const [athleteEditing, setAthleteEditing] = useState(false);
   const [accounts, setAccounts] = useState<WorkshareAccount[]>([]);
   const [loading, setLoading] = useState(true);
@@ -59,12 +61,8 @@ export function AccountsAdmin() {
     template?: WorkshareTicket;
   } | null>(null);
   const params = useSearchParams();
-  const tab =
-    params.get("tab") === "athletes"
-      ? "athletes"
-      : params.get("tab") === "tickets"
-        ? "tickets"
-        : "accounts";
+  const tab = adminTabs.find((value) => value === params.get("tab")) ?? "accounts";
+  const showSeasonControls = tab === "accounts" || tab === "tickets";
   const season =
     seasons.find((item) => item.id === params.get("season")) ??
     defaultSeason(seasons);
@@ -227,7 +225,7 @@ export function AccountsAdmin() {
     ticketEditing ||
     composer !== null ||
     seasonDialog ||
-    athleteEditing;
+    athleteEditing || registrationBusy;
   const seasonSelector = (
     <label className="relative grid gap-1 text-xs font-semibold leading-4">
       <span className="sr-only">Workshare season</span>
@@ -340,12 +338,12 @@ export function AccountsAdmin() {
                     ? "Accounts"
                     : value === "athletes"
                       ? "Athletes"
-                      : "Tickets"}
+                      : value === "registration" ? "Registration" : "Tickets"}
                 </button>
               ))}
             </div>
           </div>
-          {tab !== "athletes" && (
+          {showSeasonControls && (
             <div className="flex flex-wrap items-end gap-2">
               <button
                 type="button"
@@ -387,13 +385,13 @@ export function AccountsAdmin() {
             </div>
           )}
         </div>
-        {tab !== "athletes" && !loading && !seasons.length && !error && (
+        {showSeasonControls && !loading && !seasons.length && !error && (
           <div className="rounded-xl border border-border bg-surface p-4 text-sm text-text-secondary">
             Create the first season to adopt the required hours already entered
             and start adding completed-hours tickets.
           </div>
         )}
-        {tab !== "athletes" &&
+        {showSeasonControls &&
           summaryResult?.seasonId === season?.id &&
           summaryResult?.error && (
             <div
@@ -417,7 +415,16 @@ export function AccountsAdmin() {
           aria-labelledby={`${tabId}-${tab}`}
           className={styles.tabPanel}
         >
-          {tab === "athletes" ? (
+          {tab === "registration" ? (
+            <RegistrationPanel
+              onBusyChange={setRegistrationBusy}
+              onApproved={() => { setAttempt((value) => value + 1); ticketsChanged(); }}
+              onOpenAccount={(id) => {
+                const account = accounts.find((item) => item.id === id);
+                if (account) void selectAccount(account);
+              }}
+            />
+          ) : tab === "athletes" ? (
             <AthletesPanel
               onOpenAccount={(id) => {
                 const account = accounts.find((item) => item.id === id);

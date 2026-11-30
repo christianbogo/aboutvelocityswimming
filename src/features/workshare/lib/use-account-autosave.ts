@@ -21,6 +21,7 @@ export function useAccountAutosave(
   }, [autosave]);
   return {
     ...state,
+    athleteKey: autosave.athleteKey,
     setDraft: autosave.setDraft,
     setEmails: autosave.setEmails,
     flush: autosave.flush,

@@ -177,9 +177,7 @@ try {
   await page.getByText("Columns", { exact: true }).click();
   for (const column of [
     "Athletes",
-    "General hours",
-    "Starlight hours",
-    "Apple Capital hours",
+    "Hours",
   ])
     await page.getByRole("checkbox", { name: column, exact: true }).uncheck();
   assert.equal(await table.getByRole("columnheader").count(), 2);
@@ -197,13 +195,11 @@ try {
   await page.getByText("Columns", { exact: true }).click();
   for (const column of [
     "Athletes",
-    "General hours",
-    "Starlight hours",
-    "Apple Capital hours",
+    "Hours",
   ])
     await page.getByRole("checkbox", { name: column, exact: true }).check();
   await page.getByText("Columns", { exact: true }).click();
-  assert.equal(await table.getByRole("columnheader").count(), 6);
+  assert.equal(await table.getByRole("columnheader").count(), 4);
   const actions = await table
     .getByRole("button", { name: /^(Edit |Add ticket for )/ })
     .evaluateAll((buttons) =>
@@ -284,14 +280,10 @@ try {
     exact: true,
   });
   assert.ok(
-    (await ticketRegion.boundingBox()).y <
-      (
-        await form
-          .getByLabel("Account full name", { exact: true })
-          .boundingBox()
-      ).y,
-    "Tickets are first.",
+    (await ticketRegion.boundingBox()).y > (await form.getByRole("heading", { name: "Athletes", exact: true }).boundingBox()).y,
+    "Tickets follow the athletes.",
   );
+  await form.getByRole("button", { name: "Open All" }).click();
   for (const filter of ["Ticket category", "From date", "To date"])
     assert.equal(
       await ticketRegion.getByLabel(filter, { exact: true }).count(),
@@ -352,6 +344,7 @@ try {
     .click();
   form = page.getByRole("form", { name: `Edit ${secondName}`, exact: true });
   await form.waitFor();
+  await form.getByRole("button", { name: "Edit account details" }).click();
   const switchedPosition = await pane.boundingBox();
   assert.equal(switchedPosition.x, initialPosition.x);
   assert.equal(switchedPosition.width, initialPosition.width);
@@ -404,12 +397,13 @@ try {
     "Invalid drafts block account switching.",
   );
   await form.getByLabel("Account / athlete emails").fill(email);
-  await form.getByLabel("General hours required", { exact: true }).fill("7");
+  await form.getByLabel("General", { exact: true }).fill("7");
   await page
     .getByRole("button", { name: `Select ${firstName}`, exact: true })
     .click();
   form = page.getByRole("form", { name: `Edit ${firstName}`, exact: true });
   await form.waitFor();
+  await form.getByRole("button", { name: "Edit account details" }).click();
   assert.match(
     await form.getByLabel("Note to Account", { exact: true }).inputValue(),
     /waived/,
@@ -458,7 +452,7 @@ try {
   );
   assert.equal(
     await table.getByRole("columnheader").count(),
-    6,
+    4,
     "Closing restores full table.",
   );
   // The editor keeps ticket creation and correction available in its narrow pane.
@@ -466,6 +460,7 @@ try {
     .getByRole("button", { name: `Select ${firstName}`, exact: true })
     .click();
   form = page.getByRole("form", { name: `Edit ${firstName}`, exact: true });
+  await form.getByRole("button", { name: "Load Tickets", exact: true }).click();
   await form.getByRole("button", { name: "Add ticket", exact: true }).click();
   let dialog = page.getByRole("dialog", { name: "Add ticket", exact: true });
   await dialog.getByLabel("Work date", { exact: true }).fill(`${year}-06-01`);

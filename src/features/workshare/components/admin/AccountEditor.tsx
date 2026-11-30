@@ -8,7 +8,7 @@ import {
   useState,
   type Ref,
 } from "react";
-import { Plus, Settings } from "lucide-react";
+import { Plus, Pencil } from "lucide-react";
 import { Input } from "@/components/shared/Input";
 import { Button } from "@/components/shared/Button";
 import { useUpdateBlocker } from "@/hooks/useUpdateBlocker";
@@ -21,6 +21,7 @@ import {
   type RosterAthlete,
   type WorkshareAccount,
 } from "../../lib/accounts";
+import { fixedGroupNames } from "../../lib/athletes";
 import { useAccountAutosave } from "../../lib/use-account-autosave";
 import {
   type AccountSeasonSummary,
@@ -35,7 +36,7 @@ import {
 import { TicketsPanel } from "./TicketsPanel";
 import styles from "./Accounts.module.css";
 
-const defaultPracticeGroups = ["Seniors", "Juniors", "Age Groupers", "Prep", "Other"];
+const defaultPracticeGroups = [...fixedGroupNames];
 
 function TimesLink({
   value,
@@ -184,6 +185,7 @@ export function AccountEditor({
 }) {
   const {
     draft,
+    athleteKey,
     setDraft,
     emails,
     setEmails,
@@ -201,20 +203,24 @@ export function AccountEditor({
     requirementsDraft?.seasonId === season?.id
       ? requirementsDraft
       : summary?.requirements;
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(!account.id);
+  const [loadAccountTickets, setLoadAccountTickets] = useState(false);
   const [athleteSettings, setAthleteSettings] = useState<
     Record<number, boolean>
   >({});
   const [closing, setClosing] = useState(false);
   const formId = useId();
   const form = useRef<HTMLFormElement>(null);
+  const initialFocus = useRef(
+    account.id ? "[data-edit-account]" : "[data-account-name]",
+  );
   const requirementsEditor = useRef<RequirementsHandle>(null);
   const reloadRequested = useRef(false);
   useEffect(() => {
     const panel = form.current?.closest("aside");
     if (panel) panel.scrollTop = 0;
     form.current
-      ?.querySelector<HTMLInputElement>("[data-account-name]")
+      ?.querySelector<HTMLElement>(initialFocus.current)
       ?.focus({ preventScroll: true });
     if (window.matchMedia("(max-width: 900px)").matches)
       form.current?.scrollIntoView({ block: "start" });
@@ -236,7 +242,9 @@ export function AccountEditor({
     if (results.some((result) => !result)) {
       setSettingsOpen(true);
       setAthleteSettings(
-        Object.fromEntries(draft.athletes.map((_, index) => [index, true])),
+        Object.fromEntries(
+          draft.athletes.map((athlete) => [athleteKey(athlete), true]),
+        ),
       );
       form.current?.reportValidity();
       form.current
@@ -287,16 +295,34 @@ export function AccountEditor({
           </Button>
           <Button
             type="button"
-            variant="outline"
             size="sm"
-            disabled={busy || closing || switching || reloadRequired}
-            onClick={() => setDraft({ ...draft, isArchived: !draft.isArchived })}
+            variant="outline"
+            disabled={closing || switching}
+            onClick={() => {
+              setSettingsOpen(true);
+              setAthleteSettings(
+                Object.fromEntries(
+                  draft.athletes.map((athlete) => [athleteKey(athlete), true]),
+                ),
+              );
+              setLoadAccountTickets(true);
+            }}
           >
-            {draft.isArchived ? "Unarchive account" : "Archive account"}
+            Open All
           </Button>
-          <h2 className="min-w-0 flex-1 break-words text-lg font-bold">
-            {draft.fullName || "New account"}
-          </h2>
+          {settingsOpen && draft.id && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={busy || closing || switching || reloadRequired}
+              onClick={() =>
+                setDraft({ ...draft, isArchived: !draft.isArchived })
+              }
+            >
+              {draft.isArchived ? "Unarchive account" : "Archive account"}
+            </Button>
+          )}
           {!draft.id && !reloadRequired && (
             <Button
               type="button"
@@ -352,8 +378,98 @@ export function AccountEditor({
         disabled={closing || switching}
         className="space-y-5 disabled:opacity-60"
       >
-        <div className="space-y-2">
-          <div className="flex items-end gap-3">
+        <section
+          className={styles.profileCard}
+          aria-label="Registration account"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className={styles.cardLabel}>
+                Account · {draft.isArchived ? "Archived" : "Active"}
+              </p>
+              <h2 className="text-lg font-semibold">
+                {draft.fullName || "New account"}
+              </h2>
+            </div>
+            <button
+              type="button"
+              data-edit-account
+              className={styles.editIcon}
+              aria-label="Edit account details"
+              aria-expanded={settingsOpen}
+              aria-controls={`${formId}-settings`}
+              onClick={() => setSettingsOpen(!settingsOpen)}
+            >
+              <Pencil className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+          {!settingsOpen && (
+            <div
+              className={styles.cardSummary}
+              aria-label="Account settings summary"
+            >
+              <p>
+                {emails
+                  .split(/[\n;,]+/)
+                  .map((email) => email.trim())
+                  .filter(Boolean)
+                  .join(" · ") || "No emails"}
+              </p>
+              <p>
+                {draft.requireWorkshare === false
+                  ? "Workshare not required"
+                  : "Workshare required"}
+              </p>
+              {season && !summaryLoading && !summaryError ? (
+                <div className="mt-2 border-t border-border pt-3">
+                  <p className="mb-2">
+                    {season.name} · Hours completed / required
+                  </p>
+                  <dl className="flex flex-wrap gap-x-5 gap-y-2">
+                    {(
+                      [
+                        ["General", "general", "generalHoursRequired"],
+                        ["Starlight", "starlight", "starlightHoursRequired"],
+                        [
+                          "Apple Capital",
+                          "appleCapital",
+                          "appleCapitalHoursRequired",
+                        ],
+                      ] as const
+                    ).map(([label, completed, required]) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd className="font-semibold tabular-nums text-text-primary">
+                          {summary?.completed[completed] ?? 0} /{" "}
+                          {draft.requireWorkshare === false
+                            ? 0
+                            : (displayedRequirements?.[required] ?? "unset")}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ) : (
+                <p>
+                  {!season
+                    ? "No season selected"
+                    : summaryLoading
+                      ? "Loading hours…"
+                      : "Hours unavailable"}
+                </p>
+              )}
+              {draft.workshareNote && (
+                <p className="whitespace-pre-line">
+                  Note: {draft.workshareNote}
+                </p>
+              )}
+            </div>
+          )}
+          <div
+            id={`${formId}-settings`}
+            hidden={!settingsOpen}
+            className="space-y-4"
+          >
             <label className="grid w-full min-w-0 max-w-xs content-start gap-1 text-xs font-semibold leading-4">
               <span>Account full name</span>
               <Input
@@ -366,155 +482,90 @@ export function AccountEditor({
                 }
               />
             </label>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 w-11 shrink-0 p-0"
-              aria-label="Account settings"
-              aria-expanded={settingsOpen}
-              aria-controls={`${formId}-settings`}
-              onClick={() => setSettingsOpen((open) => !open)}
-            >
-              <Settings className="size-4" aria-hidden="true" />
-            </Button>
-          </div>
-          {!settingsOpen && (
-            <p
-              className="text-xs text-text-secondary"
-              aria-label="Account settings summary"
-            >
-              {[
-                emails
-                  .trim()
-                  .split(/[\n;,]+/)
-                  .map((email) => email.trim())
-                  .filter(Boolean)
-                  .join(", ") || "No emails",
-                draft.requireWorkshare === false
-                  ? "Workshare not required"
-                  : "Workshare required",
-                season
-                  ? summaryLoading
-                    ? "Loading hours…"
-                    : summaryError
-                      ? "Hours unavailable"
-                      : `Required hours: General ${displayedRequirements?.generalHoursRequired ?? "unset"}, Starlight ${displayedRequirements?.starlightHoursRequired ?? "unset"}, Apple Capital ${displayedRequirements?.appleCapitalHoursRequired ?? "unset"}`
-                  : "No season",
-                draft.workshareNote ? `Note: ${draft.workshareNote}` : "",
-                draft.isArchived ? "Archived" : "Active",
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-          )}
-        </div>
-        <div
-          id={`${formId}-settings`}
-          hidden={!settingsOpen}
-          className="space-y-4"
-        >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="grid w-full min-w-0 max-w-sm content-start gap-1 text-xs font-semibold leading-4">
-              <span>Account / athlete emails</span>
-              <textarea
-                rows={3}
-                className="block w-full rounded-lg border border-border bg-surface p-3 text-sm font-normal"
-                value={emails}
-                placeholder="One email per line"
-                onChange={(event) => setEmails(event.target.value)}
-              />
-            </label>
-          </div>
-          <section
-            aria-label="Workshare settings"
-            className="space-y-3 border-t border-border pt-4"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-semibold">Require Workshare</h3>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-label="Require Workshare"
-                aria-checked={draft.requireWorkshare !== false}
-                className={styles.requireToggle}
-                onClick={() =>
-                  setDraft({
-                    ...draft,
-                    requireWorkshare: draft.requireWorkshare === false,
-                  })
-                }
-              >
-                <span aria-hidden="true" className={styles.switchTrack}>
-                  <span />
-                </span>
-                {draft.requireWorkshare === false ? "No" : "Yes"}
-              </button>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="grid w-full min-w-0 max-w-sm content-start gap-1 text-xs font-semibold leading-4">
+                <span>Account / athlete emails</span>
+                <textarea
+                  rows={3}
+                  className="block w-full rounded-lg border border-border bg-surface p-3 text-sm font-normal"
+                  value={emails}
+                  placeholder="One email per line"
+                  onChange={(event) => setEmails(event.target.value)}
+                />
+              </label>
             </div>
-
-            {season && draft.id && !summaryLoading && !summaryError ? (
-              <RequirementsEditor
-                key={`${season.id}-${draft.id}`}
-                ref={requirementsEditor}
-                requirements={
-                  summary?.requirements ?? {
-                    accountId: draft.id,
-                    seasonId: season.id,
-                    generalHoursRequired: null,
-                    starlightHoursRequired: null,
-                    appleCapitalHoursRequired: null,
-                    updatedAt: null,
+            <section
+              aria-label="Workshare settings"
+              className="space-y-3 border-t border-border pt-4"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold">Require Workshare</h3>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-label="Require Workshare"
+                  aria-checked={draft.requireWorkshare !== false}
+                  className={styles.requireToggle}
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      requireWorkshare: draft.requireWorkshare === false,
+                    })
                   }
-                }
-                onSaved={onRequirementsSaved}
-                onDraftChange={setRequirementsDraft}
-              />
-            ) : (
-              <p className="text-xs text-text-secondary">
-                {!season
-                  ? "Select a season to set hours."
-                  : summaryError
-                    ? "Hours unavailable. Retry above."
-                    : summaryLoading
-                      ? "Loading hours…"
-                      : "Save the account to set hours."}
-              </p>
-            )}
-            <label className="grid gap-1 text-xs font-semibold">
-              <span>Note to Account</span>
-              <textarea
-                rows={3}
-                maxLength={2000}
-                aria-label="Note to Account"
-                className="w-full rounded-lg border border-border bg-surface p-3 text-sm font-normal"
-                value={draft.workshareNote ?? ""}
-                onChange={(event) =>
-                  setDraft({ ...draft, workshareNote: event.target.value })
-                }
-              />
-            </label>
-            <div className="w-fit self-start">
-            </div>
-          </section>
-        </div>
-        {season && draft.id && (
-          <section
-            aria-label="Tickets and work completed"
-            className="border-b border-border pb-5"
-          >
-            <TicketsPanel
-              season={season}
-              accounts={allAccounts}
-              accountId={draft.id}
-              revision={ticketRevision}
-              onChanged={onTicketsChanged}
-              onAdd={() => onAddTicket(draft.id!)}
-              onReuse={onReuse}
-              onEditingChange={onTicketEditingChange}
-            />
-          </section>
-        )}
+                >
+                  <span aria-hidden="true" className={styles.switchTrack}>
+                    <span />
+                  </span>
+                  {draft.requireWorkshare === false ? "No" : "Yes"}
+                </button>
+              </div>
+
+              {season && draft.id && !summaryLoading && !summaryError ? (
+                <RequirementsEditor
+                  key={`${season.id}-${draft.id}`}
+                  ref={requirementsEditor}
+                  requirements={
+                    summary?.requirements ?? {
+                      accountId: draft.id,
+                      seasonId: season.id,
+                      generalHoursRequired: null,
+                      starlightHoursRequired: null,
+                      appleCapitalHoursRequired: null,
+                      updatedAt: null,
+                    }
+                  }
+                  onSaved={onRequirementsSaved}
+                  onDraftChange={setRequirementsDraft}
+                />
+              ) : (
+                <p className="text-xs text-text-secondary">
+                  {!season
+                    ? "Select a season to set hours."
+                    : summaryError
+                      ? "Hours unavailable. Retry above."
+                      : summaryLoading
+                        ? "Loading hours…"
+                        : "Save the account to set hours."}
+                </p>
+              )}
+              <label className="grid gap-1 text-xs font-semibold">
+                <span>Note to Account</span>
+                <textarea
+                  rows={3}
+                  maxLength={2000}
+                  aria-label="Note to Account"
+                  className="w-full rounded-lg border border-border bg-surface p-3 text-sm font-normal"
+                  value={draft.workshareNote ?? ""}
+                  onChange={(event) =>
+                    setDraft({ ...draft, workshareNote: event.target.value })
+                  }
+                />
+              </label>
+            </section>
+          </div>
+        </section>
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-sm font-semibold">Athletes</h3>
@@ -522,31 +573,74 @@ export function AccountEditor({
               type="button"
               variant="outline"
               size="sm"
-              onClick={() =>
+              onClick={() => {
+                const athlete: RosterAthlete = {
+                  fullName: "",
+                  trainingGroup: "",
+                  timesAthleteId: null,
+                  isArchived: false,
+                };
+                setAthleteSettings((previous) => ({
+                  ...previous,
+                  [athleteKey(athlete)]: true,
+                }));
                 setDraft((previous) => ({
                   ...previous,
-                  athletes: [
-                    ...previous.athletes,
-                    {
-                      fullName: "",
-                      trainingGroup: "",
-                      timesAthleteId: null,
-                      isArchived: false,
-                    },
-                  ],
-                }))
-              }
+                  athletes: [...previous.athletes, athlete],
+                }));
+              }}
             >
               <Plus className="mr-1 size-3" aria-hidden="true" />
               Add athlete
             </Button>
           </div>
           {draft.athletes.map((athlete, index) => (
-            <div
-              key={index}
-              className={`space-y-3 ${index > 0 ? "border-t border-border pt-4" : ""}`}
-            >
-              <div className="flex items-end gap-3">
+            <div key={athleteKey(athlete)} className={styles.profileCard}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h4 className="font-semibold">
+                    {athlete.fullName || "New athlete"}
+                  </h4>
+                  {!athleteSettings[athleteKey(athlete)] && (
+                    <div
+                      aria-label={`Settings summary: ${athlete.fullName || "New athlete"}`}
+                      className={styles.cardSummary}
+                    >
+                      <p>
+                        <span className={styles.groupChip}>
+                          {athlete.trainingGroup || "Unassigned"}
+                        </span>{" "}
+                        · {athlete.isArchived ? "Archived" : "Active"}
+                      </p>
+                      <p>
+                        {athlete.timesAthleteId
+                          ? `Times ID: ${athlete.timesAthleteId}`
+                          : "Times not linked"}
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className={styles.editIcon}
+                  aria-label={`Edit athlete details: ${athlete.fullName || "New athlete"}`}
+                  aria-expanded={!!athleteSettings[athleteKey(athlete)]}
+                  aria-controls={`${formId}-athlete-${index}`}
+                  onClick={() =>
+                    setAthleteSettings((previous) => ({
+                      ...previous,
+                      [athleteKey(athlete)]: !previous[athleteKey(athlete)],
+                    }))
+                  }
+                >
+                  <Pencil className="size-4" aria-hidden="true" />
+                </button>
+              </div>
+              <div
+                id={`${formId}-athlete-${index}`}
+                hidden={!athleteSettings[athleteKey(athlete)]}
+                className="space-y-3"
+              >
                 <label className="grid w-full min-w-0 max-w-xs content-start gap-1 text-xs font-semibold leading-4">
                   <span>Athlete full name</span>
                   <Input
@@ -563,49 +657,15 @@ export function AccountEditor({
                   variant="outline"
                   className="h-11 shrink-0"
                   aria-label={`${athlete.isArchived ? "Unarchive" : "Archive"} athlete: ${athlete.fullName}`}
-                  onClick={() => changeAthlete(index, {
-                    isArchived: !athlete.isArchived,
-                    trainingGroup: "",
-                  })}
+                  onClick={() =>
+                    changeAthlete(index, {
+                      isArchived: !athlete.isArchived,
+                      trainingGroup: "",
+                    })
+                  }
                 >
                   {athlete.isArchived ? "Unarchive" : "Archive"}
                 </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-11 w-11 shrink-0 p-0"
-                  aria-label={`Athlete settings: ${athlete.fullName || "New athlete"}`}
-                  aria-expanded={!!athleteSettings[index]}
-                  aria-controls={`${formId}-athlete-${index}`}
-                  onClick={() =>
-                    setAthleteSettings((previous) => ({
-                      ...previous,
-                      [index]: !previous[index],
-                    }))
-                  }
-                >
-                  <Settings className="size-4" aria-hidden="true" />
-                </Button>
-              </div>
-              {!athleteSettings[index] && (
-                <p
-                  className="text-xs text-text-secondary"
-                  aria-label={`Settings summary: ${athlete.fullName || "New athlete"}`}
-                >
-                  {[
-                    athlete.trainingGroup || "No practice group",
-                    athlete.timesAthleteId
-                      ? `Times ID: ${athlete.timesAthleteId}`
-                      : "Times not linked",
-                    athlete.isArchived ? "Archived" : "Active",
-                  ].join(" · ")}
-                </p>
-              )}
-              <div
-                id={`${formId}-athlete-${index}`}
-                hidden={!athleteSettings[index]}
-                className="space-y-3"
-              >
                 <fieldset className="space-y-2" disabled={athlete.isArchived}>
                   <legend className="text-xs font-semibold">
                     Practice group
@@ -677,6 +737,25 @@ export function AccountEditor({
           )}
         </div>
 
+        {season && draft.id && (
+          <section
+            aria-label="Tickets and work completed"
+            className="space-y-3 border-t border-border pt-4"
+          >
+            <h3 className="text-sm font-semibold">Tickets</h3>
+            <TicketsPanel
+              loadAccountTickets={loadAccountTickets}
+              season={season}
+              accounts={allAccounts}
+              accountId={draft.id}
+              revision={ticketRevision}
+              onChanged={onTicketsChanged}
+              onAdd={() => onAddTicket(draft.id!)}
+              onReuse={onReuse}
+              onEditingChange={onTicketEditingChange}
+            />
+          </section>
+        )}
         {error && (
           <p role="alert" className="text-sm text-red-600">
             {error}

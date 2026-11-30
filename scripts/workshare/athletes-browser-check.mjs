@@ -106,7 +106,7 @@ try {
     .fill(prefix);
   await page.getByText(`${prefix} Family`, { exact: true }).click();
   await page
-    .getByRole("button", { name: `Athlete settings: ${prefix} Alex` })
+    .getByRole("button", { name: `Edit athlete details: ${prefix} Alex` })
     .click();
   const groupSelect = page.getByRole("radio", { name: "None", exact: true }).first();
   assert.equal(await page.getByRole("radio", { name: "Seniors", exact: true }).isChecked(), true);

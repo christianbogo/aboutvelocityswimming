@@ -121,13 +121,13 @@ it("keeps account and athlete settings collapsed until requested and preserves e
   expect(
     screen.queryByRole("checkbox", { name: "Archive athlete" }),
   ).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Account settings" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit account details" }));
   const emails = screen.getByRole("textbox", {
     name: "Account / athlete emails",
   });
   fireEvent.change(emails, { target: { value: "parent@example.test" } });
-  fireEvent.click(screen.getByRole("button", { name: "Account settings" }));
-  fireEvent.click(screen.getByRole("button", { name: "Account settings" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit account details" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit account details" }));
   expect(
     (
       screen.getByRole("textbox", {
@@ -136,19 +136,18 @@ it("keeps account and athlete settings collapsed until requested and preserves e
     ).value,
   ).toBe("parent@example.test");
   expect(screen.queryByLabelText("Account settings summary")).toBeNull();
-  fireEvent.change(
-    screen.getByRole("spinbutton", { name: "General" }),
-    { target: { value: "12" } },
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Account settings" }));
+  fireEvent.change(screen.getByRole("spinbutton", { name: "General" }), {
+    target: { value: "12" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Edit account details" }));
   expect(
     screen.getByLabelText("Account settings summary").textContent,
-  ).toContain("General 12");
+  ).toContain("General0 / 12");
   expect(
     screen.getByLabelText("Account settings summary").textContent,
   ).toContain("parent@example.test");
   fireEvent.click(
-    screen.getByRole("button", { name: "Athlete settings: Test Athlete" }),
+    screen.getByRole("button", { name: "Edit athlete details: Test Athlete" }),
   );
   expect(
     screen.getByRole("button", { name: "Archive athlete: Test Athlete" }),
@@ -156,9 +155,117 @@ it("keeps account and athlete settings collapsed until requested and preserves e
   expect(screen.queryByLabelText("Settings summary: Test Athlete")).toBeNull();
   fireEvent.click(screen.getByRole("radio", { name: "Seniors" }));
   fireEvent.click(
-    screen.getByRole("button", { name: "Athlete settings: Test Athlete" }),
+    screen.getByRole("button", { name: "Edit athlete details: Test Athlete" }),
   );
   expect(
     screen.getByLabelText("Settings summary: Test Athlete").textContent,
   ).toContain("Seniors");
+});
+
+it("opens every card and loads the family's tickets below its athletes", async () => {
+  const { AccountEditor } =
+    await import("@/features/workshare/components/admin/AccountEditor");
+  const { emptyAccount } = await import("@/features/workshare/lib/accounts");
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.mocked(loadTickets).mockResolvedValue(emptyPage);
+  const athletes = ["One", "Two"].map((name) => ({
+    id: name,
+    fullName: name,
+    trainingGroup: "Prep",
+    timesAthleteId: null,
+    isArchived: false,
+  }));
+  render(
+    React.createElement(AccountEditor, {
+      account: {
+        ...emptyAccount(),
+        id: "family",
+        fullName: "Family",
+        athletes,
+      },
+      season: props.season,
+      onClose: vi.fn(),
+      onSaved: vi.fn(),
+      onAddTicket: vi.fn(),
+      onReuse: vi.fn(),
+      onRequirementsSaved: vi.fn(),
+      onTicketsChanged: vi.fn(),
+      onTicketEditingChange: vi.fn(),
+      ref: React.createRef(),
+      summaryLoading: false,
+      ticketRevision: 0,
+      allAccounts: [],
+      switching: false,
+    }),
+  );
+  expect(
+    screen.queryByRole("textbox", { name: "Athlete full name" }),
+  ).toBeNull();
+  expect(screen.queryByRole("button", { name: "Archive account" })).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Archive athlete: One" }),
+  ).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Open All" }));
+  expect(
+    screen.getAllByRole("textbox", { name: "Athlete full name" }),
+  ).toHaveLength(2);
+  expect(screen.getByRole("button", { name: "Archive account" })).toBeTruthy();
+  await screen.findByRole("searchbox", { name: "Search tickets" });
+  expect(loadTickets).toHaveBeenCalledWith(
+    expect.objectContaining({ accountId: "family", seasonId: "season" }),
+    expect.anything(),
+  );
+  const order = screen
+    .getByRole("heading", { name: "Athletes" })
+    .compareDocumentPosition(screen.getByRole("heading", { name: "Tickets" }));
+  expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it("keeps unique active practice groups in the Account column with Athletes hidden", async () => {
+  const { AccountTableRow } =
+    await import("@/features/workshare/components/admin/AccountTable");
+  const { emptyAccount } = await import("@/features/workshare/lib/accounts");
+  const account = {
+    ...emptyAccount(),
+    id: "family",
+    fullName: "Example Family",
+    athletes: ["Juniors", "Prep", "Prep", "Other"].map((trainingGroup, i) => ({
+      id: String(i),
+      fullName: "Athlete",
+      trainingGroup,
+      timesAthleteId: null,
+      isArchived: trainingGroup === "Other",
+    })),
+  };
+  render(
+    React.createElement(
+      "table",
+      null,
+      React.createElement(
+        "tbody",
+        null,
+        React.createElement(AccountTableRow, {
+          account,
+          summaryLoading: false,
+          columns: {
+            athletes: false,
+            generalHoursRequired: false,
+            starlightHoursRequired: false,
+            appleCapitalHoursRequired: false,
+          },
+          compact: false,
+          selected: false,
+          disabled: false,
+          onSelect: vi.fn(),
+          onAddTicket: vi.fn(),
+        }),
+      ),
+    ),
+  );
+  expect(
+    Array.from(
+      screen.getByLabelText("Practice groups").children,
+      (chip) => chip.textContent,
+    ),
+  ).toEqual(["Juniors", "Prep"]);
 });
