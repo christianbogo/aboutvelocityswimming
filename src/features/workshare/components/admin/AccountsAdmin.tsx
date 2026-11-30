@@ -24,7 +24,7 @@ import { TicketComposer } from "./TicketComposer";
 import { TicketsPanel } from "./TicketsPanel";
 import { SeasonDialog } from "./SeasonDialog";
 
-import { AccountEditor, type AccountEditorHandle } from "./AccountEditor";
+import { AccountEditor, type AccountEditorHandle, type AccountEditorView } from "./AccountEditor";
 import {
   AccountTableRow,
   accountColumns,
@@ -127,6 +127,7 @@ export function AccountsAdmin() {
   const adding = newAccount !== null;
   const [activeEditor, setActiveEditor] = useState<string | null>(null);
   const [editorSession, setEditorSession] = useState(0);
+  const [editorView, setEditorView] = useState<AccountEditorView>();
   const editor = useRef<AccountEditorHandle>(null);
   const switchingRef = useRef(false);
   const [switching, setSwitching] = useState(false);
@@ -148,6 +149,7 @@ export function AccountsAdmin() {
         closeEditor();
         return;
       }
+      setEditorView(editor.current?.getView());
       if (tab !== "accounts") selectView({ tab: "accounts" });
       setNewAccount(account ? null : emptyAccount());
       setActiveEditor(account?.id ?? "new");
@@ -158,6 +160,7 @@ export function AccountsAdmin() {
     }
   }
   function closeEditor() {
+    setEditorView(undefined);
     setActiveEditor(null);
     setNewAccount(null);
   }
@@ -289,6 +292,18 @@ export function AccountsAdmin() {
   };
   return (
     <div
+      onKeyDown={(event) => {
+        if (!editing || tab !== "accounts" || event.defaultPrevented ||
+            event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+            !["ArrowUp", "ArrowDown"].includes(event.key)) return;
+        const target = event.target as HTMLElement;
+        if (target.closest('input, textarea, select, [contenteditable="true"], [role="combobox"], [role="listbox"], [role="dialog"]')) return;
+        event.preventDefault();
+        const index = filtered.findIndex((account) => account.id === activeEditor);
+        if (index < 0) return;
+        const next = filtered[index + (event.key === "ArrowDown" ? 1 : -1)];
+        if (next) void selectAccount(next);
+      }}
       ref={workspace}
       className={editing ? styles.workspaceEditing : styles.workspace}
       style={{ "--account-list-width": `${listWidth}%` } as CSSProperties}
@@ -629,6 +644,7 @@ export function AccountsAdmin() {
               {...rowProps}
               key={`${activeEditor}-${editorSession}`}
               ref={editor}
+              initialView={editorView}
               switching={switching || ticketEditing || !!composer}
               account={selectedAccount}
               summary={

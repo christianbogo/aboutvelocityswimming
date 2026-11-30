@@ -142,7 +142,14 @@ function TimesLink({
   );
 }
 
+export interface AccountEditorView {
+  settings: boolean;
+  athletes: boolean[];
+  tickets: boolean;
+}
+
 export interface AccountEditorHandle {
+  getView: () => AccountEditorView;
   flush: () => Promise<boolean>;
 }
 
@@ -164,6 +171,7 @@ export function AccountEditor({
   onTicketEditingChange,
   ref,
   switching,
+  initialView,
 }: {
   account: WorkshareAccount;
   onSaved: (account: WorkshareAccount) => void;
@@ -182,6 +190,7 @@ export function AccountEditor({
   onTicketEditingChange: (editing: boolean) => void;
   ref: Ref<AccountEditorHandle>;
   switching: boolean;
+  initialView?: AccountEditorView;
 }) {
   const {
     draft,
@@ -203,11 +212,13 @@ export function AccountEditor({
     requirementsDraft?.seasonId === season?.id
       ? requirementsDraft
       : summary?.requirements;
-  const [settingsOpen, setSettingsOpen] = useState(!account.id);
-  const [loadAccountTickets, setLoadAccountTickets] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(initialView?.settings ?? !account.id);
+  const [loadAccountTickets, setLoadAccountTickets] = useState(initialView?.tickets ?? false);
   const [athleteSettings, setAthleteSettings] = useState<
     Record<number, boolean>
-  >({});
+  >(() => Object.fromEntries(draft.athletes.map((athlete, index) =>
+    [athleteKey(athlete), initialView?.athletes[index] ?? false],
+  )));
   const [closing, setClosing] = useState(false);
   const formId = useId();
   const form = useRef<HTMLFormElement>(null);
@@ -254,7 +265,11 @@ export function AccountEditor({
     }
     return true;
   }
-  useImperativeHandle(ref, () => ({ flush: flushAll }));
+  useImperativeHandle(ref, () => ({ flush: flushAll, getView: () => ({
+    settings: settingsOpen,
+    athletes: draft.athletes.map((athlete) => !!athleteSettings[athleteKey(athlete)]),
+    tickets: loadAccountTickets,
+  }) }));
   const changeAthlete = (index: number, changes: Partial<RosterAthlete>) =>
     setDraft((previous) => ({
       ...previous,
