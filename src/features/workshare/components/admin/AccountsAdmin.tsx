@@ -290,20 +290,31 @@ export function AccountsAdmin() {
       next,
     ]);
   };
+  useEffect(() => {
+    if (!editing || tab !== "accounts") return;
+    function navigateAccounts(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing ||
+          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          !["ArrowUp", "ArrowDown"].includes(event.key)) return;
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (target !== document.body && !workspace.current?.contains(target)) return;
+      if (target.closest('textarea, select, [contenteditable="true"], [role="combobox"], [role="listbox"], [role="dialog"]')) return;
+      event.preventDefault();
+      const index = filtered.findIndex((account) => account.id === activeEditor);
+      if (index < 0) return;
+      const next = filtered[index + (event.key === "ArrowDown" ? 1 : -1)];
+      if (next) void selectAccount(next);
+    }
+    window.addEventListener("keydown", navigateAccounts);
+    return () => window.removeEventListener("keydown", navigateAccounts);
+  });
+  useEffect(() => {
+    workspace.current?.querySelector('[data-selected="true"]')
+      ?.scrollIntoView({ block: "nearest" });
+  }, [activeEditor]);
   return (
     <div
-      onKeyDown={(event) => {
-        if (!editing || tab !== "accounts" || event.defaultPrevented ||
-            event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-            !["ArrowUp", "ArrowDown"].includes(event.key)) return;
-        const target = event.target as HTMLElement;
-        if (target.closest('input, textarea, select, [contenteditable="true"], [role="combobox"], [role="listbox"], [role="dialog"]')) return;
-        event.preventDefault();
-        const index = filtered.findIndex((account) => account.id === activeEditor);
-        if (index < 0) return;
-        const next = filtered[index + (event.key === "ArrowDown" ? 1 : -1)];
-        if (next) void selectAccount(next);
-      }}
       ref={workspace}
       className={editing ? styles.workspaceEditing : styles.workspace}
       style={{ "--account-list-width": `${listWidth}%` } as CSSProperties}
