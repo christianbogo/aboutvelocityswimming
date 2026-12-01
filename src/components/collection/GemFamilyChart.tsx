@@ -1,6 +1,4 @@
 import { useId } from "react";
-import { motivationalRanks } from "./motivational-ranks";
-import { pointsForRank } from "./rank-points";
 import s from "./GemFamilyChart.module.css";
 
 const families = [
@@ -70,7 +68,7 @@ export function GemFamilyChart({
           <desc id={`${id}-description`}>
             {description}. Every axis uses the same scale, from zero at the
             center to {number(maximum)} {maximum === 1 ? "point" : "points"} at
-            the outer ring.
+            the outer ring. Distance includes freestyle events over 200.
           </desc>
           <g aria-hidden="true">
             {Array.from({ length: ringCount }, (_, index) => (
@@ -132,24 +130,13 @@ export function GemFamilyChart({
             <strong>{number(total)}</strong>
             <span>{total === 1 ? "point" : "points"}</span>
           </span>
-          <p>
-            {total
-              ? "Each axis shows the rank points earned in that event family."
-              : "No rank points in this selection yet."}
-          </p>
-          <span className={s.scale}>
-            {number(maximum)} {maximum === 1 ? "point" : "points"} at the outer
-            ring
-            <br />
-            {number(step)} {step === 1 ? "point" : "points"} per ring
-          </span>
-          <p className={s.note}>Distance includes freestyle events over 200.</p>
-          <p className={s.note}>
-            {motivationalRanks
-              .map((rank) => `${rank.name} ${pointsForRank(rank.tier)}`)
-              .join(" · ")}{" "}
-            points. Each best contributes only its highest rank.
-          </p>
+          {total ? (
+            <span className={s.scale}>
+              {number(step)} {step === 1 ? "point" : "points"} / ring
+            </span>
+          ) : (
+            <p>No rank points in this selection yet.</p>
+          )}
         </figcaption>
       </figure>
     </div>

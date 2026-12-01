@@ -256,7 +256,7 @@
   border-radius: 0.85rem;
   background: var(--background-alt);
 }
-.column h2 {
+.column :is(h2, h3) {
   padding: 0.125rem 0.25rem 0.5rem;
   border-bottom: 1px solid var(--border);
   font-weight: 700;

@@ -9,6 +9,7 @@ export const timesKinds = [
   "records_board",
   "my_times",
   "my_times_bests",
+  "history",
 ] as const;
 export type TimesKind = (typeof timesKinds)[number];
 export interface MyTimesEvent {
@@ -108,20 +109,25 @@ export function parseTimesQuery(params: URLSearchParams): {
     "endYear",
     "rankPeriod",
     "ageGroup",
+    "sort",
+    "status",
+    "meetSearch",
   ]) {
     const value = params.get(key);
     if (value !== null) {
-      if (value.length > (key === "search" ? 100 : 200))
+      if (value.length > (["search", "meetSearch"].includes(key) ? 100 : 200))
         throw new Error("Filter is too long.");
       input[key] = key === "search" ? value.trim().toLowerCase() : value.trim();
     }
   }
   for (const [key, allowed] of Object.entries({
-    course: ["", "SCY", "LCM", "SCM"],
+    course: ["", "SCY", "LCM", "SCM", ...(kind === "history" ? ["ALL"] : [])],
     official: ["", "official", "unofficial"],
     mode: ["bests", "performances", "recent"],
     round: ["", "F", "P", "S", "TT"],
     rankPeriod: ["all", "season"],
+    sort: ["newest", "oldest"],
+    status: ["", "OK", "DQ", "DFS", "NS", "DNF", "SCR"],
   })) {
     if (input[key] !== undefined && !allowed.includes(String(input[key])))
       throw new Error("Invalid " + key + ".");
@@ -217,7 +223,19 @@ export function parseTimesQuery(params: URLSearchParams): {
     input.genders ??= ["F"];
     input.mode ??= "bests";
   }
+  if (kind === "history") {
+    input.course ||= "SCY";
+    input.sort ||= "newest";
+    if (
+      input.ageGroup &&
+      !timesAgeGroups.some(([key]) => key === input.ageGroup)
+    )
+      throw new Error("Invalid age group.");
+    if (input.event && !/^\d+_(FR|BK|BR|FL|IM)$/.test(String(input.event)))
+      throw new Error("Invalid individual event.");
+  }
   const required: Partial<Record<TimesKind, string[]>> = {
+    history: ["athleteId"],
     my_times: ["athleteId"],
     my_times_bests: ["athleteId"],
     race: ["raceId"],

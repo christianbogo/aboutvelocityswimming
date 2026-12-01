@@ -16,6 +16,44 @@ import {
   type Race,
 } from "@/features/swimming/domain/times";
 describe("Velocity times requests", () => {
+  it("accepts all courses and bounded meet searches only for athlete history", () => {
+    expect(parseTimesQuery(new URLSearchParams({
+      view: "history", athleteId: "a", course: "ALL", meetSearch: "  Spring [A] %_*  ",
+    })).input).toMatchObject({ course: "ALL", meetSearch: "Spring [A] %_*" });
+    expect(() => parseTimesQuery(new URLSearchParams({
+      view: "history", athleteId: "a", meetSearch: "a".repeat(101),
+    }))).toThrow("Filter is too long");
+    for (const view of ["my_times", "rankings", "records_board"])
+      expect(() => parseTimesQuery(new URLSearchParams({ view, athleteId: "a", course: "ALL" }))).toThrow("Invalid course");
+  });
+  it("accepts paged athlete history with combined filters and explicit date order", () => {
+    expect(
+      parseTimesQuery(new URLSearchParams({
+        view: "history", athleteId: "a", course: "LCM", event: "100_FR",
+        ageGroup: "11-12", startDate: "2025-01-01", endDate: "2026-12-31",
+        status: "DFS", round: "P", official: "official", sort: "oldest",
+        offset: "50", limit: "50", team: "another-team",
+      })),
+    ).toEqual({
+      kind: "history",
+      input: {
+        team: "velocity-swimming", athleteId: "a", course: "LCM", event: "100_FR",
+        ageGroup: "11-12", startDate: "2025-01-01", endDate: "2026-12-31",
+        status: "DFS", round: "P", official: "official", sort: "oldest",
+        offset: 50, limit: 50,
+      },
+    });
+    expect(parseTimesQuery(new URLSearchParams("view=history&athleteId=a")).input)
+      .toMatchObject({ course: "SCY", sort: "newest", limit: 25, offset: 0 });
+    for (const suffix of [
+      "", "&sort=fastest", "&status=unknown", "&ageGroup=unknown",
+      "&event=100_FR-R", "&startDate=2026-02-30", "&offset=-1", "&limit=101",
+    ]) {
+      expect(() => parseTimesQuery(new URLSearchParams(
+        suffix ? `view=history&athleteId=a${suffix}` : "view=history",
+      ))).toThrow();
+    }
+  });
   it("rejects the retired performance-analysis endpoint", () => {
     expect(() =>
       parseTimesQuery(new URLSearchParams("view=analysis&raceId=a")),

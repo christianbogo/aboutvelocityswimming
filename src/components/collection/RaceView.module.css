@@ -1,0 +1,331 @@
+.view {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.eventPicker {
+  z-index: 4;
+  max-width: 28rem;
+  width: 100%;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  padding: 3.5rem 1.5rem;
+  border: 1px dashed var(--border);
+  border-radius: 1rem;
+  text-align: center;
+}
+.empty > svg {
+  color: var(--accent);
+}
+.empty h2 {
+  font-size: 1.15rem;
+}
+.empty p {
+  max-width: 29rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.notice {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  background: var(--background-alt);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.loadedSummary,
+.courseHeading,
+.chartHeading,
+.resultsHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.loadedSummary p,
+.courseHeading > span,
+.resultsHeading > span {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.course {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.course + .course {
+  padding-top: 2rem;
+  border-top: 1px solid var(--border);
+}
+.courseHeading h2 {
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.stats > div {
+  display: grid;
+  gap: 0.45rem;
+  align-content: start;
+  padding: 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  background: var(--surface);
+}
+.stats span {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+.stats strong {
+  font-size: clamp(1.5rem, 2.5cqi, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.stats small {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.chart {
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  min-width: 0;
+}
+.chartHeading h3,
+.resultsHeading h3 {
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.chartHeading > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.legend i {
+  display: inline-block;
+  width: 1.5rem;
+  height: 0;
+}
+.swimKey {
+  border-top: 2px solid var(--accent);
+}
+.bestKey {
+  border-top: 3px dashed #16816d;
+}
+.plot {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 0.5rem;
+  overflow: visible;
+}
+.gridLine {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.axisLabel {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.swimLine {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.bestLine {
+  fill: none;
+  stroke: #16816d;
+  stroke-width: 3;
+  stroke-dasharray: 7 5;
+  stroke-linejoin: round;
+}
+.point {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 2;
+  cursor: pointer;
+}
+.point:focus {
+  outline: none;
+  stroke: var(--text-main);
+  stroke-width: 3;
+}
+.chartCaption {
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.pointDetail {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--border);
+  min-height: 2.5rem;
+}
+.pointDetail > strong {
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+.pointDetail > span {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.pointDetail .bestBadge {
+  color: #16816d;
+  font-weight: 650;
+}
+.results {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.tableWrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+}
+.table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.8rem;
+  text-align: left;
+}
+.table :is(th, td) {
+  padding: 0.85rem 1rem;
+  vertical-align: top;
+}
+.table th {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  background: var(--background-alt);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.table td {
+  border-top: 1px solid var(--border);
+}
+.table td:not(:last-child) {
+  white-space: nowrap;
+}
+.table td:last-child {
+  min-width: 11rem;
+}
+.table td strong {
+  font-variant-numeric: tabular-nums;
+}
+.table td small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.65rem;
+}
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+.pagination button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.8rem;
+  background: var(--surface);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.pagination button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.pagination span {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.view :is(button, .tableWrap):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.loading {
+  display: grid;
+  gap: 1rem;
+}
+.loading > p {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+@container times-workspace (max-width: 650px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stats > div {
+    padding: 0.9rem;
+  }
+  .chart {
+    padding: 1rem 0.75rem;
+  }
+  .chartHeading {
+    align-items: start;
+  }
+  .chartHeading > span {
+    font-size: 0.65rem;
+  }
+  .axisLabel {
+    font-size: 13px;
+  }
+  .table :is(th, td) {
+    padding: 0.75rem;
+  }
+}

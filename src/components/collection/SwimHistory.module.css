@@ -1,0 +1,254 @@
+.history {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.viewOptions {
+  z-index: 4;
+}
+.filters {
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  background: var(--surface);
+}
+.filters summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0.75rem 1rem;
+  color: var(--text-main);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.filters summary::-webkit-details-marker {
+  display: none;
+}
+.filters summary::after {
+  content: "+";
+  margin-left: auto;
+  font-size: 1.2rem;
+}
+.filters[open] summary::after {
+  content: "−";
+}
+.filterCount {
+  display: grid;
+  place-items: center;
+  min-width: 1.4rem;
+  min-height: 1.4rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--accent);
+  font-size: 0.7rem;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 0.5rem 1rem 1rem;
+}
+.field {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.field label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.fields select,
+.fields input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.6rem;
+  background: var(--surface);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.85rem;
+}
+.textButton {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.filters > .textButton {
+  margin: 0 1rem 0.5rem;
+}
+.summary,
+.groupHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+}
+.summary {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.group {
+  min-width: 0;
+}
+.groupHeading {
+  margin-bottom: 0.7rem;
+  padding-inline: 0.2rem;
+}
+.groupHeading h2 {
+  font-size: 0.95rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.groupHeading > span {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+.races {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  overflow: hidden;
+  background: var(--surface);
+}
+.race {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 1rem 1.15rem;
+}
+.race + .race {
+  border-top: 1px solid var(--border);
+}
+.performance {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.event {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.time {
+  flex-shrink: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.raceDetails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+.raceDetails > span + span {
+  white-space: nowrap;
+}
+.course {
+  font-weight: 650;
+  color: var(--text-main);
+}
+.meet {
+  flex: 1 1 15rem;
+  overflow-wrap: anywhere;
+}
+.notice {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--background-alt);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.pagination {
+  display: grid;
+  gap: 0.7rem;
+}
+.pagination p {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+.pagination nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+}
+.pagination nav > span {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.pagination button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.8rem;
+  color: var(--text-main);
+  background: var(--surface);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.pagination button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.history :is(button, select, input, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.loading {
+  display: grid;
+  gap: 0.75rem;
+}
+.loading .race {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+@container times-workspace (max-width: 850px) {
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container times-workspace (max-width: 550px) {
+  .race {
+    padding: 0.85rem;
+  }
+  .fields {
+    gap: 0.75rem;
+  }
+  .fields select,
+  .fields input {
+    font-size: 16px;
+  }
+  .meet {
+    flex-basis: 100%;
+  }
+  .pagination nav {
+    gap: 0.5rem;
+  }
+  .pagination button {
+    padding-inline: 0.6rem;
+  }
+}

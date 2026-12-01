@@ -10,6 +10,13 @@ import {
 } from "@/components/collection/times-url-state";
 
 describe("shared times selections", () => {
+  it("adds an empty meet search to older history links without discarding their filters", () => {
+    const defaults = { group: "meet", event: "", meetSearch: "" };
+    expect(readTimesSelection(JSON.stringify({ group: "date", event: "100_FR" }), defaults))
+      .toEqual({ group: "date", event: "100_FR", meetSearch: "" });
+    expect(readTimesSelection(JSON.stringify({ group: "date", event: "100_FR", meetSearch: null }), defaults))
+      .toEqual(defaults);
+  });
   it.each([
     [[], ["F"]],
     [["X"], ["F"]],

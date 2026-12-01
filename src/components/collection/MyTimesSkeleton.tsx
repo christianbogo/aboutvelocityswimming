@@ -8,6 +8,7 @@ import times from "./TimesDatabase.module.css";
 import loading from "./TimesLoading.module.css";
 import s from "./MyTimes.module.css";
 import selection from "./TimesSelectionDropdown.module.css";
+import { bestsCourses, courseNames } from "./times-courses";
 
 export function MyTimesPageSkeleton() {
   return (
@@ -30,21 +31,15 @@ export default function MyTimesSkeleton({
   course = "SCY",
   events,
   full = true,
-  hide25s = true,
-  showTimeStats = false,
-  showDateAge = false,
 }: {
-  view?: "highlights" | "bests-grid";
+  view?: "highlights" | "bests-grid" | "history" | "race";
   course?: string;
   events?: MyTimesEvent[];
   full?: boolean;
-  hide25s?: boolean;
-  showTimeStats?: boolean;
-  showDateAge?: boolean;
 }) {
   const eventKeys = (
     events?.map(({ event }) => event) ?? timesEvents(course)
-  ).filter((event) => !hide25s || !event.startsWith("25_"));
+  ).filter((event) => !event.startsWith("25_"));
   return (
     <>
       <SkeletonStatus>Loading athlete times…</SkeletonStatus>
@@ -56,7 +51,14 @@ export default function MyTimesSkeleton({
         {full && (
           <>
             <div className={`${selection.filterPanel} ${s.filters}`}>
-              {["View", "Athlete", "Course", "Best times from"].map((label) => (
+              {[
+                "View",
+                "Athlete",
+                "Course",
+                ...(view === "history" || view === "race"
+                  ? []
+                  : ["Best times from"]),
+              ].map((label) => (
                 <div
                   className={`${selection.dropdown} ${selection.skeletonFilter}`}
                   key={label}
@@ -66,25 +68,31 @@ export default function MyTimesSkeleton({
                 </div>
               ))}
             </div>
-            <div className={s.displayOptions}>
-              {(view === "highlights"
-                ? ["Show 25s"]
-                : ["Show 25s", "Show time stats", "Show date & age"]
-              ).map((label) => (
-                <span className={s.displayToggle} key={label}>
-                  <SkeletonText
-                    width="2.25rem"
-                    height="1.25rem"
-                    style={{ borderRadius: "999px", flexShrink: 0 }}
-                  />
-                  {label}
-                </span>
-              ))}
-            </div>
           </>
         )}
-        {view === "highlights" ? (
+        {view === "history" || view === "race" ? (
+          <div className={s.historySkeleton}>
+            {Array.from({ length: 6 }, (_, index) => (
+              <div key={index}>
+                <SkeletonText width="14ch" />
+                <SkeletonText width="7ch" />
+                <SkeletonText width="20ch" />
+              </div>
+            ))}
+          </div>
+        ) : view === "highlights" ? (
           <TimesHighlightsSkeleton />
+        ) : course === "ALL" ? (
+          <div className={s.courseGrids}>
+            {bestsCourses.map((item) => (
+              <div key={item} className={s.courseGrid}>
+                <h2 className={s.courseHeading}>
+                  {courseNames[item]} <span>{item}</span>
+                </h2>
+                <MyTimesSkeleton view="bests-grid" course={item} full={false} />
+              </div>
+            ))}
+          </div>
         ) : (
           <div className={grid.grid}>
             {strokeColumns.map(([stroke, heading, title]) => {
@@ -112,32 +120,26 @@ export default function MyTimesSkeleton({
                             {stroke === "DST" ? "Free" : heading}
                           </span>
                         </span>
-                        {showTimeStats && (
-                          <span className={s.rankIcon}>
-                            <SkeletonText
-                              width="100%"
-                              height="100%"
-                              style={{ borderRadius: 6 }}
-                            />
-                          </span>
-                        )}
+                        <span className={s.rankIcon}>
+                          <SkeletonText
+                            width="100%"
+                            height="100%"
+                            style={{ borderRadius: 6 }}
+                          />
+                        </span>
                       </span>
                       <strong>
                         <SkeletonText width="6ch" />
                       </strong>
-                      {showDateAge && (
-                        <span className={s.raceDate}>
-                          <SkeletonText width="8ch" />{" "}
-                          <span className={s.swimAge}>
-                            <SkeletonText width="6ch" />
-                          </span>
+                      <span className={s.raceDate}>
+                        <SkeletonText width="8ch" />{" "}
+                        <span className={s.swimAge}>
+                          <SkeletonText width="6ch" />
                         </span>
-                      )}
-                      {showTimeStats && (
-                        <span className={s.teamRank}>
-                          <SkeletonText width="7ch" />
-                        </span>
-                      )}
+                      </span>
+                      <span className={s.teamRank}>
+                        <SkeletonText width="7ch" />
+                      </span>
                     </div>
                   ))}
                 </section>

@@ -1,6 +1,6 @@
 import "server-only";
 import { VELOCITY_TEAM_ID } from "@/features/swim-resources/lib/domain/entities";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { unstable_cache, revalidateTag } from "next/cache";
 import type { Database } from "@/lib/supabase/database.types";
 import type {
@@ -10,6 +10,7 @@ import type {
 } from "@/features/swimming/domain/times-query";
 import { timesExpiry } from "@/features/swimming/domain/cache-policy";
 import { diagnosticCode } from "@/lib/request-diagnostics";
+import { normalizeRace } from "@/features/swimming/domain/times";
 const tag = "ies-times";
 let generation = 0;
 class InvalidatedTimesRead extends Error {}
@@ -70,6 +71,9 @@ async function readDatabase(
   const started = performance.now();
   let query;
   switch (kind) {
+    case "history":
+      query = readSwimHistory(client, input);
+      break;
     case "my_times":
       query = client.rpc(
         input.rankPeriod === "all" ? "ies_my_times_all_time" : "ies_my_times",
@@ -108,6 +112,117 @@ async function readDatabase(
   }
   console.info("[velocity:times] database read completed", timing);
   return data as unknown as Omit<TimesResponse, "expiresAt">;
+}
+
+async function readSwimHistory(
+  client: SupabaseClient<Database>,
+  input: TimesInput,
+) {
+  // Use the same approved-team, public-athlete and moderation boundaries as
+  // My Times. No private archive records or privileged credentials enter here.
+  const team = await client
+    .from("public_times_teams")
+    .select("id")
+    .eq("id", VELOCITY_TEAM_ID)
+    .maybeSingle();
+  if (team.error) return team;
+  if (!team.data)
+    return { data: { rows: [], total: 0 }, error: null, status: 200 };
+
+  const ascending = input.sort === "oldest";
+  const offset = Number(input.offset ?? 0);
+  const limit = Math.min(Number(input.limit ?? 25), 100);
+  const result = await swimHistoryQuery(client, input)
+    .order("swim_date", { ascending })
+    .order("id", { ascending })
+    .range(offset, offset + limit - 1);
+  if (result.error?.code === "PGRST103" && offset > 0) {
+    // PostgREST returns 416, without a count, when refreshed results no longer
+    // reach this page. Return a fresh total so the UI can select a valid page.
+    const count = await swimHistoryQuery(client, input, true);
+    if (count.error) return count;
+    return {
+      data: { rows: [], total: count.count ?? 0 },
+      error: null,
+      status: 200,
+    };
+  }
+  if (result.error) return result;
+  return {
+    data: {
+      rows: (result.data ?? []).map((row) => ({
+        race: normalizeRace({
+          id: row.id!,
+          athlete_id: row.athlete_id!,
+          swim_date: row.swim_date!,
+          data: row.data,
+        }),
+      })),
+      total: result.count ?? 0,
+    },
+    error: null,
+    status: result.status,
+  };
+}
+
+function swimHistoryQuery(
+  client: SupabaseClient<Database>,
+  input: TimesInput,
+  head = false,
+) {
+  let query = client
+    .from("unflagged_times_swims")
+    .select("id,athlete_id,swim_date,data,public_athletes!inner(id)", {
+      count: "exact",
+      head,
+    })
+    .eq("athlete_id", String(input.athleteId))
+    .eq("times_team", VELOCITY_TEAM_ID)
+    .eq("times_relay", false)
+    .is("times_leg", null)
+    .eq("times_split", false)
+    .not("times_event", "like", "25\\_%");
+  if (input.course !== "ALL")
+    query = query.eq("times_course", String(input.course || "SCY"));
+  if (input.meetSearch) {
+    // Escape every regex metacharacter for a literal, case-insensitive substring.
+    // Unlike ILIKE, imatch does not turn a typed asterisk into a wildcard.
+    const literal = String(input.meetSearch).replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+    query = query.filter("times_meet_name", "imatch", literal);
+  }
+  if (input.event) query = query.eq("times_event", String(input.event));
+  if (input.round) query = query.eq("data->>round", String(input.round));
+  if (input.status) query = query.eq("times_status", String(input.status));
+  if (input.official)
+    query = query.eq("times_official", input.official === "official");
+  if (input.ageGroup) {
+    const group = String(input.ageGroup);
+    const range = /^(\d+)-(\d+)$/.exec(group);
+    const bound = /^(\d+)&([UO])$/.exec(group);
+    const min = range
+      ? Number(range[1])
+      : bound?.[2] === "O"
+        ? Number(bound[1])
+        : 0;
+    const max = range
+      ? Number(range[2])
+      : bound?.[2] === "U"
+        ? Number(bound[1])
+        : null;
+    query = query.gte("times_age", min);
+    if (max !== null) query = query.lte("times_age", max);
+  }
+  if (input.startDate) query = query.gte("swim_date", String(input.startDate));
+  if (input.endDate) {
+    const exclusiveEnd = new Date(`${input.endDate}T00:00:00Z`);
+    exclusiveEnd.setUTCDate(exclusiveEnd.getUTCDate() + 1);
+    query = query.lt("swim_date", exclusiveEnd.toISOString().slice(0, 10));
+  }
+  if (input.startYear)
+    query = query.gte("swim_date", `${input.startYear}-01-01`);
+  if (input.endYear)
+    query = query.lt("swim_date", `${Number(input.endYear) + 1}-01-01`);
+  return query;
 }
 export async function readTimes(
   kind: TimesKind,

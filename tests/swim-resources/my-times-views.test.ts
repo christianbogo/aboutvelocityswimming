@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   onRankings: vi.fn(),
 }));
 
+vi.mock("@/components/collection/SimilarAthletes", () => ({ default: () => null }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
@@ -32,16 +33,6 @@ vi.mock("@/lib/account-athletes", () => ({
 vi.mock("@/components/collection/use-times", () => ({
   useTimes: mocks.times,
   useDebouncedSearch: (value: string) => value,
-}));
-vi.mock("@/components/collection/use-times-display", () => ({
-  useTimesDisplay: () => ({
-    show25s: false,
-    showTimeStats: false,
-    showDateAge: false,
-    change: vi.fn(),
-    status: "",
-    ready: true,
-  }),
 }));
 
 const preferences: AccountAthletePreferences = {
@@ -145,7 +136,9 @@ it("opens Highlights by default and limits the ranked cards to three featured an
   expect(
     screen.getByRole("heading", { name: "Standards achieved" }),
   ).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Stroke coverage" })).toBeTruthy();
+  expect(
+    screen.getByRole("heading", { name: "Your points profile" }),
+  ).toBeTruthy();
   expect(
     screen.queryByRole("button", {
       name: "View 200 Individual Medley rankings",
@@ -250,5 +243,210 @@ it("does not invent additional highlight cards when the athlete has fewer than e
   expect(
     screen.getByRole("heading", { name: "Standards achieved" }),
   ).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Stroke coverage" })).toBeTruthy();
+  expect(
+    screen.getByRole("heading", { name: "Your points profile" }),
+  ).toBeTruthy();
+});
+
+it("always shows grid stats and dates, excludes 25s, and offers no display switches", async () => {
+  window.history.replaceState(
+    {},
+    "",
+    "/tools/my-times?myView=bests-grid&my25s=true",
+  );
+  const withShortEvent = [
+    ...events,
+    {
+      ...events[0],
+      event: "25_FR",
+      race: { ...events[0].race!, event: "25_FR" },
+    },
+  ];
+  mocks.times.mockImplementation((url: string | null) => ({
+    data: url
+      ? {
+          myTimes: {
+            period: "all",
+            athleteId: "avery",
+            ages: [14],
+            years: ["2026"],
+            events: withShortEvent,
+          },
+        }
+      : undefined,
+    loading: false,
+    error: "",
+    retry: vi.fn(),
+  }));
+  const screen = render(page());
+  const card = await screen.findByRole("button", {
+    name: "View 100 Freestyle rankings",
+  });
+  expect(card.textContent).toContain("Rank #1");
+  expect(within(card).getByText("5/10/26")).toBeTruthy();
+  expect(card.textContent).toContain("13–14");
+  expect(
+    screen.queryByRole("button", { name: "View 25 Freestyle rankings" }),
+  ).toBeNull();
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(
+    screen.queryByText("Display preferences saved to profile."),
+  ).toBeNull();
+});
+
+it("opens Swim History without requesting bests and keeps the athlete and course on return", async () => {
+  window.history.replaceState(
+    {},
+    "",
+    `/tools/my-times?${new URLSearchParams({
+      myView: "history",
+      myAthlete: "avery",
+      myFilters: JSON.stringify({
+        ...{ course: "LCM", mode: "all", age: "", startYear: "", endYear: "" },
+      }),
+    })}`,
+  );
+  const screen = render(page());
+  await screen.findByRole("button", { name: "View: Swim History" });
+  expect(
+    mocks.times.mock.calls.some(([url]) => url?.includes("view=history")),
+  ).toBe(true);
+  expect(
+    mocks.times.mock.calls.some(([url]) => url?.includes("view=my_times")),
+  ).toBe(false);
+  expect(screen.queryByRole("button", { name: /Best times from:/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "View: Swim History" }));
+  fireEvent.click(
+    within(screen.getByRole("group", { name: "View options" })).getByRole(
+      "button",
+      { name: "Bests Grid" },
+    ),
+  );
+  screen.rerender(page());
+  expect(
+    screen.getByRole("button", { name: "Course: Long Course Meters" }),
+  ).toBeTruthy();
+  expect(new URLSearchParams(window.location.search).get("myAthlete")).toBe(
+    "avery",
+  );
+  expect(
+    mocks.times.mock.calls.some(([url]) => url?.includes("view=my_times")),
+  ).toBe(true);
+});
+
+function mockCourses(emptyCourse = "") {
+  mocks.times.mockImplementation((url: string | null) => {
+    const params = url
+      ? new URL(url, "https://velocity.test").searchParams
+      : null;
+    const course = params?.get("course") || "SCY";
+    return {
+      data: url
+        ? {
+            myTimes: {
+              period: "all",
+              athleteId: "avery",
+              ages: [12, 14],
+              years: ["2025", "2026"],
+              latestAge: 14,
+              events:
+                course === emptyCourse
+                  ? []
+                  : events.map((event) => ({
+                      ...event,
+                      race: event.race
+                        ? {
+                            ...event.race,
+                            id: `${course}-${event.event}`,
+                            course,
+                            ageAtSwim: 12,
+                          }
+                        : null,
+                    })),
+            },
+          }
+        : undefined,
+      loading: false,
+      error: "",
+      retry: vi.fn(),
+    };
+  });
+}
+
+it("stacks all three course grids in order with distinct card descriptions and rankings destinations", async () => {
+  mockCourses();
+  window.history.replaceState(
+    {},
+    "",
+    `/tools/my-times?${new URLSearchParams({ myView: "bests-grid", myFilters: JSON.stringify({ course: "ALL", mode: "all", age: "", startYear: "", endYear: "" }) })}`,
+  );
+  const screen = render(page());
+  await screen.findByRole("button", { name: "Course: All" });
+  const headings = screen
+    .getAllByRole("heading")
+    .map((heading) => heading.textContent);
+  const labels = [
+    "Short Course Yards SCY",
+    "Long Course Meters LCM",
+    "Short Course Meters SCM",
+  ];
+  expect(headings.filter((heading) => labels.includes(heading!))).toEqual(
+    labels,
+  );
+  const ids = [...screen.container.querySelectorAll("[id]")].map(
+    (element) => element.id,
+  );
+  expect(new Set(ids).size).toBe(ids.length);
+  fireEvent.click(
+    screen.getByRole("button", { name: "View 100 Freestyle LCM rankings" }),
+  );
+  expect(mocks.onRankings).toHaveBeenLastCalledWith(
+    expect.objectContaining({ course: "LCM", event: "100_FR" }),
+  );
+  expect(
+    mocks.times.mock.calls
+      .filter(([url]) => url)
+      .map(([url]) =>
+        new URL(url, "https://velocity.test").searchParams.get("course"),
+      ),
+  ).toEqual(expect.arrayContaining(["SCY", "LCM", "SCM"]));
+});
+
+it("retains an empty course section and uses latest-swim age rather than an older best's age", async () => {
+  mockCourses("SCM");
+  window.history.replaceState(
+    {},
+    "",
+    `/tools/my-times?${new URLSearchParams({ myView: "bests-grid", myFilters: JSON.stringify({ course: "ALL", mode: "age", age: "", startYear: "", endYear: "" }) })}`,
+  );
+  const screen = render(page());
+  await screen.findByRole("button", { name: "Age Range: 13–14" });
+  expect(
+    screen.getByRole("region", { name: "Short Course Meters best times" })
+      .textContent,
+  ).toContain("No times in this course");
+  const queries = mocks.times.mock.calls
+    .filter(([url]) => url)
+    .map(([url]) => new URL(url, "https://velocity.test").searchParams);
+  expect(
+    queries
+      .filter((q) => q.has("ageGroup"))
+      .map((q) => [q.get("course"), q.get("ageGroup")]),
+  ).toEqual(
+    expect.arrayContaining([
+      ["SCY", "13-14"],
+      ["LCM", "13-14"],
+      ["SCM", "13-14"],
+    ]),
+  );
+});
+
+it("requires an event in Race View without requesting best times", async () => {
+  window.history.replaceState({}, "", "/tools/my-times?myView=race");
+  const screen = render(page());
+  await screen.findByRole("button", { name: "View: Race View" });
+  expect(screen.queryByRole("button", { name: /Best times from:/ })).toBeNull();
+  expect(
+    mocks.times.mock.calls.some(([url]) => url?.includes("view=my_times")),
+  ).toBe(false);
 });

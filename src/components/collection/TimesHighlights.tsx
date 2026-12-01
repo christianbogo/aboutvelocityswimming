@@ -1,5 +1,5 @@
 import { useId, type CSSProperties } from "react";
-import { ChevronRight, Layers3, Medal, Waves } from "lucide-react";
+import { ChevronRight, Gem, Medal } from "lucide-react";
 import type { StandardSet } from "@/features/swim-resources/types/schema";
 import { formatSwimTime } from "@/features/swim-resources/lib/domain/swim-time";
 import type { MyTimesEvent } from "@/features/swimming/domain/times-query";
@@ -11,15 +11,9 @@ import { rankHighlights, type TimesHighlight } from "./times-highlights";
 import { SkeletonText } from "./LoadingSkeleton";
 import { GemFamilyChart } from "./GemFamilyChart";
 import { eventColumn } from "./event-layout";
+import SimilarAthletes from "./SimilarAthletes";
+import type { ComparisonCourse } from "@/features/swimming/domain/athlete-comparisons";
 import s from "./TimesHighlights.module.css";
-
-const strokes = [
-  ["FR", "Freestyle"],
-  ["BK", "Backstroke"],
-  ["BR", "Breaststroke"],
-  ["FL", "Butterfly"],
-  ["IM", "Medley"],
-] as const;
 
 function raceDate(date: string) {
   return new Date(`${date.slice(0, 10)}T12:00:00Z`).toLocaleDateString(
@@ -36,14 +30,16 @@ function raceDate(date: string) {
 function HighlightCard({
   highlight: { event, rank, margin },
   position,
+  mixedCourses,
   onRankings,
 }: {
   highlight: TimesHighlight;
   position: number;
+  mixedCourses: boolean;
   onRankings: (event: MyTimesEvent) => void;
 }) {
   const { race } = event;
-  const descriptionId = useId();
+  const descriptionId = `${useId()}-${race.course}-${event.event}`;
   const featured = position <= 3;
   const hasTeamRank = event.allTimeRank != null && event.allTimeRank > 0;
   return (
@@ -58,7 +54,7 @@ function HighlightCard({
             "--rank-color": rank?.rank.color ?? "var(--accent)",
           } as CSSProperties
         }
-        aria-label={`View ${eventLabel(event.event)} rankings`}
+        aria-label={`View ${eventLabel(event.event)}${mixedCourses ? ` ${race.course}` : ""} rankings`}
         aria-describedby={descriptionId}
         onClick={() => onRankings(event)}
       >
@@ -179,17 +175,23 @@ function HighlightCard({
 }
 
 export default function TimesHighlights({
+  athleteId,
+  course,
   events,
   sets,
   onRankings,
   onBestsGrid,
 }: {
+  athleteId: string;
+  course: ComparisonCourse;
   events: MyTimesEvent[];
   sets: StandardSet[];
   onRankings: (event: MyTimesEvent) => void;
   onBestsGrid: () => void;
 }) {
   const highlights = rankHighlights(events, sets);
+  const mixedCourses = new Set(highlights.map(({ event }) => event.race.course))
+    .size > 1;
   const achieved = highlights.filter((item) => item.rank);
   const familyPoints: Record<string, number> = {};
   for (const { event, rank } of achieved) {
@@ -198,43 +200,62 @@ export default function TimesHighlights({
       familyPoints[family] =
         (familyPoints[family] ?? 0) + pointsForRank(rank?.rank.tier);
   }
-  const strokeCounts = strokes.map(([key, label]) => ({
-    key,
-    label,
-    count: highlights.filter((item) => item.event.event.split("_")[1] === key)
-      .length,
-  }));
   if (!highlights.length) return null;
   return (
     <section className={s.highlights} aria-label="Highlights">
-      <header className={s.header}>
-        <div>
-          <span className={s.eyebrow}>The best of your bests</span>
-          <h2>Highlights</h2>
-        </div>
-        <p>
-          {Math.min(highlights.length, 8)} standout{" "}
-          {highlights.length === 1 ? "swim" : "swims"} · strongest first
-        </p>
-      </header>
-      <section className={s.gemProfile} aria-label="Your points profile">
-        <div className={s.profileHeading}>
-          <div>
-            <h3>Your points profile</h3>
-            <p>Rank points across bests in this selection</p>
+      <div className={s.aggregates}>
+        <section className={s.aggregate} aria-label="Standards achieved">
+          <div className={s.aggregateTitle}>
+            <Medal size={20} aria-hidden="true" />
+            <h3>Standards achieved</h3>
           </div>
-        </div>
-        <GemFamilyChart
-          points={familyPoints}
-          label="Your rank points by event family"
-        />
-      </section>
+          <div className={s.standardCounts}>
+            {motivationalRanks.map((rank) => {
+              const count = achieved.filter(
+                (item) => item.rank?.rank.tier === rank.tier,
+              ).length;
+              const points = pointsForRank(rank.tier);
+              return (
+                <div
+                  key={rank.tier}
+                  className={s.standardCount}
+                  data-empty={!count}
+                  aria-label={`${rank.name}, ${rank.tier}: ${count} bests, ${points} ${points === 1 ? "point" : "points"} each`}
+                >
+                  <span className={s.standardBadge}>
+                    <MotivationalRankIcon tier={rank.tier} size={24} decorative />
+                    <span>
+                      <strong>{rank.name}</strong>
+                      <span>{rank.tier} standard</span>
+                    </span>
+                  </span>
+                  <strong>{count}</strong>
+                  <span className={s.standardPoints}>
+                    {points} {points === 1 ? "pt" : "pts"} each
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+        <section className={s.aggregate} aria-label="Your points profile">
+          <div className={s.aggregateTitle}>
+            <Gem size={20} aria-hidden="true" />
+            <h3>Your points profile</h3>
+          </div>
+          <GemFamilyChart
+            points={familyPoints}
+            label="Your rank points by event family"
+          />
+        </section>
+      </div>
       <ol className={s.featuredList} role="list" aria-label="Top highlights">
         {highlights.slice(0, 3).map((highlight, index) => (
           <HighlightCard
-            key={highlight.event.event}
+            key={`${highlight.event.race.course}-${highlight.event.event}`}
             highlight={highlight}
             position={index + 1}
+            mixedCourses={mixedCourses}
             onRankings={onRankings}
           />
         ))}
@@ -248,92 +269,24 @@ export default function TimesHighlights({
         >
           {highlights.slice(3, 8).map((highlight, index) => (
             <HighlightCard
-              key={highlight.event.event}
+              key={`${highlight.event.race.course}-${highlight.event.event}`}
               highlight={highlight}
               position={index + 4}
+              mixedCourses={mixedCourses}
               onRankings={onRankings}
             />
           ))}
         </ol>
       )}
-      <div className={s.profileHeading}>
-        <div>
-          <h3>Beyond the bests</h3>
-          <p>Across all {highlights.length} bests in this selection</p>
-        </div>
+      <div className={s.footer}>
+        <p className={s.explainer}>
+          Standards reflect age and date at the swim.
+        </p>
         <button type="button" onClick={onBestsGrid}>
           View Bests Grid <ChevronRight size={16} aria-hidden="true" />
         </button>
       </div>
-      <div className={s.aggregates}>
-        <section className={s.aggregate} aria-label="Standards achieved">
-          <div className={s.aggregateTitle}>
-            <Medal size={20} aria-hidden="true" />
-            <h3>Standards achieved</h3>
-          </div>
-          <p className={s.aggregateValue}>
-            <strong>{achieved.length}</strong>
-            <span>of {highlights.length} events with a matched standard</span>
-          </p>
-          <div className={s.standardCounts}>
-            {motivationalRanks.map((rank) => {
-              const count = achieved.filter(
-                (item) => item.rank?.rank.tier === rank.tier,
-              ).length;
-              return (
-                <div
-                  key={rank.tier}
-                  className={s.standardCount}
-                  data-empty={!count}
-                  aria-label={`${rank.name}, ${rank.tier}: ${count} events`}
-                >
-                  <MotivationalRankIcon tier={rank.tier} size={30} decorative />
-                  <strong>{count}</strong>
-                  <span>{rank.tier}</span>
-                </div>
-              );
-            })}
-          </div>
-          <p className={s.aggregateNote}>
-            Each event counts once at its highest matched standard. Unmatched
-            events are not counted.
-          </p>
-        </section>
-        <section className={s.aggregate} aria-label="Stroke coverage">
-          <div className={s.aggregateTitle}>
-            <Waves size={20} aria-hidden="true" />
-            <h3>Stroke coverage</h3>
-          </div>
-          <p className={s.aggregateValue}>
-            <strong>
-              {strokeCounts.filter((stroke) => stroke.count > 0).length}
-              <small>/5</small>
-            </strong>
-            <span>stroke groups with a best time</span>
-          </p>
-          <div className={s.strokeCounts}>
-            {strokeCounts.map(({ key, label, count }) => (
-              <div key={key} className={s.strokeRow}>
-                <span>{label}</span>
-                <span className={s.strokeBar} aria-hidden="true">
-                  <span
-                    style={{ width: `${(count / highlights.length) * 100}%` }}
-                  />
-                </span>
-                <strong aria-label={`${count} events`}>{count}</strong>
-              </div>
-            ))}
-          </div>
-          <p className={s.aggregateNote}>
-            Number of events with a best in each stroke group.
-          </p>
-        </section>
-      </div>
-      <p className={s.explainer}>
-        Ordered by USA Swimming motivational standard, then percentage faster
-        than that cut. Team rank breaks ties and orders swims without a
-        standard. Standards reflect age and date at the swim.
-      </p>
+      <SimilarAthletes key={`${athleteId}-${course}`} athleteId={athleteId} course={course} />
     </section>
   );
 }
@@ -341,13 +294,13 @@ export default function TimesHighlights({
 export function TimesHighlightsSkeleton() {
   return (
     <div className={s.highlights}>
-      <div className={s.header}>
-        <SkeletonText width="12ch" height="2rem" />
-        <Layers3 size={24} />
-      </div>
-      <div className={s.gemProfile} aria-hidden="true">
-        <SkeletonText width="12ch" height="1.25rem" />
-        <SkeletonText width="100%" height="20rem" />
+      <div className={s.aggregates} aria-hidden="true">
+        {[0, 1].map((index) => (
+          <div className={s.aggregate} key={index}>
+            <SkeletonText width="16ch" height="1.25rem" />
+            <SkeletonText width="100%" height="18rem" />
+          </div>
+        ))}
       </div>
       <div className={s.featuredList}>
         {[0, 1, 2].map((index) => (

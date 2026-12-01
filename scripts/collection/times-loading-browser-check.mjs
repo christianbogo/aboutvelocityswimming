@@ -307,6 +307,66 @@ async function fixture(width) {
           })),
         },
       };
+    } else if (view === "history") {
+      let races = (course === "ALL" ? ["SCY", "LCM", "SCM"] : [course]).flatMap(
+        (item) =>
+          Array.from({ length: 56 }, (_, index) =>
+            race(index % 2 ? "100_FR" : "200_IM", item, {
+              id: `history-${item}-${index}`,
+              date: `2026-11-${String(Math.floor(index / 2) + 1).padStart(2, "0")}`,
+              time: 50000 + index * 1000,
+              meetId: `history-meet-${Math.floor(index / 8)}`,
+              meet: `Autumn Invitational ${Math.floor(index / 8) + 1}`,
+              status: index === 55 ? "DQ" : "OK",
+            }),
+          ),
+      );
+      if (params.get("limit") === "100" && params.get("event")) {
+        races = (course === "ALL" ? ["SCY", "LCM", "SCM"] : [course]).flatMap(
+          (item) =>
+            Array.from({ length: 130 }, (_, index) =>
+              race(params.get("event"), item, {
+                id: `race-view-${item}-${index}`,
+                date: new Date(Date.UTC(2025, 0, index + 1))
+                  .toISOString()
+                  .slice(0, 10),
+                time:
+                  70000 -
+                  index * 50 +
+                  (index % 7) * 300 +
+                  (item === "LCM" ? 8000 : 0),
+                meetId: `progress-meet-${Math.floor(index / 8)}`,
+                meet: `Progress Invitational ${Math.floor(index / 8) + 1}`,
+                status: index === 129 ? "DQ" : "OK",
+              }),
+            ),
+        );
+      }
+      if (params.get("meetSearch"))
+        races = races.filter((race) =>
+          race.meet
+            .toLowerCase()
+            .includes(params.get("meetSearch").trim().toLowerCase()),
+        );
+      for (const key of ["event", "round", "status"]) {
+        if (params.get(key))
+          races = races.filter((race) => race[key] === params.get(key));
+      }
+      if (params.get("startDate"))
+        races = races.filter((race) => race.date >= params.get("startDate"));
+      if (params.get("endDate"))
+        races = races.filter((race) => race.date <= params.get("endDate"));
+      races.sort(
+        (a, b) =>
+          (a.date.localeCompare(b.date) || a.id.localeCompare(b.id)) *
+          (params.get("sort") === "oldest" ? 1 : -1),
+      );
+      const offset = Number(params.get("offset") || 0);
+      const limit = Number(params.get("limit") || 50);
+      body = {
+        rows: races.slice(offset, offset + limit).map((race) => ({ race })),
+        total: races.length,
+      };
     } else if (view === "rankings") {
       await controls.rankings.enter();
       body = {
@@ -529,6 +589,207 @@ async function unchangedRefresh(f, region, view, request, content) {
   await frames(f.page);
 }
 
+async function allCoursesAndRaceView(f, width) {
+  const { page, controls } = f;
+  Object.values(controls).forEach((control) => control.release());
+  const filters = {
+    course: "ALL",
+    mode: "all",
+    age: "",
+    startYear: "",
+    endYear: "",
+  };
+  await page.goto(
+    `${base}/tools/my-times?${new URLSearchParams({ myView: "bests-grid", myFilters: JSON.stringify(filters) })}`,
+  );
+  if (width < 768) await collapseMobileNavigation(page);
+  const region = page.getByRole("region", { name: "Times", exact: true });
+  const sections = [
+    "Short Course Yards",
+    "Long Course Meters",
+    "Short Course Meters",
+  ].map((label) =>
+    region.getByRole("region", { name: `${label} best times`, exact: true }),
+  );
+  for (const section of sections) await section.waitFor();
+  const boxes = await Promise.all(
+    sections.map((section) => section.boundingBox()),
+  );
+  assert.ok(boxes[0].y < boxes[1].y && boxes[1].y < boxes[2].y);
+  assert.equal(
+    await region.getByRole("button", { name: /^View .* rankings$/ }).count(),
+    individualEvents.length * 3,
+  );
+  const ids = await region
+    .locator("[id]")
+    .evaluateAll((nodes) => nodes.map((node) => node.id));
+  assert.equal(new Set(ids).size, ids.length);
+  await noOverflow(page);
+  await page.screenshot({
+    path: `/tmp/velocity-all-courses-${width}.png`,
+    fullPage: true,
+    animations: "disabled",
+  });
+  await region
+    .getByRole("button", { name: "View: Bests Grid", exact: true })
+    .click();
+  await region.getByRole("button", { name: "Race View", exact: true }).click();
+  const race = region.getByRole("region", {
+    name: "Taylor Swimmer race view",
+    exact: true,
+  });
+  await race
+    .getByRole("heading", { name: "Follow a race over time", exact: true })
+    .waitFor();
+  await race
+    .getByRole("button", { name: "Event: Choose an event", exact: true })
+    .click();
+  await race
+    .getByRole("group", { name: "Event options", exact: true })
+    .getByRole("button", { name: "100 Freestyle", exact: true })
+    .click();
+  await race
+    .getByText("390 performances loaded · Each course is shown separately", {
+      exact: true,
+    })
+    .waitFor();
+  for (const label of [
+    "Short Course Yards",
+    "Long Course Meters",
+    "Short Course Meters",
+  ])
+    await race
+      .getByRole("region", { name: `${label} race progress`, exact: true })
+      .waitFor();
+  await region
+    .getByRole("button", { name: "Course: All", exact: true })
+    .click();
+  await region
+    .getByRole("button", { name: "Short Course Yards", exact: true })
+    .click();
+  await race.getByText("130 performances loaded", { exact: true }).waitFor();
+  assert.equal(
+    await race
+      .getByRole("region", {
+        name: "Long Course Meters race progress",
+        exact: true,
+      })
+      .count(),
+    0,
+  );
+  const plot = race.locator('svg[role="group"]');
+  assert.equal(await plot.locator('circle[role="button"]').count(), 129);
+  const active = plot.locator('circle[tabindex="0"]');
+  await active.focus();
+  await active.press("ArrowLeft");
+  assert.equal(await plot.locator('circle[aria-pressed="true"]').count(), 1);
+  const pages = race.getByRole("navigation", {
+    name: "SCY performance pages",
+    exact: true,
+  });
+  await pages.getByRole("button", { name: "Next", exact: true }).click();
+  await pages.getByText("26–50 of 130", { exact: true }).waitFor();
+  await noOverflow(page);
+  await page.screenshot({
+    path: `/tmp/velocity-race-view-${width}.png`,
+    fullPage: true,
+    animations: "disabled",
+  });
+  await page.reload();
+  await race.getByText("130 performances loaded", { exact: true }).waitFor();
+  await race
+    .getByRole("button", { name: "Event: 100 Freestyle", exact: true })
+    .waitFor();
+  console.log(
+    `All courses and Race View: ${width}px grid order, full paginated graphs, isolated courses, keyboard chart, table pagination and URL restore passed.`,
+  );
+}
+
+async function historyView(f, width) {
+  const { page } = f;
+  await page.goto(`${base}/tools/my-times?myView=history`);
+  if (width < 768) await collapseMobileNavigation(page);
+  const history = page.getByRole("region", {
+    name: "Taylor Swimmer swim history",
+    exact: true,
+  });
+  await history.getByText("56 performances", { exact: true }).waitFor();
+  assert.equal(await history.getByRole("listitem").count(), 50);
+  await history.getByText("DQ", { exact: true }).waitFor();
+  await history.getByRole("button", { name: "Next", exact: true }).click();
+  await history.getByText("51–56 of 56", { exact: true }).waitFor();
+  assert.equal(await history.getByRole("listitem").count(), 6);
+  await history.getByRole("button", { name: "Previous", exact: true }).click();
+  await history.getByText("1–50 of 56", { exact: true }).waitFor();
+  await history
+    .getByRole("button", { name: "Group by: Meet", exact: true })
+    .waitFor();
+  await history
+    .getByRole("button", { name: "Group by: Meet", exact: true })
+    .click();
+  await history.getByRole("button", { name: "Date", exact: true }).click();
+  await history
+    .getByRole("button", { name: "Group by: Date", exact: true })
+    .click();
+  await history.getByRole("button", { name: "Meet", exact: true }).click();
+  await history
+    .getByRole("heading", { name: "Autumn Invitational 7", exact: true })
+    .waitFor();
+  await history
+    .getByRole("button", { name: "Order: Newest first", exact: true })
+    .click();
+  await history
+    .getByRole("button", { name: "Oldest first", exact: true })
+    .click();
+  await history
+    .getByRole("heading", { name: "Autumn Invitational 1", exact: true })
+    .waitFor();
+  await history.getByText("Filter performances", { exact: true }).click();
+  assert.equal(
+    await history
+      .getByLabel("Event", { exact: true })
+      .locator('option[value^="25_"]')
+      .count(),
+    0,
+  );
+  await history.getByLabel("Event", { exact: true }).selectOption("100_FR");
+  await history.getByText("28 performances", { exact: true }).waitFor();
+  assert.equal(await history.getByRole("listitem").count(), 28);
+  await history.getByLabel("Result status", { exact: true }).selectOption("DQ");
+  await history.getByText("1 performance", { exact: true }).waitFor();
+  await history
+    .getByRole("button", { name: "Clear filters", exact: true })
+    .click();
+  await history.getByText("56 performances", { exact: true }).waitFor();
+  await history.getByLabel("Meet name", { exact: true }).fill("invitationAL 2");
+  await history.getByText("8 performances", { exact: true }).waitFor();
+  await history
+    .getByRole("heading", { name: "Autumn Invitational 2", exact: true })
+    .waitFor();
+  await history.getByLabel("Meet name", { exact: true }).fill("");
+  await history.getByText("56 performances", { exact: true }).waitFor();
+  await history.getByLabel("From date", { exact: true }).fill("2026-11-02");
+  await history.getByLabel("Through date", { exact: true }).fill("2026-11-03");
+  await history.getByText("4 performances", { exact: true }).waitFor();
+  await noOverflow(page);
+  await page.screenshot({
+    path: `/tmp/velocity-swim-history-${width}.png`,
+    fullPage: true,
+    animations: "disabled",
+  });
+  await page.reload();
+  await history.getByText("4 performances", { exact: true }).waitFor();
+  await history
+    .getByRole("button", { name: "Group by: Meet", exact: true })
+    .waitFor();
+  await history
+    .getByRole("button", { name: "Order: Oldest first", exact: true })
+    .waitFor();
+  console.log(
+    `Swim History: ${width}px grouping, ordering, all performances, pagination, status/event/date filtering and URL restore passed.`,
+  );
+}
+
 async function highlightsView(f, width) {
   const { page, controls } = f;
   f.longExpiry();
@@ -567,12 +828,33 @@ async function highlightsView(f, width) {
   await featured.first().getByText("#14", { exact: true }).waitFor();
   await highlights
     .getByRole("region", { name: "Standards achieved", exact: true })
-    .getByText(new RegExp(`^of ${individualEvents.length} events `))
     .waitFor();
+  assert.doesNotMatch(
+    await highlights.innerText(),
+    /events with a matched standard|Each best earns points/,
+  );
   await highlights
-    .getByRole("region", { name: "Stroke coverage", exact: true })
+    .getByRole("region", { name: "Your points profile", exact: true })
     .waitFor();
   assert.equal(await highlights.getByRole("region").count(), 2);
+  assert.equal(await region.getByRole("switch").count(), 0);
+  assert.equal(
+    await highlights
+      .getByRole("heading", { name: "Highlights", exact: true })
+      .count(),
+    0,
+  );
+  const summaryBoxes = await Promise.all([
+    highlights
+      .getByRole("region", { name: "Standards achieved", exact: true })
+      .boundingBox(),
+    highlights
+      .getByRole("region", { name: "Your points profile", exact: true })
+      .boundingBox(),
+  ]);
+  const swimBox = await featured.first().boundingBox();
+  for (const box of summaryBoxes) assert.ok(box.y + box.height <= swimBox.y);
+  await highlights.getByText("50 pts each", { exact: true }).waitFor();
   const cardGeometry = await highlights
     .locator("[data-highlight-size]")
     .evaluateAll((cards) =>
@@ -855,6 +1137,38 @@ try {
           );
           assert.equal(controls.SCM.count, requestsBeforeBack);
           await page.evaluate(() => window.loadingObserver.disconnect());
+        } else if (view === "history") {
+          let races = Array.from({ length: 56 }, (_, index) =>
+            race(index % 2 ? "100_FR" : "200_IM", course, {
+              id: `history-${item}-${index}`,
+              date: `2026-11-${String(Math.floor(index / 2) + 1).padStart(2, "0")}`,
+              time: 50000 + index * 1000,
+              meetId: `history-meet-${Math.floor(index / 8)}`,
+              meet: `Autumn Invitational ${Math.floor(index / 8) + 1}`,
+              status: index === 55 ? "DQ" : "OK",
+            }),
+          );
+          for (const key of ["event", "round", "status"]) {
+            if (params.get(key))
+              races = races.filter((race) => race[key] === params.get(key));
+          }
+          if (params.get("startDate"))
+            races = races.filter(
+              (race) => race.date >= params.get("startDate"),
+            );
+          if (params.get("endDate"))
+            races = races.filter((race) => race.date <= params.get("endDate"));
+          races.sort(
+            (a, b) =>
+              (a.date.localeCompare(b.date) || a.id.localeCompare(b.id)) *
+              (params.get("sort") === "oldest" ? 1 : -1),
+          );
+          const offset = Number(params.get("offset") || 0);
+          const limit = Number(params.get("limit") || 50);
+          body = {
+            rows: races.slice(offset, offset + limit).map((race) => ({ race })),
+            total: races.length,
+          };
         } else if (view === "rankings") {
           await controls.rankings.waitForCount(1);
           const table = region.getByRole("table");
@@ -981,19 +1295,26 @@ try {
           animations: "disabled",
         });
         await noOverflow(page);
-        if (view === "my-times") await highlightsView(f, width);
+        if (view === "my-times") {
+          await highlightsView(f, width);
+          await historyView(f, width);
+          await allCoursesAndRaceView(f, width);
+        }
         assert.deepEqual(f.errors, []);
         console.log(
           `${label}: ${width}px delayed loading, reduced motion, stable replacement and refresh passed.`,
         );
       } catch (error) {
-        await page.screenshot({
-          path: `/tmp/velocity-${view}-loading-failure-${width}.png`,
-          fullPage: true,
-          animations: "disabled",
-        });
         failures.push(`${label} ${width}px: ${error.stack ?? error}`);
         console.error(`${label} ${width}px failed: ${error.message}`);
+        await page
+          .screenshot({
+            path: `/tmp/velocity-${view}-loading-failure-${width}.png`,
+            fullPage: true,
+            animations: "disabled",
+            timeout: 5000,
+          })
+          .catch(() => {});
       } finally {
         await f.close();
       }

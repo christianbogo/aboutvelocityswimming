@@ -254,11 +254,6 @@ try {
     const options = await openDropdown(label);
     await options.getByRole("button", { name: option, exact: true }).click();
   };
-  const legend = myTimes.getByRole("complementary", {
-    name: "USA Swimming motivational ranks",
-  });
-  const displayToggle = (name) =>
-    myTimes.getByRole("switch", { name, exact: true });
   const assertCardDescriptions = async () => {
     const missing = await myTimes
       .getByRole("button", { name: / rankings$/ })
@@ -275,44 +270,7 @@ try {
       "Visible cards describe only rendered content",
     );
   };
-  const checkCollectedRanks = async (tier) => {
-    for (const item of await legend.locator("li").all()) {
-      const rankTier = await item.locator("strong").innerText();
-      const metric = item.locator(":scope > span").first();
-      assert.equal(await metric.innerText(), rankTier === tier ? "1" : "0");
-      const metricBox = await metric.boundingBox();
-      const iconBox = await item.locator("img").boundingBox();
-      assert.ok(metricBox && iconBox);
-      assert.ok(
-        metricBox.x + metricBox.width <= iconBox.x,
-        `${rankTier} count appears to the left of its icon`,
-      );
-    }
-  };
   const checkLayout = async () => {
-    const offCenterToggleRows = await myTimes
-      .getByRole("group", { name: "Times display options", exact: true })
-      .evaluate((group) => {
-        const bounds = group.getBoundingClientRect();
-        const rows = new Map();
-        for (const label of group.querySelectorAll("label")) {
-          const box = label.getBoundingClientRect();
-          const key = Math.round(box.top);
-          const row = rows.get(key) ?? { left: box.left, right: box.right };
-          row.left = Math.min(row.left, box.left);
-          row.right = Math.max(row.right, box.right);
-          rows.set(key, row);
-        }
-        const center = (bounds.left + bounds.right) / 2;
-        return [...rows.values()].filter(
-          (row) => Math.abs((row.left + row.right) / 2 - center) > 1,
-        );
-      });
-    assert.deepEqual(
-      offCenterToggleRows,
-      [],
-      "Display toggles stay centered, including wrapped rows",
-    );
     const overflowingCards = await myTimes
       .getByRole("button", { name: / rankings$/ })
       .evaluateAll((cards) =>
@@ -336,34 +294,13 @@ try {
     assert.deepEqual(
       overflowingCards,
       [],
-      "Card labels, times, dates, icons, and season ranks stay inside each card",
+      "Card labels, times, dates, icons, and all-time ranks stay inside each card",
     );
-    const overlappingRanks = await myTimes
-      .getByRole("complementary", { name: "USA Swimming motivational ranks" })
-      .locator("li")
-      .evaluateAll((items) =>
-        items.flatMap((item, index) => {
-          const box = item.getBoundingClientRect();
-          return items
-            .slice(index + 1)
-            .filter((other) => {
-              const next = other.getBoundingClientRect();
-              return (
-                Math.min(box.right, next.right) -
-                  Math.max(box.left, next.left) >
-                  1 &&
-                Math.min(box.bottom, next.bottom) -
-                  Math.max(box.top, next.top) >
-                  1
-              );
-            })
-            .map((other) => `${item.textContent} / ${other.textContent}`);
-        }),
-      );
-    assert.deepEqual(
-      overlappingRanks,
-      [],
-      "Rank legend entries remain separate at each viewport size",
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+      "Times fits the viewport",
     );
   };
   const chooseAthlete = async (athlete) => {
@@ -460,6 +397,8 @@ try {
       url.searchParams.get("myAthlete") === athletes[0].id,
   );
   await showTime("35.20");
+  await chooseOption("View", "Bests Grid");
+  await showTime("35.20");
   assert.match(await myTimes.innerText(), new RegExp(athletes[0].name));
   assert.equal(
     await myTimes.getByRole("heading", { name: "Times", exact: true }).count(),
@@ -491,44 +430,31 @@ try {
       .count(),
     0,
   );
-  await legend.waitFor();
-  assert.equal(await legend.locator("li").count(), 6);
+  for (const label of [
+    "Show 25s",
+    "25s",
+    "Show team ranks",
+    "Show rank icon",
+    "Stats",
+    "Date / age",
+  ]) {
+    assert.equal(
+      await myTimes.getByRole("switch", { name: label, exact: true }).count(),
+      0,
+    );
+  }
   assert.equal(
-    await legend.getByText("Motivational ranks", { exact: true }).count(),
+    await myTimes
+      .getByRole("group", { name: "Times display options", exact: true })
+      .count(),
     0,
   );
-  for (const [tier, rank] of [
-    ["B", "Bronze"],
-    ["BB", "Silver"],
-    ["A", "Gold"],
-    ["AA", "Platinum"],
-    ["AAA", "Diamond"],
-    ["AAAA", "Elite"],
-  ]) {
-    assert.ok(await legend.getByText(rank, { exact: false }).isVisible());
-    assert.ok(await legend.getByText(tier, { exact: true }).isVisible());
-  }
   await freestyle().locator('img[src^="/assets/ranks/"]').waitFor();
   assert.match(
     await freestyle().innerText(),
     new RegExp(`6/15/${previousYear.slice(-2)}\\s*\\(11–12\\)`),
   );
   assert.equal(await freestyle().getAttribute("data-rank"), "AAA");
-  await checkCollectedRanks("AAA");
-  assert.equal(
-    await freestyle().evaluate((card) =>
-      getComputedStyle(card).getPropertyValue("--rank-color").trim(),
-    ),
-    "#4B74D2",
-  );
-  assert.notEqual(
-    await freestyle().evaluate(
-      (card) => getComputedStyle(card).backgroundColor,
-    ),
-    await card("100 Backstroke").evaluate(
-      (card) => getComputedStyle(card).backgroundColor,
-    ),
-  );
   assert.equal(
     await card("100 Backstroke").locator('img[src^="/assets/ranks/"]').count(),
     0,
@@ -559,7 +485,7 @@ try {
     assert.ok(event.allTimeRank >= 1);
     assert.match(
       await freestyle().innerText(),
-      new RegExp(`Rank ${event.allTimeRank}\\b`),
+      new RegExp(`Rank #${event.allTimeRank}\\b`),
     );
     assert.match(
       await freestyle().innerText(),
@@ -578,109 +504,16 @@ try {
   assert.equal(
     await card("25 Freestyle").count(),
     0,
-    "Athletes over 10 hide their historical 25-yard swims",
-  );
-  assert.equal(await displayToggle("Show 25s").isChecked(), false);
-  assert.equal(await displayToggle("Show team ranks").isChecked(), true);
-  assert.equal(await displayToggle("Show rank icon").isChecked(), true);
-  const beforeDisplayChanges = myTimesRequests.length;
-  await displayToggle("Show 25s").check();
-  await card("25 Freestyle")
-    .locator("strong")
-    .filter({ hasText: "18.00" })
-    .waitFor();
-  await displayToggle("Show team ranks").uncheck();
-  await legend.waitFor();
-  assert.doesNotMatch(await freestyle().innerText(), /\bRank \d+/);
-  assert.equal(
-    await myTimes
-      .getByText("All-time team ranks · each swim’s age group", { exact: true })
-      .count(),
-    0,
-    "Turning team ranks off also removes their summary",
-  );
-  assert.equal(
-    await freestyle().locator('img[src^="/assets/ranks/"]').count(),
-    1,
-    "Rank icons have a separate visibility preference",
+    "Historical 25-yard swims stay hidden",
   );
   await assertCardDescriptions();
-  await displayToggle("Show rank icon").uncheck();
-  await legend.waitFor({ state: "hidden" });
-  assert.equal(
-    await freestyle().locator('img[src^="/assets/ranks/"]').count(),
-    0,
-  );
-  await assertCardDescriptions();
-  await page.evaluate(
-    () =>
-      new Promise((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(resolve)),
-      ),
-  );
-  assert.equal(
-    myTimesRequests.length,
-    beforeDisplayChanges,
-    "Display toggles reuse the loaded times without a database query",
-  );
-  await page.reload();
-  await showTime("35.20");
-  assert.equal(await displayToggle("Show 25s").isChecked(), true);
-  assert.equal(await displayToggle("Show team ranks").isChecked(), false);
-  assert.equal(await displayToggle("Show rank icon").isChecked(), false);
-  await card("25 Freestyle").waitFor();
-  assert.equal(await legend.count(), 0);
-  assert.doesNotMatch(await freestyle().innerText(), /\bRank \d+/);
-  assert.equal(
-    await freestyle().locator('img[src^="/assets/ranks/"]').count(),
-    0,
-  );
-  await assertCardDescriptions();
-  await displayToggle("Show team ranks").check();
-  assert.equal(
-    await legend.count(),
-    0,
-    "Team ranks do not show the ranks bar while rank icons are hidden",
-  );
-  assert.match(await freestyle().innerText(), /\bRank \d+/);
-  assert.equal(
-    await freestyle().locator('img[src^="/assets/ranks/"]').count(),
-    0,
-  );
-  await displayToggle("Show rank icon").check();
-  await legend.waitFor();
-  await freestyle().locator('img[src^="/assets/ranks/"]').waitFor();
-  await displayToggle("Show 25s").uncheck();
-  assert.equal(await card("25 Freestyle").count(), 0);
-  await assertCardDescriptions();
-  // Return to the age-aware default before checking the younger athlete.
-  await page.goto(myTimesUrl);
-  await showTime("35.20");
-  const time = freestyle().locator("strong");
-  const dateLabel = freestyle().locator("time").locator("..");
-  const iconSlot = freestyle().locator(":scope > span").nth(2);
-  const blankIconSlot = card("100 Backstroke").locator(":scope > span").nth(2);
-  const [dateBox, timeBox, iconBox, blankBox] = await Promise.all([
-    dateLabel.boundingBox(),
-    time.boundingBox(),
-    iconSlot.boundingBox(),
-    blankIconSlot.boundingBox(),
-  ]);
-  assert.ok(dateBox.y + dateBox.height <= iconBox.y);
-  assert.ok(iconBox.y + iconBox.height <= timeBox.y);
-  assert.equal(
-    iconBox.height,
-    blankBox.height,
-    "Unranked cards retain the rank icon's space",
-  );
-  assert.ok(iconBox.height >= 28 && iconBox.height <= 31);
-
+  await checkLayout();
   await page.reload();
   await showTime("35.20");
   assert.deepEqual(await selected(), saved);
   await chooseAthlete(athletes[1]);
   await showTime("47.80");
-  await checkCollectedRanks("AA");
+  assert.equal(await freestyle().getAttribute("data-rank"), "AA");
   await page.reload();
   await showTime("47.80");
   assert.deepEqual(
@@ -690,11 +523,14 @@ try {
   );
   await chooseAthlete(athletes[2]);
   await myTimes.getByText(/no .*times|no .*results|no .*swims/i).waitFor();
-  await checkCollectedRanks(null);
+  assert.equal(
+    await myTimes.getByRole("button", { name: / rankings$/ }).count(),
+    0,
+  );
   await chooseAthlete(athletes[5]);
-  await card("25 Freestyle")
-    .locator("strong")
-    .filter({ hasText: "15.00" })
+  await myTimes
+    .getByRole("status")
+    .filter({ hasText: /No eligible individual times/ })
     .waitFor();
   const youngSummary = await getSummary({}, athletes[5]);
   assert.equal(youngSummary.latestAge, 10);
@@ -706,25 +542,11 @@ try {
     youngSummary.events.find((event) => event.event === "25_FR")?.allTimeRank >=
       1,
   );
-  assert.equal(await displayToggle("Show 25s").isChecked(), true);
-  await displayToggle("Show 25s").uncheck();
   assert.equal(
     await card("25 Freestyle").count(),
     0,
-    "The 25s toggle can hide events for younger athletes too",
+    "25s stay hidden for younger athletes too",
   );
-  await displayToggle("Show 25s").check();
-  await card("25 Freestyle").waitFor();
-  await page.screenshot({
-    path: "/tmp/velocity-my-times-young-25.png",
-    fullPage: true,
-    animations: "disabled",
-  });
-  await page.evaluate(() => {
-    const url = new URL(window.location.href);
-    url.searchParams.delete("my25s");
-    window.history.replaceState(null, "", url);
-  });
   await chooseAthlete(athletes[0]);
   await showTime("35.20");
   const filterRequestsStart = myTimesRequests.length;
@@ -746,7 +568,7 @@ try {
     "primary-preseason",
     "13-14",
   );
-  await checkCollectedRanks("AA");
+  assert.equal(await freestyle().getAttribute("data-rank"), "AA");
   await chooseAge("11–12");
   await showTime("35.20");
   await assertDisplayedRank({ ageGroup: "11-12" }, "primary-old", "11-12");
@@ -855,22 +677,68 @@ try {
     /Free\s*25$/,
     "Only matched ranks score points; an ungraded backstroke best scores zero",
   );
-  await highlights
-    .getByText("Rank points across bests in this selection", { exact: true })
-    .waitFor();
+  const standards = highlights.getByRole("region", {
+    name: "Standards achieved",
+    exact: true,
+  });
+  const profile = highlights.getByRole("region", {
+    name: "Your points profile",
+    exact: true,
+  });
+  await standards.waitFor();
+  await profile.waitFor();
+  for (const [tier, name, points] of [
+    ["B", "Bronze", 1],
+    ["BB", "Silver", 2],
+    ["A", "Gold", 5],
+    ["AA", "Platinum", 10],
+    ["AAA", "Diamond", 25],
+    ["AAAA", "Elite", 50],
+  ]) {
+    const count = tier === "AAA" ? 1 : 0;
+    await standards
+      .getByLabel(
+        `${name}, ${tier}: ${count} bests, ${points} ${points === 1 ? "point" : "points"} each`,
+        { exact: true },
+      )
+      .waitFor();
+    await standards
+      .getByText(`${points} ${points === 1 ? "pt" : "pts"} each`, {
+        exact: true,
+      })
+      .waitFor();
+  }
+  assert.equal(
+    await highlights
+      .getByRole("heading", { name: "Highlights", exact: true })
+      .count(),
+    0,
+  );
+  assert.equal(
+    await highlights
+      .getByRole("region", { name: "Stroke coverage", exact: true })
+      .count(),
+    0,
+  );
+  assert.doesNotMatch(
+    await highlights.innerText(),
+    /The best of your bests|standout swims|Beyond the bests|Each axis shows|Each best contributes/,
+  );
   const topHighlights = highlights.getByRole("list", {
     name: "Top highlights",
     exact: true,
   });
   const assertChartAboveHighlights = async () => {
-    const [chartBox, cardsBox] = await Promise.all([
-      familyChart.boundingBox(),
+    const [standardsBox, profileBox, cardsBox] = await Promise.all([
+      standards.boundingBox(),
+      profile.boundingBox(),
       topHighlights.boundingBox(),
     ]);
-    assert.ok(chartBox && cardsBox);
+    assert.ok(standardsBox && profileBox && cardsBox);
     assert.ok(
-      chartBox.y + chartBox.height <= cardsBox.y,
-      "The rank-points hexagon sits above the highlight cards",
+      standardsBox.y + standardsBox.height <= cardsBox.y &&
+        profileBox.y + profileBox.height <= cardsBox.y,
+      "Standards and points profile both sit above the highlight cards",
     );
     assert.ok(
       await page.evaluate(
@@ -977,7 +845,7 @@ try {
     .waitFor();
   assert.deepEqual(errors, []);
   console.log(
-    "Verified Account athlete links, My Times selection dropdowns, age/year bests and matching swim-age ranks, six-family gem hexagon above highlights, 25s/team-rank/rank-icon toggles, display-state reloads, rank counts, ranking links, and desktop/mobile/dark card layouts.",
+    "Verified Account athlete links, My Times selection dropdowns, age/year bests and matching swim-age ranks, standards and points profile above highlights, hidden 25s at every age, always-visible grid stats and dates, ranking links, and desktop/mobile/dark card layouts.",
   );
 } catch (error) {
   if (page && !page.isClosed()) {

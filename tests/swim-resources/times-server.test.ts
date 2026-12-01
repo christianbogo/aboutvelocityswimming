@@ -108,6 +108,156 @@ it("loads filtered bests without invoking the all-time cohort query", async () =
     input: { ...input, team: "velocity-swimming" },
   });
 });
+
+function historyClient(result: unknown, approved = true, countResult = result) {
+  const filters: Record<string, ReturnType<typeof vi.fn>> = {};
+  const query: Record<string, unknown> = {};
+  for (const method of ["select", "eq", "is", "not", "gte", "lte", "lt", "order", "range", "filter"]) {
+    filters[method] = vi.fn().mockReturnValue(query);
+    query[method] = filters[method];
+  }
+  query.then = (resolve: (value: unknown) => unknown) => Promise.resolve(
+    filters.select.mock.lastCall?.[1]?.head ? countResult : result,
+  ).then(resolve);
+  const team = {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn().mockResolvedValue({
+      data: approved ? { id: "velocity-swimming" } : null, error: null, status: 200,
+    }),
+  };
+  const from = vi.fn((table: string) => table === "public_times_teams" ? team : query);
+  mocks.client.mockReturnValue({ rpc: mocks.rpc, from });
+  return { from, filters, team };
+}
+
+it("pages all published individual performances through the moderated public view", async () => {
+  const swims = [70000, 68000].map((time, index) => ({
+    id: `race-${index}`, athlete_id: "a", swim_date: "2026-05-10",
+    data: {
+      eventCode: "100_FR_SCY", timeMs: time, status: "OK", round: "P",
+      ageAtSwim: 12, teamId: "velocity-swimming", isRelay: false,
+      isOfficial: true, meet: { id: "meet", name: "Spring Meet" },
+    },
+  }));
+  const { from, filters, team } = historyClient({
+    data: swims, count: 135, error: null, status: 200,
+  });
+  const result = await readTimes("history", {
+    athleteId: "a", course: "SCY", event: "100_FR", ageGroup: "11-12",
+    startDate: "2026-01-01", endDate: "2026-05-10", round: "P",
+    status: "OK", official: "official", sort: "oldest", offset: 50, limit: 50,
+  });
+  expect(result.rows?.map(({ race }) => race.time)).toEqual([70000, 68000]);
+  expect(result.rows?.[0].race.meet).toBe("Spring Meet");
+  expect(result.total).toBe(135);
+  expect(from).toHaveBeenCalledWith("unflagged_times_swims");
+  expect(team.eq).toHaveBeenCalledWith("id", "velocity-swimming");
+  expect(filters.select).toHaveBeenCalledWith(
+    "id,athlete_id,swim_date,data,public_athletes!inner(id)", { count: "exact", head: false },
+  );
+  for (const args of [
+    ["athlete_id", "a"], ["times_team", "velocity-swimming"],
+    ["times_course", "SCY"], ["times_relay", false], ["times_split", false],
+    ["times_event", "100_FR"], ["data->>round", "P"],
+    ["times_status", "OK"], ["times_official", true],
+  ]) expect(filters.eq).toHaveBeenCalledWith(...args);
+  expect(filters.is).toHaveBeenCalledWith("times_leg", null);
+  expect(filters.not).toHaveBeenCalledWith("times_event", "like", "25\\_%");
+  expect(filters.gte).toHaveBeenCalledWith("times_age", 11);
+  expect(filters.lte).toHaveBeenCalledWith("times_age", 12);
+  expect(filters.gte).toHaveBeenCalledWith("swim_date", "2026-01-01");
+  expect(filters.lt).toHaveBeenCalledWith("swim_date", "2026-05-11");
+  expect(filters.order.mock.calls).toEqual([
+    ["swim_date", { ascending: true }], ["id", { ascending: true }],
+  ]);
+  expect(filters.range).toHaveBeenCalledWith(50, 99);
+  expect(mocks.rpc).not.toHaveBeenCalled();
+});
+
+it("defaults to newest first and does not restrict history to successful times", async () => {
+  const data = [
+    { status: "DQ", timeMs: null },
+    { status: "NS" },
+    { status: "OK", timeMs: 25000, isOfficial: true, resultOrigin: "relay_leadoff", parentRelayResultId: "relay" },
+  ].map((result, index) => ({
+    id: `race-${index}`, athlete_id: "a", swim_date: "2026-05-10",
+    data: { eventCode: "50_FR_SCY", ageAtSwim: 20, isRelay: false, ...result },
+  }));
+  const { filters } = historyClient({ data, count: 3, error: null, status: 200 });
+  const result = await readTimes("history", { athleteId: "a", ageGroup: "19&O" });
+  expect(result.rows?.map(({ race }) => [race.status, race.time])).toEqual([
+    ["DQ", 0], ["NS", 0], ["OK", 25000],
+  ]);
+  expect(result.rows?.[2].race).toMatchObject({
+    relay: false, official: true, resultOrigin: "relay_leadoff", parentRelayResultId: "relay",
+  });
+  expect(filters.eq).not.toHaveBeenCalledWith("times_status", expect.anything());
+  expect(filters.gte).toHaveBeenCalledWith("times_age", 19);
+  expect(filters.lte).not.toHaveBeenCalled();
+  expect(filters.order).toHaveBeenCalledWith("swim_date", { ascending: false });
+  expect(filters.range).toHaveBeenCalledWith(0, 24);
+});
+
+it("returns no history when Velocity is not an approved public times team", async () => {
+  const { from } = historyClient({}, false);
+  expect(await readTimes("history", { athleteId: "a" })).toMatchObject({ rows: [], total: 0 });
+  expect(from).not.toHaveBeenCalledWith("unflagged_times_swims");
+});
+
+it("queries all courses and treats meet search punctuation as literal text", async () => {
+  const { filters } = historyClient({ data: [], count: 0, error: null, status: 200 });
+  const meetSearch = String.raw`50%_ [A].* (final) + ? | {x} \ end`;
+  await readTimes("history", { athleteId: "a", course: "ALL", meetSearch });
+  expect(filters.eq.mock.calls.some(([key]) => key === "times_course")).toBe(false);
+  expect(filters.filter).toHaveBeenCalledExactlyOnceWith(
+    "times_meet_name", "imatch", String.raw`50%_ \[A\]\.\* \(final\) \+ \? \| \{x\} \\ end`,
+  );
+  const pattern = new RegExp(filters.filter.mock.lastCall![2], "i");
+  expect(pattern.test(`Before ${meetSearch.toUpperCase()} After`)).toBe(true);
+  expect(pattern.test("50anything Aanything final end")).toBe(false);
+});
+
+it("does not cache failures from a paged history read", async () => {
+  historyClient({ data: null, count: null, error: { code: "57014" }, status: 500 });
+  await expect(readTimes("history", { athleteId: "a" })).rejects.toThrow("Times query failed");
+  expect(mocks.cache.size).toBe(0);
+});
+
+it.each([0, 23, 74])("recovers an out-of-range history page with a fresh total of %s", async (total) => {
+  const { filters } = historyClient({
+    data: null, count: null, status: 416,
+    error: { code: "PGRST103", message: "Requested range not satisfiable", details: "An offset of 100 was requested, but there are only 0 rows." },
+  }, true, { data: null, count: total, error: null, status: 200 });
+  const result = await readTimes("history", {
+    athleteId: "a", course: "SCY", event: "100_FR", ageGroup: "11-12",
+    startDate: "2026-01-01", endDate: "2026-05-10", round: "P",
+    status: "OK", official: "official", meetSearch: "Spring [A]", offset: 100, limit: 50,
+  });
+  expect(result).toMatchObject({ rows: [], total });
+  expect(filters.select).toHaveBeenLastCalledWith(
+    "id,athlete_id,swim_date,data,public_athletes!inner(id)", { count: "exact", head: true },
+  );
+  const eqCalls = filters.eq.mock.calls;
+  expect(eqCalls.slice(0, eqCalls.length / 2)).toEqual(eqCalls.slice(eqCalls.length / 2));
+  expect(filters.not).toHaveBeenCalledTimes(2);
+  expect(filters.is).toHaveBeenCalledTimes(2);
+  expect(filters.gte).toHaveBeenCalledTimes(4);
+  expect(filters.lte).toHaveBeenCalledTimes(2);
+  expect(filters.lt).toHaveBeenCalledTimes(2);
+  expect(filters.filter).toHaveBeenCalledTimes(2);
+  expect(filters.filter.mock.calls[0]).toEqual(filters.filter.mock.calls[1]);
+  // The fresh HEAD query must not carry forward the invalid page range.
+  expect(filters.range).toHaveBeenCalledExactlyOnceWith(100, 149);
+});
+
+it("keeps a failed recovery count retryable instead of returning a false empty history", async () => {
+  historyClient({ data: null, count: null, error: { code: "PGRST103" }, status: 416 }, true, {
+    data: null, count: null, error: { code: "57014" }, status: 500,
+  });
+  await expect(readTimes("history", { athleteId: "a", offset: 50 })).rejects.toThrow("Times query failed");
+  expect(mocks.cache.size).toBe(0);
+});
 it.each([
   ["ranking_years", "ies_times_ranking_years", { years: ["2026"] }],
   [

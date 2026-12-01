@@ -79,6 +79,7 @@ export function isSignedInToolsPath(pathname: string) {
     [
       "/tools/team",
       "/api/times/team",
+      "/api/times/comparisons",
       "/tools/my-times",
       "/tools/times",
       "/tools/rankings",

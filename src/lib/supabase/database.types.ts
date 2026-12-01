@@ -1586,6 +1586,10 @@ export type Database = {
       }
     }
     Functions: {
+      athlete_comparisons: {
+        Args: { athlete_id: string; selected_course?: string }
+        Returns: Json
+      }
       team_dashboard_view: {
         Args: { selected_meet?: string; meet_only?: boolean }
         Returns: Json

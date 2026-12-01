@@ -16,7 +16,7 @@ function matchesShape(value: unknown, fallback: unknown): boolean {
       Object.entries(fallback).every(([key, sample]) =>
         matchesShape(
           (value as Record<string, unknown>)[key] ??
-            (isOptionalDate(key, sample) && !(key in value) ? "" : undefined),
+            (isOptionalSelection(key, sample) && !(key in value) ? "" : undefined),
           sample,
         ),
       )
@@ -28,10 +28,10 @@ function matchesShape(value: unknown, fallback: unknown): boolean {
   return typeof value === typeof fallback;
 }
 
-// Older bookmarks predate season ranges. Only these new fields may be absent;
+// Older bookmarks predate season ranges and meet search. Only these fields may be absent;
 // malformed or missing existing filter fields still reject the shared state.
-function isOptionalDate(key: string, sample: unknown) {
-  return (key === "startDate" || key === "endDate") && sample === "";
+function isOptionalSelection(key: string, sample: unknown) {
+  return ["startDate", "endDate", "meetSearch"].includes(key) && sample === "";
 }
 
 function knownSelection<T>(value: T, fallback: T): T {
@@ -41,7 +41,7 @@ function knownSelection<T>(value: T, fallback: T): T {
         key,
         knownSelection(
           (value as Record<string, unknown>)[key] ??
-            (isOptionalDate(key, sample) ? "" : undefined),
+            (isOptionalSelection(key, sample) ? "" : undefined),
           sample,
         ),
       ]),
