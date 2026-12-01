@@ -14,8 +14,9 @@ test("Coach database authorization and live snapshot", () => {
   try {
     const setup = readFileSync(new URL("./coach-database.setup.sql", import.meta.url), "utf8");
     const migration = readFileSync(new URL("../supabase/migrations/20261201192759_coach_meet_reports.sql", import.meta.url), "utf8");
+    const ageMigration = readFileSync(new URL("../supabase/migrations/20261201224916_coach_snapshot_meet_ages_and_scm.sql", import.meta.url), "utf8");
     const assertions = readFileSync(new URL("./coach-database.integration.sql", import.meta.url), "utf8");
-    assert.match(query(database, setup + "\n" + migration + "\n" + assertions), /Coach database passed/);
+    assert.match(query(database, setup + "\n" + migration + "\n" + ageMigration + "\n" + assertions), /Coach database passed/);
   } finally {
     query("postgres", `drop database ${database};`);
   }

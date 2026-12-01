@@ -33,7 +33,17 @@ describe("Coach API defense in depth", () => {
       expect(body.refreshedAt).toBeTruthy();
     }
     expect(mocks.rpc).toHaveBeenCalledTimes(2);
-    expect(mocks.rpc).toHaveBeenCalledWith("coach_snapshot", { meet_date: coachMeets[0].startDate, qualification_start: coachMeets[0].qualificationStart, qualification_end: coachMeets[0].qualificationEnd });
+    const meet = coachMeets[0];
+    if (meet.state === "scheduled") throw new Error("Expected a reviewed default meet");
+    expect(mocks.rpc).toHaveBeenCalledWith("coach_snapshot", { meet_date: meet.startDate, qualification_start: meet.qualificationStart, qualification_end: meet.qualificationEnd });
+  });
+  it("returns the scheduled championship tab without reading athlete results", async () => {
+    const meet = coachMeets.find(candidate => candidate.state === "scheduled");
+    expect(meet).toBeDefined();
+    const response = await GET(new Request(`https://velocity.test/api/coach?meet=${meet!.id}`));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ selectedMeetId: meet!.id, report: null });
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
   it("does not query the database for unknown meet IDs", async () => {
     expect((await GET(new Request("https://velocity.test/api/coach?meet=missing"))).status).toBe(404);

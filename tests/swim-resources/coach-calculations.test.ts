@@ -4,7 +4,7 @@ import { coachMeets } from "@/lib/coach/meets";
 import { validateMeet, validateMeets } from "@/lib/coach/validate";
 import type { CoachAthlete, CoachSnapshot, CoachSwim, MeetDefinition } from "@/lib/coach/types";
 
-const meet = coachMeets[0];
+const meet = coachMeets.find((item): item is MeetDefinition => item.state !== "scheduled" && item.id === "wa-open-2027")!;
 const athlete: CoachAthlete = { id: "roster-1", athleteId: "athlete-1", name: "Test Swimmer", group: "Seniors", gender: "F", age: 15 };
 function swim(eventCode: string, timeMs: number, extra: Partial<CoachSwim> = {}): CoachSwim {
   return { id: `result-${eventCode}-${timeMs}`, athleteId: "athlete-1", eventCode, gender: "F", timeMs, date: "2026-11-14", meetName: "Test meet", officialAssumed: false, sourceUrl: null, ...extra };
@@ -96,6 +96,81 @@ describe("Coach manifest validation", () => {
     expect(() => validateMeet({ ...meet, source: { ...meet.source, sha256: "" } })).toThrow();
     expect(() => validateMeet({ ...meet, qualificationStart: "2026-11-30", qualificationEnd: "2026-01-01" })).toThrow();
     expect(() => validateMeet({ ...meet, events: [{ ...meet.events[0], day: "2027-01-18" }] })).toThrow();
-    expect(() => validateMeet({ ...meet, events: [{ ...meet.events[0], cuts: [{ gender: "F", eventCode: "800_FR_SCM", timeMs: 620000 }] }] })).toThrow();
+    expect(() => validateMeet({ ...meet, events: [{ ...meet.events[0], cuts: [{ gender: "F", eventCode: "800_FR_CONVERTED", timeMs: 620000 }] }] })).toThrow();
+  });
+});
+
+describe("Coach maximum-time eligibility", () => {
+  const target = {
+    id: "50-back", label: "50 Back", day: meet.startDate, distance: 50, bonusAllowed: false,
+    minAge: 0, maxAge: 14, entryEventCodes: ["50_BK_SCY", "50_BK_SCM", "50_BK_LCM"],
+    cuts: [
+      { gender: "F" as const, eventCode: "50_BK_SCY", timeMs: 37390, minAge: 13, maxAge: 14 },
+      { gender: "F" as const, eventCode: "100_BK_SCM", timeMs: 84690, minAge: 13, maxAge: 14 },
+    ],
+  };
+  const jr: MeetDefinition = { ...meet, rules: { ...meet.rules, qualificationMode: "maximum", estimatedEntryTimes: true, bonusLimit: 0 }, events: [target] };
+  const teen = { ...athlete, age: 13 };
+  const assess = (swims: CoachSwim[], person: CoachAthlete = teen) => event(swims, target.id, jr, person);
+
+  it("uses either cut at equality and keeps the entry swim separate", () => {
+    expect(assess([swim("50_BK_SCY", 37390)]).status).toBe("dequalified");
+    const seed = swim("50_BK_SCY", 37400);
+    expect(assess([seed, swim("100_BK_SCM", 84690)])).toMatchObject({
+      status: "dequalified", swim: { eventCode: "100_BK_SCM" }, entrySwim: seed, bonusEligible: false,
+    });
+    expect(assess([seed, swim("100_BK_SCM", 84691)])).toMatchObject({ status: "close", gapMs: 10 });
+    expect(assess([swim("100_BK_SCM", 84691)])).toMatchObject({ status: "eligible", entrySwim: null });
+  });
+
+  it("allows estimated first-time entries and open events without dequalifying cuts", () => {
+    expect(assess([])).toMatchObject({ status: "eligible", entrySwim: null });
+    expect(assess([swim("50_BK_SCY", 31000)], { ...athlete, age: 10 })).toMatchObject({
+      status: "eligible", cut: null, entrySwim: { timeMs: 31000 },
+    });
+    const actualRequired = { ...jr, rules: { ...jr.rules, estimatedEntryTimes: false } };
+    expect(event([], target.id, actualRequired, teen).status).toBe("no-time");
+    const row = report([swim("50_BK_SCY", 37400)], jr, teen);
+    expect(row.summary).toMatchObject({ qualified: 1, close: 1, dequalified: 0 });
+    expect(report([swim("50_BK_SCY", 37390)], jr, teen).summary).toMatchObject({ qualified: 0, close: 0, dequalified: 1 });
+  });
+
+  it("accepts ages confined to one rule and requests verification across a boundary", () => {
+    const possible = (ageMin: number, ageMax: number) => ({ ...athlete, age: null, ageMin, ageMax });
+    expect(assess([], possible(13, 14)).status).toBe("eligible");
+    expect(assess([], possible(12, 13)).status).toBe("unknown");
+    expect(assess([], possible(14, 15)).status).toBe("unknown");
+    expect(assess([], possible(15, 16)).status).toBe("age-ineligible");
+    expect(assess([], { ...athlete, age: null }).status).toBe("unknown");
+  });
+
+  it("validates explicit entry events, age ranges and day limits", () => {
+    expect(() => validateMeet(jr)).not.toThrow();
+    expect(() => validateMeet({ ...jr, events: [{ ...target, cuts: [] }] })).not.toThrow();
+    expect(() => validateMeet({ ...jr, events: [{ ...target, entryEventCodes: [] }] })).toThrow();
+    expect(() => validateMeet({ ...jr, events: [{ ...target, minAge: 15 }] })).toThrow();
+    expect(() => validateMeet({ ...jr, rules: { ...jr.rules, dailyIndividualLimits: { "2040-01-01": 2 } } })).toThrow();
+  });
+});
+
+describe("scheduled Coach tabs", () => {
+  it("accepts schedule and provenance while keeping unreviewed qualification rules out", () => {
+    const { id, name, shortName, location, startDate, endDate, source } = meet;
+    const scheduled = { id, name, shortName, location, startDate, endDate, source, state: "scheduled", notes: ["Standards pending."] };
+    expect(() => validateMeet(scheduled)).not.toThrow();
+    expect(() => validateMeet({ ...scheduled, events: [] })).toThrow();
+    expect(() => validateMeet({ ...scheduled, entryDeadline: meet.entryDeadline })).toThrow();
+  });
+});
+
+describe("2027 IES Junior Championships source review", () => {
+  it("compares the girls' 11–12 200 back against the IES entry file cut", () => {
+    const juniors = coachMeets.find(candidate => candidate.id === "ies-jr-champs-2027");
+    if (!juniors || juniors.state === "scheduled") throw new Error("Missing reviewed IES Junior Champs meet");
+    const swimmer = { ...athlete, age: 12 };
+    expect(event([swim("200_BK_SCY", 166390)], "200-back-11-14", juniors, swimmer).status).toBe("dequalified");
+    expect(event([swim("200_BK_SCY", 166400)], "200-back-11-14", juniors, swimmer)).toMatchObject({
+      status: "close", gapMs: 10,
+    });
   });
 });

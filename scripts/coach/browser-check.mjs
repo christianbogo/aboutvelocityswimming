@@ -6,16 +6,29 @@ import { buildMeetReport } from "../../src/lib/coach/calculate.ts";
 const base = process.env.VELOCITY_TEST_URL ?? "http://127.0.0.1:3001";
 assert.ok(["127.0.0.1", "localhost"].includes(new URL(base).hostname), "Synthetic Coach browser checks require localhost.");
 const meets = JSON.parse(readFileSync(new URL("../../src/lib/coach/meets.json", import.meta.url), "utf8"));
-const athlete = (id, name, gender = "M") => ({ id, athleteId: id, name, gender, group: "Seniors", age: 16 });
+const meet = meets.find(item => item.id === "wa-open-2027");
+assert.ok(meet);
+const athlete = (id, name, gender = "M", group = "Seniors") => ({ id, athleteId: id, name, gender, group, age: 16 });
 const swim = (athleteId, eventCode, timeMs, gender = "M", officialAssumed = false) => ({ id: `${athleteId}-${eventCode}`, athleteId, eventCode, timeMs, gender, date: "2026-11-14", meetName: "Synthetic verification meet", officialAssumed, sourceUrl: "https://example.com/results" });
 const snapshot = {
-  athletes: [athlete("qualified", "Qualified Swimmer"), athlete("near", "Near Swimmer"), { ...athlete("missing", "Missing Swimmer"), athleteId: null, gender: null }, athlete("lcm", "Longcourse Swimmer", "F")],
-  swims: [swim("qualified", "50_FR_SCY", 24000, "M", true), swim("qualified", "50_BR_SCY", 30000), swim("qualified", "200_IM_SCY", 129000), swim("qualified", "200_BK_SCY", 129000), swim("near", "50_FR_SCY", 25000), swim("lcm", "800_FR_LCM", 615250, "F"), swim("lcm", "50_FL_LCM", 31970, "F")],
+  athletes: [athlete("qualified", "Qualified Swimmer", "M", "Juniors"), athlete("near", "Near Swimmer"), { ...athlete("missing", "Missing Swimmer"), athleteId: null, gender: null }, athlete("lcm", "Longcourse Swimmer", "F")],
+  swims: [swim("qualified", "50_FR_SCY", 24000, "M", true), swim("qualified", "50_BR_SCY", 30000), swim("qualified", "200_IM_SCY", 129000), swim("qualified", "200_BK_SCY", 129000), swim("qualified", "100_FR_SCY", 56000), swim("near", "50_FR_SCY", 25000), swim("lcm", "800_FR_LCM", 615250, "F"), swim("lcm", "50_FL_LCM", 31970, "F")],
   latestSwimDate: "2026-11-14",
 };
-const fixture = { meets, report: buildMeetReport(meets[0], snapshot, "2026-12-01"), refreshedAt: "2026-12-01T19:00:00Z" };
+let fixture = { meets, selectedMeetId: meet.id, report: buildMeetReport(meet, snapshot, "2026-12-01"), refreshedAt: "2026-12-01T19:00:00Z" };
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+// Test clipboard writes without changing the user's system clipboard.
+await context.addInitScript(() => {
+  window.coachClipboard = { text: "", writes: 0, reject: false };
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+    writeText: async text => {
+      if (window.coachClipboard.reject) throw new DOMException("Clipboard denied", "NotAllowedError");
+      window.coachClipboard.text = text;
+      window.coachClipboard.writes++;
+    },
+  } });
+});
 const page = await context.newPage();
 const errors = [];
 const failedRequests = [];
@@ -26,6 +39,12 @@ page.setDefaultNavigationTimeout(60_000);
 await context.route("**/auth/v1/**", route => ["127.0.0.1", "localhost"].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
 await context.route("**/api/coach*", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fixture) }));
 const view = label => page.getByRole("navigation", { name: "Qualification views" }).getByRole("button", { name: new RegExp(`^${label}`) });
+const copy = async label => {
+  const before = await page.evaluate(() => window.coachClipboard.writes);
+  await page.getByRole("button", { name: label, exact: true }).click();
+  await page.waitForFunction(previous => window.coachClipboard.writes > previous, before);
+  return page.evaluate(() => window.coachClipboard.text);
+};
 try {
   await page.goto(base + "/login");
   await page.getByRole("button", { name: /password/i }).click();
@@ -36,29 +55,87 @@ try {
   await page.goto(base + "/tools/coach");
   await page.getByRole("heading", { name: "Coach", exact: true }).waitFor();
   await page.getByText("Qualified Swimmer", { exact: true }).waitFor();
+  await page.getByRole("navigation", { name: "Meets", exact: true }).getByRole("button", { name: "WA Open 2027", exact: true }).waitFor();
   assert.equal(await page.getByText("Near Swimmer", { exact: true }).count(), 0);
-  await page.screenshot({ path: "/private/tmp/coach-desktop.png", fullPage: true });
+  assert.equal(await page.getByRole("button", { name: "Copy event", exact: true }).isDisabled(), true);
+  const qualified = await copy("Copy all qualified");
+  assert.match(qualified, /2027/);
+  assert.match(qualified, /Qualified Swimmer/);
+  assert.match(qualified, /Longcourse Swimmer/);
+  assert.match(qualified, /24\.00/);
+  assert.match(qualified, /10:15\.25/);
+  assert.match(qualified, /LCM/);
+  assert.doesNotMatch(qualified, /\|.*\|/);
+
+  // Entire-team reports must not silently inherit search, group or event filters.
+  await page.getByRole("searchbox", { name: "Search athletes" }).fill("Longcourse");
+  await page.getByLabel("Training group", { exact: true }).selectOption("Seniors");
+  await page.getByLabel("Event", { exact: true }).selectOption("1000-free");
+  assert.equal(await page.getByText("Qualified Swimmer", { exact: true }).count(), 0);
+  assert.match(await copy("Copy all qualified"), /Qualified Swimmer/);
+  const close = await copy("Copy all close");
+  assert.match(close, /Near Swimmer/);
+  assert.match(close, /3%/);
+  const bonuses = await copy("Copy all bonuses");
+  assert.match(bonuses, /Qualified Swimmer/);
+  assert.match(bonuses, /Longcourse Swimmer/);
+  assert.match(bonuses, /3/);
+  assert.match(bonuses, /bonus/i);
+  const event = await copy("Copy event");
+  assert.match(event, /1000 free/i);
+  assert.match(event, /Longcourse Swimmer/);
+  assert.match(event, /800/);
+  assert.match(event, /LCM/);
+  assert.doesNotMatch(event, /50 breast/);
+  await page.getByRole("searchbox", { name: "Search athletes" }).fill("");
+  await page.getByLabel("Training group", { exact: true }).selectOption("");
+  await page.getByLabel("Event", { exact: true }).selectOption("");
+
   await view("Close").click();
   await page.getByText("Near Swimmer", { exact: true }).waitFor();
   await page.getByLabel("Close threshold").selectOption("1");
   await page.getByText("No athletes match these filters.", { exact: true }).waitFor();
+  assert.doesNotMatch(await copy("Copy all close"), /Near Swimmer/);
   await page.getByLabel("Close threshold").selectOption("3");
   await view("Bonuses").click();
   await page.getByRole("button", { name: /^Qualified Swimmer/ }).click();
-  const choose = event => page.getByRole("checkbox", { name: `Plan ${event} for Qualified Swimmer`, exact: true });
-  await choose("50 back").check();
-  await page.getByRole("alert").filter({ hasText: "Select 1 qualifying event" }).waitFor();
-  await choose("50 free").check();
-  await choose("50 breast").check();
-  await choose("200 IM").check();
-  await choose("200 back").check();
-  await page.getByRole("alert").filter({ hasText: "4 selected; limit 3" }).waitFor();
-  await choose("50 fly").check();
-  await choose("100 breast").check();
-  await choose("200 breast").check();
-  await page.getByRole("alert").filter({ hasText: "4 bonuses selected; limit 3" }).waitFor();
-  assert.equal(await choose("400 IM").isDisabled(), true);
-  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  assert.equal(await page.getByRole("checkbox").count(), 0);
+  assert.equal(await page.getByText(/Entry sketch/i).count(), 0);
+  assert.equal(await page.getByRole("columnheader", { name: "Plan", exact: true }).count(), 0);
+  const individual = await copy("Copy athlete");
+  assert.match(individual, /Qualified Swimmer/);
+  assert.doesNotMatch(individual, /Longcourse Swimmer/);
+  assert.match(individual, /50 free/i);
+  assert.match(individual, /100 free/i);
+  assert.match(individual, /50 back/i);
+  assert.match(individual, /24\.00/);
+  assert.match(individual, /56\.00/);
+  assert.match(individual, /close/i);
+  assert.match(individual, /bonus/i);
+
+  // A blocked clipboard exposes the identical plain text for manual copy.
+  await page.evaluate(() => { window.coachClipboard.reject = true; });
+  await page.getByRole("button", { name: "Copy athlete", exact: true }).click();
+  const fallback = page.getByRole("dialog", { name: "Copy athlete", exact: true });
+  await fallback.waitFor();
+  const reportText = fallback.getByRole("textbox", { name: "Report text", exact: true });
+  assert.equal(await reportText.inputValue(), individual);
+  await fallback.getByRole("button", { name: "Select text", exact: true }).click();
+  assert.equal(await reportText.evaluate(element => element.selectionEnd - element.selectionStart), individual.length);
+  await fallback.getByRole("button", { name: "Close", exact: true }).click();
+  await fallback.waitFor({ state: "hidden" });
+  await page.evaluate(() => { window.coachClipboard.reject = false; });
+
+  // Refresh must update copy output, not keep a saved qualification snapshot.
+  snapshot.swims.find(item => item.id === "qualified-50_FR_SCY").timeMs = 23500;
+  fixture = { ...fixture, report: buildMeetReport(meet, snapshot, "2026-12-01"), refreshedAt: "2026-12-01T19:01:00Z" };
+  const refreshed = page.waitForResponse(response => response.url().includes("/api/coach") && response.status() === 200);
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await refreshed;
+  await page.getByRole("cell", { name: /23\.50/ }).waitFor();
+  assert.match(await copy("Copy athlete"), /23\.50/);
+  assert.match(await copy("Copy all qualified"), /23\.50/);
+
   await view("Verify").click();
   await page.getByText("Missing Swimmer", { exact: true }).waitFor();
   await view("All athletes").click();
@@ -68,35 +145,41 @@ try {
   await page.getByRole("cell", { name: /10:15\.25/ }).waitFor();
   await page.getByRole("searchbox", { name: "Search athletes" }).fill("");
   await view("Qualified").click();
-  await page.getByLabel("Event", { exact: true }).selectOption("1000-free");
-  assert.equal(await page.getByText("Qualified Swimmer", { exact: true }).count(), 0);
-  await page.getByText("Longcourse Swimmer", { exact: true }).first().waitFor();
-  await page.getByLabel("Event", { exact: true }).selectOption("");
+  await page.getByRole("button", { name: /^Longcourse Swimmer/ }).click();
+  for (const label of ["Copy all qualified", "Copy all close", "Copy all bonuses"]) {
+    await page.getByRole("button", { name: label, exact: true }).filter({ hasText: new RegExp(`^${label}$`) }).waitFor();
+  }
+  await page.screenshot({ path: "/private/tmp/coach-copy-desktop.png", fullPage: true, animations: "disabled" });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("complementary", { name: "Navigation sidebar" }).waitFor({ state: "hidden" });
-  await page.screenshot({ path: "/private/tmp/coach-mobile.png", fullPage: true });
+  await page.screenshot({ path: "/private/tmp/coach-copy-mobile.png", fullPage: true, animations: "disabled" });
   const overflow = await page.evaluate(() => ({ viewport: window.innerWidth, width: document.documentElement.scrollWidth }));
   assert.ok(overflow.width <= overflow.viewport, JSON.stringify(overflow));
+  assert.match(await copy("Copy all qualified"), /23\.50/);
+
   await context.unroute("**/api/coach*");
   await context.route("**/api/coach*", route => route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: "Coach access required." }) }));
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
   await page.getByRole("alert").filter({ hasText: "Coach access is required" }).waitFor();
   assert.equal(await page.getByText("Longcourse Swimmer", { exact: true }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: /^Copy / }).count(), 0);
   if (process.env.COACH_SCREENSHOT_RESPONSE) {
-    const captured = readFileSync(process.env.COACH_SCREENSHOT_RESPONSE, "utf8");
+    const captured = JSON.parse(readFileSync(process.env.COACH_SCREENSHOT_RESPONSE, "utf8"));
+    captured.meets = meets;
     await context.unroute("**/api/coach*");
-    await context.route("**/api/coach*", route => route.fulfill({ status: 200, contentType: "application/json", body: captured }));
+    await context.route("**/api/coach*", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(captured) }));
     await page.reload();
     await page.getByText("Caroline Sullivan", { exact: true }).waitFor();
-    await page.screenshot({ path: "/private/tmp/coach-live-mobile.png", fullPage: true });
+    await page.screenshot({ path: "/private/tmp/coach-copy-live-mobile.png", fullPage: true, animations: "disabled" });
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.getByRole("complementary", { name: "Navigation sidebar" }).waitFor({ state: "visible" });
-    await page.screenshot({ path: "/private/tmp/coach-live-desktop.png", fullPage: true });
+    await page.screenshot({ path: "/private/tmp/coach-copy-live-desktop.png", fullPage: true, animations: "disabled" });
   }
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ status: "passed", screenshots: ["/private/tmp/coach-desktop.png", "/private/tmp/coach-mobile.png"], checks: "qualified/close/bonus/verify views, threshold, source course, search, event filter, bonus and daily planner limits, mobile overflow", errors }));
+  console.log(JSON.stringify({ status: "passed", screenshots: ["/private/tmp/coach-copy-desktop.png", "/private/tmp/coach-copy-mobile.png"], checks: "plain-text athlete/event/full-team copy, filter-independent aggregates, fresh snapshot copy, clipboard fallback, no entry sketch, threshold/course/filter controls, access-denial clearing, mobile overflow", errors }));
 } catch (error) {
-  await page.screenshot({ path: "/private/tmp/coach-browser-failure.png", fullPage: true });
+  await page.screenshot({ path: "/private/tmp/coach-copy-browser-failure.png", fullPage: true, animations: "disabled" });
   console.error(JSON.stringify({ url: page.url(), body: (await page.locator("body").innerText()).slice(-2500), errors, failedRequests }));
   throw error;
 } finally { await browser.close(); }

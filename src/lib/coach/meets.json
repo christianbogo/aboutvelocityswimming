@@ -2,7 +2,7 @@
   {
     "id": "wa-open-2027",
     "name": "2027 Washington Open",
-    "shortName": "WA Open",
+    "shortName": "WA Open 2027",
     "startDate": "2027-01-14",
     "endDate": "2027-01-17",
     "entryDeadline": "2027-01-05T18:00:00-08:00",
@@ -527,6 +527,1913 @@
           }
         ]
       }
+    ]
+  },
+  {
+    "id": "ies-jr-champs-2027",
+    "name": "2027 IES Junior Championships",
+    "shortName": "2027 Jr Champs",
+    "startDate": "2027-02-12",
+    "endDate": "2027-02-14",
+    "entryDeadline": "2027-02-03T22:00:00-08:00",
+    "location": "Gibb Pool · Pullman, WA",
+    "qualificationStart": null,
+    "qualificationEnd": null,
+    "source": {
+      "filename": "2027-ies-jr-champs-announcement.pdf",
+      "sha256": "d5deed0b33ff10a210313b0fd355e769c976ae21b328d90bd9996325c7fedb8b",
+      "pages": "1–3, 7–8"
+    },
+    "rules": {
+      "qualificationMode": "maximum",
+      "estimatedEntryTimes": true,
+      "bonusLimit": 0,
+      "bonusRequiresQualified": 1,
+      "dailyIndividualLimit": 3,
+      "dailyIndividualLimits": {
+        "2027-02-12": 2,
+        "2027-02-13": 3,
+        "2027-02-14": 3
+      },
+      "meetIndividualLimit": 8,
+      "bonusNoTime": false,
+      "closePercent": 3
+    },
+    "notes": [
+      "Cuts follow the sanctioned November 30 packet sent to IES coaches and the accompanying entry file. A club-hosted copy has different cut times.",
+      "Age on February 12 determines the events a swimmer can enter. The meet is open to swimmers 14 and under. Ages 10 and under have no dequalifying times.",
+      "For ages 11–14, matching or beating a printed cut excludes that individual event. For 13–14 stroke 50s, either the 50 or the corresponding 100 can exclude the 50.",
+      "A coach may estimate an entry time for a first-time swim. Every entry requires a time. Swimmers may enter two individual events Friday and three on each weekend day, up to eight total.",
+      "Confirm current IES Premium, Outreach or Individual Season membership. FLEX swimmers are ineligible. Relays require an individual entry, with up to one relay per day Saturday and Sunday.",
+      "The 500 free requires positive check-in and a lap counter."
+    ],
+    "events": [
+      {
+        "id": "500-free-11-14",
+        "label": "500 free (11–14)",
+        "day": "2027-02-12",
+        "distance": 500,
+        "bonusAllowed": false,
+        "minAge": 11,
+        "maxAge": 14,
+        "entryEventCodes": [
+          "500_FR_SCY",
+          "400_FR_SCM",
+          "400_FR_LCM"
+        ],
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "400_FR_LCM",
+            "timeMs": 392890,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_FR_SCM",
+            "timeMs": 382290,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "500_FR_SCY",
+            "timeMs": 436890,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "500_FR_SCY",
+            "timeMs": 419890,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_FR_SCM",
+            "timeMs": 367490,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_FR_LCM",
+            "timeMs": 381090,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_FR_LCM",
+            "timeMs": 368090,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_FR_SCM",
+            "timeMs": 360690,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "500_FR_SCY",
+            "timeMs": 412190,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "500_FR_SCY",
+            "timeMs": 385690,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_FR_SCM",
+            "timeMs": 337490,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_FR_LCM",
+            "timeMs": 348390,
+            "minAge": 13,
+            "maxAge": 14
+          }
+        ]
+      },
+      {
+        "id": "200-im-0-14",
+        "label": "200 IM (14&U)",
+        "day": "2027-02-12",
+        "distance": 200,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 14,
+        "entryEventCodes": [
+          "200_IM_SCY",
+          "200_IM_SCM",
+          "200_IM_LCM"
+        ],
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "200_IM_LCM",
+            "timeMs": 210590,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_SCM",
+            "timeMs": 203190,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_SCY",
+            "timeMs": 183890,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_SCY",
+            "timeMs": 179290,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_SCM",
+            "timeMs": 198090,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_LCM",
+            "timeMs": 204390,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_LCM",
+            "timeMs": 197190,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_SCM",
+            "timeMs": 189790,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_SCY",
+            "timeMs": 171790,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_SCY",
+            "timeMs": 157990,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_SCM",
+            "timeMs": 174490,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_LCM",
+            "timeMs": 182890,
+            "minAge": 13,
+            "maxAge": 14
+          }
+        ]
+      },
+      {
+        "id": "200-free-0-14",
+        "label": "200 free (14&U)",
+        "day": "2027-02-12",
+        "distance": 200,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 14,
+        "entryEventCodes": [
+          "200_FR_SCY",
+          "200_FR_SCM",
+          "200_FR_LCM"
+        ],
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "200_FR_LCM",
+            "timeMs": 186390,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_SCM",
+            "timeMs": 179590,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_SCY",
+            "timeMs": 162590,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_SCY",
+            "timeMs": 155990,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_SCM",
+            "timeMs": 172390,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_LCM",
+            "timeMs": 179190,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_LCM",
+            "timeMs": 175290,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_SCM",
+            "timeMs": 169790,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_SCY",
+            "timeMs": 153590,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_SCY",
+            "timeMs": 142490,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_SCM",
+            "timeMs": 157490,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_LCM",
+            "timeMs": 163990,
+            "minAge": 13,
+            "maxAge": 14
+          }
+        ]
+      },
+      {
+        "id": "200-fly-11-14",
+        "label": "200 fly (11–14)",
+        "day": "2027-02-12",
+        "distance": 200,
+        "bonusAllowed": false,
+        "minAge": 11,
+        "maxAge": 14,
+        "entryEventCodes": [
+          "200_FL_SCY",
+          "200_FL_SCM",
+          "200_FL_LCM"
+        ],
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "200_FL_LCM",
+            "timeMs": 195690,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FL_SCM",
+            "timeMs": 189190,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FL_SCY",
+            "timeMs": 171190,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_SCY",
+            "timeMs": 156790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_SCM",
+            "timeMs": 173290,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_LCM",
+            "timeMs": 179690,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FL_LCM",
+            "timeMs": 195690,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FL_SCM",
+            "timeMs": 189190,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FL_SCY",
+            "timeMs": 171190,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_SCY",
+            "timeMs": 156790,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_SCM",
+            "timeMs": 173290,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_LCM",
+            "timeMs": 179690,
+            "minAge": 13,
+            "maxAge": 14
+          }
+        ]
+      },
+      {
+        "id": "50-free-11-14",
+        "label": "50 free (11–14)",
+        "day": "2027-02-13",
+        "distance": 50,
+        "bonusAllowed": false,
+        "minAge": 11,
+        "maxAge": 14,
+        "entryEventCodes": [
+          "50_FR_SCY",
+          "50_FR_SCM",
+          "50_FR_LCM"
+        ],
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "50_FR_LCM",
+            "timeMs": 38490,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_SCM",
+            "timeMs": 37590,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_SCY",
+            "timeMs": 33990,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_SCY",
+            "timeMs": 32790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_SCM",
+            "timeMs": 36290,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_LCM",
+            "timeMs": 37390,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_LCM",
+            "timeMs": 37190,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_SCM",
+            "timeMs": 35990,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_SCY",
+            "timeMs": 32490,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_SCY",
+            "timeMs": 29890,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_SCM",
+            "timeMs": 32990,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_LCM",
+            "timeMs": 34290,
+            "minAge": 13,
+            "maxAge": 14
+          }
+        ]
+      },
+      {
+        "id": "100-back-11-14",
+        "label": "100 back (11–14)",
+        "day": "2027-02-13",
+        "distance": 100,
+        "bonusAllowed": false,
+        "minAge": 11,
+        "maxAge": 14,
+        "entryEventCodes": [
+          "100_BK_SCY",
+          "100_BK_SCM",
+          "100_BK_LCM"
+        ],
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 100590,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCM",
+            "timeMs": 95690,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 86590,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 82190,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCM",
+            "timeMs": 90790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 97190,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 89690,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCM",
+            "timeMs": 84990,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 76890,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 71290,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCM",
+            "timeMs": 78790,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 83690,
+            "minAge": 13,
+            "maxAge": 14
+          }
+        ]
+      },
+      {
+        "id": "100-fly-11-14",
+        "label": "100 fly (11–14)",
+        "day": "2027-02-13",
+        "distance": 100,
+        "bonusAllowed": false,
+        "minAge": 11,
+        "maxAge": 14,
+        "entryEventCodes": [
+          "100_FL_SCY",
+          "100_FL_SCM",
+          "100_FL_LCM"
+        ],
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 98290,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCM",
+            "timeMs": 94790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 85790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 82890,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCM",
+            "timeMs": 91590,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 95090,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 87190,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCM",
+            "timeMs": 84890,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 76790,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 70490,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCM",
+            "timeMs": 77890,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 80290,
+            "minAge": 13,
+            "maxAge": 14
+          }
+        ]
+      },
+      {
+        "id": "50-breast-11-14",
+        "label": "50 breast (11–14)",
+        "day": "2027-02-13",
+        "distance": 50,
+        "bonusAllowed": false,
+        "minAge": 11,
+        "maxAge": 14,
+        "entryEventCodes": [
+          "50_BR_SCY",
+          "50_BR_SCM",
+          "50_BR_LCM"
+        ],
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "50_BR_LCM",
+            "timeMs": 49790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_SCM",
+            "timeMs": 48590,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_SCY",
+            "timeMs": 43990,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_SCY",
+            "timeMs": 43490,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_SCM",
+            "timeMs": 48090,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_LCM",
+            "timeMs": 49790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_LCM",
+            "timeMs": 47790,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_SCM",
+            "timeMs": 46490,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_SCY",
+            "timeMs": 42090,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_SCY",
+            "timeMs": 38590,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_SCM",
+            "timeMs": 42590,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_LCM",
+            "timeMs": 43990,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 102390,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCM",
+            "timeMs": 97990,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 88690,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 80490,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCM",
+            "timeMs": 88990,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 93790,
+            "minAge": 13,
+            "maxAge": 14
+          }
+        ]
+      },
+      {
+        "id": "200-breast-11-14",
+        "label": "200 breast (11–14)",
+        "day": "2027-02-13",
+        "distance": 200,
+        "bonusAllowed": false,
+        "minAge": 11,
+        "maxAge": 14,
+        "entryEventCodes": [
+          "200_BR_SCY",
+          "200_BR_SCM",
+          "200_BR_LCM"
+        ],
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "200_BR_LCM",
+            "timeMs": 220290,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BR_SCM",
+            "timeMs": 211090,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BR_SCY",
+            "timeMs": 190990,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_SCY",
+            "timeMs": 174890,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_SCM",
+            "timeMs": 193990,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_LCM",
+            "timeMs": 202790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BR_LCM",
+            "timeMs": 220290,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BR_SCM",
+            "timeMs": 211090,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BR_SCY",
+            "timeMs": 190990,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_SCY",
+            "timeMs": 174890,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_SCM",
+            "timeMs": 193990,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_LCM",
+            "timeMs": 202790,
+            "minAge": 13,
+            "maxAge": 14
+          }
+        ]
+      },
+      {
+        "id": "25-free-0-8",
+        "label": "25 free (8&U)",
+        "day": "2027-02-13",
+        "distance": 25,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 8,
+        "entryEventCodes": [
+          "25_FR_SCY",
+          "25_FR_SCM"
+        ],
+        "cuts": []
+      },
+      {
+        "id": "50-free-9-10",
+        "label": "50 free (9–10)",
+        "day": "2027-02-13",
+        "distance": 50,
+        "bonusAllowed": false,
+        "minAge": 9,
+        "maxAge": 10,
+        "entryEventCodes": [
+          "50_FR_SCY",
+          "50_FR_SCM",
+          "50_FR_LCM"
+        ],
+        "cuts": []
+      },
+      {
+        "id": "50-back-0-8",
+        "label": "50 back (8&U)",
+        "day": "2027-02-13",
+        "distance": 50,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 8,
+        "entryEventCodes": [
+          "50_BK_SCY",
+          "50_BK_SCM",
+          "50_BK_LCM"
+        ],
+        "cuts": []
+      },
+      {
+        "id": "100-back-9-10",
+        "label": "100 back (9–10)",
+        "day": "2027-02-13",
+        "distance": 100,
+        "bonusAllowed": false,
+        "minAge": 9,
+        "maxAge": 10,
+        "entryEventCodes": [
+          "100_BK_SCY",
+          "100_BK_SCM",
+          "100_BK_LCM"
+        ],
+        "cuts": []
+      },
+      {
+        "id": "100-free-0-8",
+        "label": "100 free (8&U)",
+        "day": "2027-02-13",
+        "distance": 100,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 8,
+        "entryEventCodes": [
+          "100_FR_SCY",
+          "100_FR_SCM",
+          "100_FR_LCM"
+        ],
+        "cuts": []
+      },
+      {
+        "id": "50-fly-0-8",
+        "label": "50 fly (8&U)",
+        "day": "2027-02-13",
+        "distance": 50,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 8,
+        "entryEventCodes": [
+          "50_FL_SCY",
+          "50_FL_SCM",
+          "50_FL_LCM"
+        ],
+        "cuts": []
+      },
+      {
+        "id": "100-fly-9-10",
+        "label": "100 fly (9–10)",
+        "day": "2027-02-13",
+        "distance": 100,
+        "bonusAllowed": false,
+        "minAge": 9,
+        "maxAge": 10,
+        "entryEventCodes": [
+          "100_FL_SCY",
+          "100_FL_SCM",
+          "100_FL_LCM"
+        ],
+        "cuts": []
+      },
+      {
+        "id": "25-breast-0-8",
+        "label": "25 breast (8&U)",
+        "day": "2027-02-13",
+        "distance": 25,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 8,
+        "entryEventCodes": [
+          "25_BR_SCY",
+          "25_BR_SCM"
+        ],
+        "cuts": []
+      },
+      {
+        "id": "50-breast-9-10",
+        "label": "50 breast (9–10)",
+        "day": "2027-02-13",
+        "distance": 50,
+        "bonusAllowed": false,
+        "minAge": 9,
+        "maxAge": 10,
+        "entryEventCodes": [
+          "50_BR_SCY",
+          "50_BR_SCM",
+          "50_BR_LCM"
+        ],
+        "cuts": []
+      },
+      {
+        "id": "50-fly-11-14",
+        "label": "50 fly (11–14)",
+        "day": "2027-02-14",
+        "distance": 50,
+        "bonusAllowed": false,
+        "minAge": 11,
+        "maxAge": 14,
+        "entryEventCodes": [
+          "50_FL_SCY",
+          "50_FL_SCM",
+          "50_FL_LCM"
+        ],
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "50_FL_LCM",
+            "timeMs": 41790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_SCM",
+            "timeMs": 40790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_SCY",
+            "timeMs": 36890,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_SCY",
+            "timeMs": 37090,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_SCM",
+            "timeMs": 40990,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_LCM",
+            "timeMs": 41990,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_LCM",
+            "timeMs": 39990,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_SCM",
+            "timeMs": 39590,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_SCY",
+            "timeMs": 35790,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_SCY",
+            "timeMs": 33190,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_SCM",
+            "timeMs": 36590,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_LCM",
+            "timeMs": 37290,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 87190,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCM",
+            "timeMs": 84890,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 76790,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 70490,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCM",
+            "timeMs": 77890,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 80290,
+            "minAge": 13,
+            "maxAge": 14
+          }
+        ]
+      },
+      {
+        "id": "100-free-11-14",
+        "label": "100 free (11–14)",
+        "day": "2027-02-14",
+        "distance": 100,
+        "bonusAllowed": false,
+        "minAge": 11,
+        "maxAge": 14,
+        "entryEventCodes": [
+          "100_FR_SCY",
+          "100_FR_SCM",
+          "100_FR_LCM"
+        ],
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "100_FR_LCM",
+            "timeMs": 85590,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_SCM",
+            "timeMs": 82490,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_SCY",
+            "timeMs": 74690,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_SCY",
+            "timeMs": 71490,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_SCM",
+            "timeMs": 78990,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_LCM",
+            "timeMs": 82090,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_LCM",
+            "timeMs": 81190,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_SCM",
+            "timeMs": 78490,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_SCY",
+            "timeMs": 70990,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_SCY",
+            "timeMs": 64990,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_SCM",
+            "timeMs": 71790,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_LCM",
+            "timeMs": 75090,
+            "minAge": 13,
+            "maxAge": 14
+          }
+        ]
+      },
+      {
+        "id": "50-back-11-14",
+        "label": "50 back (11–14)",
+        "day": "2027-02-14",
+        "distance": 50,
+        "bonusAllowed": false,
+        "minAge": 11,
+        "maxAge": 14,
+        "entryEventCodes": [
+          "50_BK_SCY",
+          "50_BK_SCM",
+          "50_BK_LCM"
+        ],
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "50_BK_LCM",
+            "timeMs": 44790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_SCM",
+            "timeMs": 42790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_SCY",
+            "timeMs": 38790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_SCY",
+            "timeMs": 38490,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_SCM",
+            "timeMs": 42590,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_LCM",
+            "timeMs": 44490,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_LCM",
+            "timeMs": 42590,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_SCM",
+            "timeMs": 39990,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_SCY",
+            "timeMs": 36190,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_SCY",
+            "timeMs": 33690,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_SCM",
+            "timeMs": 37190,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_LCM",
+            "timeMs": 39490,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 89690,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCM",
+            "timeMs": 84990,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 76890,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 71290,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCM",
+            "timeMs": 78790,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 83690,
+            "minAge": 13,
+            "maxAge": 14
+          }
+        ]
+      },
+      {
+        "id": "200-back-11-14",
+        "label": "200 back (11–14)",
+        "day": "2027-02-14",
+        "distance": 200,
+        "bonusAllowed": false,
+        "minAge": 11,
+        "maxAge": 14,
+        "entryEventCodes": [
+          "200_BK_SCY",
+          "200_BK_SCM",
+          "200_BK_LCM"
+        ],
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "200_BK_LCM",
+            "timeMs": 193290,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BK_SCM",
+            "timeMs": 183890,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BK_SCY",
+            "timeMs": 166390,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_SCY",
+            "timeMs": 154690,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_SCM",
+            "timeMs": 170990,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_LCM",
+            "timeMs": 181790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BK_LCM",
+            "timeMs": 193290,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BK_SCM",
+            "timeMs": 183890,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BK_SCY",
+            "timeMs": 166390,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_SCY",
+            "timeMs": 154690,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_SCM",
+            "timeMs": 170990,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_LCM",
+            "timeMs": 181790,
+            "minAge": 13,
+            "maxAge": 14
+          }
+        ]
+      },
+      {
+        "id": "100-breast-11-14",
+        "label": "100 breast (11–14)",
+        "day": "2027-02-14",
+        "distance": 100,
+        "bonusAllowed": false,
+        "minAge": 11,
+        "maxAge": 14,
+        "entryEventCodes": [
+          "100_BR_SCY",
+          "100_BR_SCM",
+          "100_BR_LCM"
+        ],
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 110390,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCM",
+            "timeMs": 106590,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 96490,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 92590,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCM",
+            "timeMs": 102290,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 107790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 102390,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCM",
+            "timeMs": 97990,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 88690,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 80490,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCM",
+            "timeMs": 88990,
+            "minAge": 13,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 93790,
+            "minAge": 13,
+            "maxAge": 14
+          }
+        ]
+      },
+      {
+        "id": "100-im-11-12",
+        "label": "100 IM (11–12)",
+        "day": "2027-02-14",
+        "distance": 100,
+        "bonusAllowed": false,
+        "minAge": 11,
+        "maxAge": 12,
+        "entryEventCodes": [
+          "100_IM_SCY",
+          "100_IM_SCM"
+        ],
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "100_IM_SCM",
+            "timeMs": 94190,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_IM_SCY",
+            "timeMs": 85190,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_IM_SCY",
+            "timeMs": 81890,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_IM_SCM",
+            "timeMs": 90490,
+            "minAge": 11,
+            "maxAge": 12
+          }
+        ]
+      },
+      {
+        "id": "25-fly-0-8",
+        "label": "25 fly (8&U)",
+        "day": "2027-02-14",
+        "distance": 25,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 8,
+        "entryEventCodes": [
+          "25_FL_SCY",
+          "25_FL_SCM"
+        ],
+        "cuts": []
+      },
+      {
+        "id": "50-fly-9-10",
+        "label": "50 fly (9–10)",
+        "day": "2027-02-14",
+        "distance": 50,
+        "bonusAllowed": false,
+        "minAge": 9,
+        "maxAge": 10,
+        "entryEventCodes": [
+          "50_FL_SCY",
+          "50_FL_SCM",
+          "50_FL_LCM"
+        ],
+        "cuts": []
+      },
+      {
+        "id": "50-free-0-8",
+        "label": "50 free (8&U)",
+        "day": "2027-02-14",
+        "distance": 50,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 8,
+        "entryEventCodes": [
+          "50_FR_SCY",
+          "50_FR_SCM",
+          "50_FR_LCM"
+        ],
+        "cuts": []
+      },
+      {
+        "id": "100-free-9-10",
+        "label": "100 free (9–10)",
+        "day": "2027-02-14",
+        "distance": 100,
+        "bonusAllowed": false,
+        "minAge": 9,
+        "maxAge": 10,
+        "entryEventCodes": [
+          "100_FR_SCY",
+          "100_FR_SCM",
+          "100_FR_LCM"
+        ],
+        "cuts": []
+      },
+      {
+        "id": "25-back-0-8",
+        "label": "25 back (8&U)",
+        "day": "2027-02-14",
+        "distance": 25,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 8,
+        "entryEventCodes": [
+          "25_BK_SCY",
+          "25_BK_SCM"
+        ],
+        "cuts": []
+      },
+      {
+        "id": "50-back-9-10",
+        "label": "50 back (9–10)",
+        "day": "2027-02-14",
+        "distance": 50,
+        "bonusAllowed": false,
+        "minAge": 9,
+        "maxAge": 10,
+        "entryEventCodes": [
+          "50_BK_SCY",
+          "50_BK_SCM",
+          "50_BK_LCM"
+        ],
+        "cuts": []
+      },
+      {
+        "id": "50-breast-0-8",
+        "label": "50 breast (8&U)",
+        "day": "2027-02-14",
+        "distance": 50,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 8,
+        "entryEventCodes": [
+          "50_BR_SCY",
+          "50_BR_SCM",
+          "50_BR_LCM"
+        ],
+        "cuts": []
+      },
+      {
+        "id": "100-breast-9-10",
+        "label": "100 breast (9–10)",
+        "day": "2027-02-14",
+        "distance": 100,
+        "bonusAllowed": false,
+        "minAge": 9,
+        "maxAge": 10,
+        "entryEventCodes": [
+          "100_BR_SCY",
+          "100_BR_SCM",
+          "100_BR_LCM"
+        ],
+        "cuts": []
+      },
+      {
+        "id": "100-im-0-8",
+        "label": "100 IM (8&U)",
+        "day": "2027-02-14",
+        "distance": 100,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 8,
+        "entryEventCodes": [
+          "100_IM_SCY",
+          "100_IM_SCM"
+        ],
+        "cuts": []
+      },
+      {
+        "id": "100-im-9-10",
+        "label": "100 IM (9–10)",
+        "day": "2027-02-14",
+        "distance": 100,
+        "bonusAllowed": false,
+        "minAge": 9,
+        "maxAge": 10,
+        "entryEventCodes": [
+          "100_IM_SCY",
+          "100_IM_SCM"
+        ],
+        "cuts": []
+      }
+    ]
+  },
+  {
+    "id": "ies-sc-champs-2027",
+    "shortName": "2027 SC Champs",
+    "name": "2027 IES Short Course Championships",
+    "state": "scheduled",
+    "startDate": "2027-02-26",
+    "endDate": "2027-02-28",
+    "location": "University of Idaho Swim Center · Moscow, ID",
+    "source": {
+      "filename": "2027-ies-sc-champs-calendar-excerpt.txt",
+      "sha256": "bc8cef54a84353a07606caf08a548a5df8aca53fb8597f6f3583aeaa48c45224",
+      "pages": "1",
+      "url": "https://www.gomotionapp.com/wzielsc/UserFiles/Image/QuickUpload/approved-v2-2027-ies-eventscalendar-081426_043506.pdf"
+    },
+    "notes": [
+      "Qualifying standards and entry rules are pending. Athlete qualification will be available once the sanctioned rules are confirmed."
     ]
   }
 ]

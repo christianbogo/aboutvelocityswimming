@@ -5,30 +5,64 @@ export function coachToday() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 
-function applies(cut: MeetCut, athlete: CoachAthlete) {
-  return cut.gender === athlete.gender &&
-    (cut.minAge === undefined || (athlete.age !== null && athlete.age >= cut.minAge)) &&
-    (cut.maxAge === undefined || (athlete.age !== null && athlete.age <= cut.maxAge));
+interface AgeRange { minAge?: number; maxAge?: number }
+
+function withinAge(range: AgeRange, age: number) {
+  return (range.minAge === undefined || age >= range.minAge) &&
+    (range.maxAge === undefined || age <= range.maxAge);
 }
 
-function assess(event: MeetEvent, athlete: CoachAthlete, swims: CoachSwim[], closePercent: number): EventAssessment {
-  const empty = { eventId: event.id, swim: null, cut: null, gapMs: null, gapPercent: null, bonusEligible: false };
-  if (!athlete.athleteId || !athlete.gender) return { ...empty, status: "unknown" };
-  const cuts = event.cuts.filter(cut => applies(cut, athlete));
-  if (!cuts.length) {
-    const missingAge = athlete.age === null && event.cuts.some(cut => cut.gender === athlete.gender && (cut.minAge !== undefined || cut.maxAge !== undefined));
-    return { ...empty, status: missingAge ? "unknown" : "outside" };
+/** Use an inferred age interval only if every possible meet-day age has the same entry rule. */
+function applicableCuts(event: MeetEvent, athlete: CoachAthlete): MeetCut[] | "unknown" | "age-ineligible" {
+  const cuts = event.cuts.filter(cut => cut.gender === athlete.gender);
+  const ageLimited = [event, ...cuts].some(range => range.minAge !== undefined || range.maxAge !== undefined);
+  if (!ageLimited) return cuts;
+  const youngest = athlete.age ?? athlete.ageMin;
+  const oldest = athlete.age ?? athlete.ageMax;
+  if (youngest == null || oldest == null || youngest > oldest) return "unknown";
+  if (oldest < (event.minAge ?? 0) || youngest > (event.maxAge ?? Infinity)) return "age-ineligible";
+  if (!withinAge(event, youngest) || !withinAge(event, oldest)) return "unknown";
+  const first = cuts.filter(cut => withinAge(cut, youngest));
+  for (let age = youngest + 1; age <= oldest; age++) {
+    const next = cuts.filter(cut => withinAge(cut, age));
+    if (first.length !== next.length || !first.every(cut => next.some(other =>
+      other.eventCode === cut.eventCode && other.timeMs === cut.timeMs))) return "unknown";
   }
+  return first;
+}
+
+function coursePriority(swim: CoachSwim) {
+  if (swim.eventCode.endsWith("_SCY")) return 0;
+  if (swim.eventCode.endsWith("_SCM")) return 1;
+  return 2;
+}
+
+function assess(event: MeetEvent, athlete: CoachAthlete, swims: CoachSwim[], rules: MeetDefinition["rules"]): EventAssessment {
+  const empty = { eventId: event.id, swim: null, cut: null, gapMs: null, gapPercent: null, bonusEligible: false };
+  const cuts = applicableCuts(event, athlete);
+  if (cuts === "age-ineligible") return { ...empty, status: cuts };
+  if (cuts === "unknown" || !athlete.athleteId || !athlete.gender) return { ...empty, status: "unknown" };
+
+  const maximum = rules.qualificationMode === "maximum";
+  const entrySwim = maximum ? swims.filter(swim => swim.gender === athlete.gender && event.entryEventCodes?.includes(swim.eventCode))
+    .sort((a, b) => coursePriority(a) - coursePriority(b) || a.timeMs - b.timeMs || b.date.localeCompare(a.date))[0] ?? null : null;
   const candidates = cuts.flatMap(cut => swims.filter(swim => swim.eventCode === cut.eventCode && swim.gender === cut.gender)
     .map(swim => ({ cut, swim, gapMs: swim.timeMs - cut.timeMs, gapPercent: (swim.timeMs - cut.timeMs) / cut.timeMs * 100 })));
-  const qualified = candidates.filter(candidate => candidate.gapMs <= 0);
-  const selected = (qualified.length ? qualified : candidates).sort((a, b) => {
-    // Entry seeding favors an actual SCY qualifying swim. Never convert courses.
-    if (qualified.length && a.swim.eventCode.endsWith("_SCY") !== b.swim.eventCode.endsWith("_SCY")) return a.swim.eventCode.endsWith("_SCY") ? -1 : 1;
-    return a.gapPercent - b.gapPercent || b.swim.date.localeCompare(a.swim.date) || a.swim.id.localeCompare(b.swim.id);
-  })[0];
-  if (!selected) return { ...empty, cut: cuts.find(cut => cut.eventCode.endsWith("_SCY")) ?? cuts[0], status: "no-time" };
-  return { ...empty, ...selected, status: selected.gapMs <= 0 ? "qualified" : selected.gapPercent <= closePercent ? "close" : "outside" };
+  // One time at the standard, including a corresponding 100 or a meter swim, decides the entry.
+  const hits = candidates.filter(candidate => candidate.gapMs <= 0);
+  const comparable = hits.length ? hits : maximum ? candidates.filter(candidate => candidate.swim.eventCode.endsWith("_SCY")) : candidates;
+  const selected = comparable.sort((a, b) =>
+    (hits.length ? coursePriority(a.swim) - coursePriority(b.swim) : 0) ||
+    a.gapPercent - b.gapPercent || b.swim.date.localeCompare(a.swim.date) || a.swim.id.localeCompare(b.swim.id))[0];
+  const defaultCut = cuts.find(cut => cut.eventCode.endsWith("_SCY")) ?? cuts[0] ?? null;
+  if (maximum) {
+    if (hits.length) return { ...empty, ...selected, entrySwim, status: "dequalified" };
+    if (!entrySwim && !rules.estimatedEntryTimes) return { ...empty, cut: defaultCut, entrySwim, status: "no-time" };
+    if (!selected) return { ...empty, cut: defaultCut, entrySwim, status: "eligible" };
+    return { ...empty, ...selected, entrySwim, status: selected.gapPercent <= rules.closePercent ? "close" : "eligible" };
+  }
+  if (!selected) return { ...empty, cut: defaultCut, status: cuts.length ? "no-time" : "outside" };
+  return { ...empty, ...selected, status: hits.length ? "qualified" : selected.gapPercent <= rules.closePercent ? "close" : "outside" };
 }
 
 export function buildMeetReport(meet: MeetDefinition, snapshot: CoachSnapshot, today = coachToday()): MeetReport {
@@ -42,8 +76,10 @@ export function buildMeetReport(meet: MeetDefinition, snapshot: CoachSnapshot, t
   }
   const athletes: AthleteAssessment[] = snapshot.athletes.map(athlete => {
     const swims = athlete.athleteId ? byAthlete.get(athlete.athleteId) ?? [] : [];
-    const events = meet.events.map(event => assess(event, athlete, swims, meet.rules.closePercent));
-    const qualifiedCount = events.filter(event => event.status === "qualified").length;
+    const events = meet.events.map(event => assess(event, athlete, swims, meet.rules));
+    const maximum = meet.rules.qualificationMode === "maximum";
+    const qualifiedCount = events.filter(event => event.status === "qualified" || event.status === "eligible" || (maximum && event.status === "close")).length;
+    const dequalifiedCount = events.filter(event => event.status === "dequalified").length;
     const bonusLimit = qualifiedCount >= meet.rules.bonusRequiresQualified ? meet.rules.bonusLimit : 0;
     for (let index = 0; index < events.length; index++) {
       const event = events[index];
@@ -56,15 +92,16 @@ export function buildMeetReport(meet: MeetDefinition, snapshot: CoachSnapshot, t
     else if (!swims.length) issues.push("No eligible results in the qualifying window.");
     if (!athlete.gender) issues.push("Competition category is missing or conflicting.");
     if (events.some(event => event.status === "unknown") && athlete.age === null && athlete.gender && athlete.athleteId) issues.push("Age is needed to assess these standards.");
-    if (events.some(event => event.swim?.officialAssumed)) issues.push("Some displayed swims have assumed official status; verify their source before entry.");
-    return { athlete, events, qualifiedCount, closeCount: events.filter(event => event.status === "close").length, bonusLimit, issues };
+    if (events.some(event => event.swim?.officialAssumed || event.entrySwim?.officialAssumed)) issues.push("Some displayed swims have assumed official status; verify their source before entry.");
+    return { athlete, events, qualifiedCount, dequalifiedCount, closeCount: events.filter(event => event.status === "close").length, bonusLimit, issues };
   }).sort((a, b) => a.athlete.name.localeCompare(b.athlete.name));
   return {
     meetId: meet.id, athletes, latestSwimDate: snapshot.latestSwimDate,
     summary: {
       roster: athletes.length,
       qualified: athletes.filter(athlete => athlete.qualifiedCount > 0).length,
-      close: athletes.filter(athlete => athlete.qualifiedCount === 0 && athlete.closeCount > 0).length,
+      dequalified: athletes.filter(athlete => athlete.dequalifiedCount > 0).length,
+      close: athletes.filter(athlete => (meet.rules.qualificationMode === "maximum" || athlete.qualifiedCount === 0) && athlete.closeCount > 0).length,
       needsReview: athletes.filter(athlete => athlete.issues.length > 0).length,
     },
   };

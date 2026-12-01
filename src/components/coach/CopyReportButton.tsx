@@ -1,0 +1,51 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/shared/Button";
+import styles from "./CoachPage.module.css";
+
+export default function CopyReportButton({ label, getText, disabled = false, title }: {
+  label: string;
+  getText: () => string;
+  disabled?: boolean;
+  title?: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const [fallback, setFallback] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const textArea = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  useEffect(() => {
+    if (fallback !== null) {
+      if (!dialog.current?.open) dialog.current?.showModal();
+      textArea.current?.focus();
+      textArea.current?.select();
+    } else if (dialog.current?.open) dialog.current.close();
+  }, [fallback]);
+  async function copy() {
+    const text = getText();
+    setCopying(true);
+    setCopied(false);
+    if (timer.current) clearTimeout(timer.current);
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      timer.current = setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setFallback(text);
+    } finally { setCopying(false); }
+  }
+  return <>
+    <Button type="button" variant="outline" size="sm" aria-label={label} title={title} disabled={disabled || copying} onClick={() => void copy()}>{copying ? "Copying…" : copied ? "Copied" : label}</Button>
+    <span className="sr-only" role="status">{copied ? `${label}: copied to clipboard.` : ""}</span>
+    <dialog ref={dialog} className={styles.copyDialog} aria-label={label} onCancel={() => setFallback(null)} onClose={() => setFallback(null)}>
+      <div className={styles.detailHeading}><h3>{label}</h3><Button type="button" variant="outline" size="sm" onClick={() => setFallback(null)}>Close</Button></div>
+      <p>Automatic copying is unavailable. Select and copy the text below.</p>
+      <textarea ref={textArea} aria-label="Report text" readOnly value={fallback ?? ""} />
+      <Button type="button" variant="outline" size="sm" onClick={() => { textArea.current?.focus(); textArea.current?.select(); }}>Select text</Button>
+    </dialog>
+  </>;
+}

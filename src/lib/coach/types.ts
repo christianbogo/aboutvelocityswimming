@@ -1,29 +1,45 @@
 export type Gender = "F" | "M";
-export type Course = "SCY" | "LCM";
+export type Course = "SCY" | "SCM" | "LCM";
 export interface MeetCut { gender: Gender; eventCode: string; timeMs: number; minAge?: number; maxAge?: number }
-export interface MeetEvent { id: string; label: string; day: string; distance: number; bonusAllowed: boolean; cuts: MeetCut[] }
+export interface MeetEvent {
+  id: string; label: string; day: string; distance: number; bonusAllowed: boolean; cuts: MeetCut[];
+  minAge?: number; maxAge?: number; entryEventCodes?: string[];
+}
 export interface MeetDefinition {
+  state?: "reviewed";
   id: string; name: string; shortName: string; startDate: string; endDate: string;
   entryDeadline: string; location: string;
   qualificationStart: string | null; qualificationEnd: string | null;
   source: { filename: string; sha256: string; pages: string; url?: string };
-  rules: { bonusLimit: number; bonusRequiresQualified: number; dailyIndividualLimit: number; bonusNoTime: boolean; closePercent: number };
+  rules: {
+    bonusLimit: number; bonusRequiresQualified: number; dailyIndividualLimit: number; bonusNoTime: boolean; closePercent: number;
+    qualificationMode?: "minimum" | "maximum"; estimatedEntryTimes?: boolean;
+    dailyIndividualLimits?: Record<string, number>; meetIndividualLimit?: number;
+  };
   notes: string[]; events: MeetEvent[];
 }
-export interface CoachAthlete { id: string; athleteId: string | null; name: string; group: string; gender: Gender | null; age: number | null }
+export interface ScheduledMeet extends Pick<MeetDefinition, "id" | "name" | "shortName" | "startDate" | "endDate" | "location" | "source" | "notes"> {
+  state: "scheduled";
+}
+export type CoachMeet = MeetDefinition | ScheduledMeet;
+export interface CoachAthlete {
+  id: string; athleteId: string | null; name: string; group: string; gender: Gender | null; age: number | null;
+  ageMin?: number | null; ageMax?: number | null;
+}
 export interface CoachSwim { id: string; athleteId: string; eventCode: string; gender: Gender; timeMs: number; date: string; meetName: string; officialAssumed: boolean; sourceUrl: string | null }
 export interface CoachSnapshot { athletes: CoachAthlete[]; swims: CoachSwim[]; latestSwimDate: string | null }
-export type EventStatus = "qualified" | "close" | "outside" | "no-time" | "unknown";
+export type EventStatus = "qualified" | "eligible" | "dequalified" | "age-ineligible" | "close" | "outside" | "no-time" | "unknown";
 export interface EventAssessment {
   eventId: string; status: EventStatus; swim: CoachSwim | null; cut: MeetCut | null;
   gapMs: number | null; gapPercent: number | null; bonusEligible: boolean;
+  entrySwim?: CoachSwim | null;
 }
 export interface AthleteAssessment {
   athlete: CoachAthlete; events: EventAssessment[]; qualifiedCount: number; closeCount: number;
-  bonusLimit: number; issues: string[];
+  dequalifiedCount: number; bonusLimit: number; issues: string[];
 }
 export interface MeetReport {
   meetId: string; athletes: AthleteAssessment[]; latestSwimDate: string | null;
-  summary: { roster: number; qualified: number; close: number; needsReview: number };
+  summary: { roster: number; qualified: number; dequalified: number; close: number; needsReview: number };
 }
-export interface CoachResponse { meets: MeetDefinition[]; report: MeetReport; refreshedAt: string }
+export interface CoachResponse { meets: CoachMeet[]; selectedMeetId: string; report: MeetReport | null; refreshedAt: string }

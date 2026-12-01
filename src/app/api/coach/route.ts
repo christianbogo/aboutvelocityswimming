@@ -9,10 +9,13 @@ export async function GET(request: Request) {
     const id = new URL(request.url).searchParams.get("meet");
     const meet = id ? coachMeets.find((candidate) => candidate.id === id) : coachMeets[0];
     if (!meet) return coachResponse({ error: "Meet not found." }, 404);
-    const snapshot = await readCoachSnapshot(access.client, meet);
+    const report = meet.state === "scheduled"
+      ? null
+      : buildMeetReport(meet, await readCoachSnapshot(access.client, meet));
     return coachResponse({
       meets: coachMeets,
-      report: buildMeetReport(meet, snapshot),
+      selectedMeetId: meet.id,
+      report,
       refreshedAt: new Date().toISOString(),
     });
   } catch {

@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+import { buildMeetReport } from "@/lib/coach/calculate";
+import { coachMeets } from "@/lib/coach/meets";
+import { formatAthleteReport, formatEventReport, formatGroupReport } from "@/lib/coach/report-text";
+import type { CoachAthlete, CoachSwim, MeetDefinition } from "@/lib/coach/types";
+
+const meet = coachMeets.find((item): item is MeetDefinition => item.id === "wa-open-2027" && item.state !== "scheduled")!;
+const options = { closePercent: 3, refreshedAt: "2026-12-01T20:00:00Z", latestSwimDate: "2026-11-14" };
+const athlete: CoachAthlete = { id: "a", athleteId: "a", name: "Alice Example", group: "Seniors", gender: "F", age: 15 };
+function swim(eventCode: string, timeMs: number, extra: Partial<CoachSwim> = {}): CoachSwim {
+  return { id: "private-result-id", athleteId: "a", eventCode, timeMs, date: "2026-11-14", gender: "F", meetName: "Fall Meet", officialAssumed: false, sourceUrl: "https://private.example/admin", ...extra };
+}
+function rows(swims: CoachSwim[], definition = meet, people = [athlete]) {
+  return buildMeetReport(definition, { athletes: people, swims, latestSwimDate: "2026-11-14" }, "2026-12-01").athletes;
+}
+
+describe("Coach report text", () => {
+  it("exports an athlete's full qualification, close and bonus options in compact text", () => {
+    const row = rows([swim("50_FR_SCY", 25000), swim("100_FR_SCY", 60000)])[0];
+    const text = formatAthleteReport(meet, row, options);
+    expect(text).toContain("Alice Example (Women) - athlete breakdown");
+    expect(text).toContain("50 free: 25.00 SCY; cut 26.50 SCY");
+    expect(text).toContain("Close to qualifying (within 3%)");
+    expect(text).toContain("100 free: 1:00.00 SCY; cut 59.00 SCY; +1.00 (1.69%) to cut");
+    expect(text).toContain("Bonus options (choose up to 3)");
+    expect(text).toContain("NT (no time)");
+    expect(text).toContain("Report as of Dec 1, 2026, 12:00 PM Pacific");
+    expect(text).toContain("Latest recorded swim: Nov 14, 2026");
+    expect(text).not.toContain("Fall Meet");
+    expect(text).not.toContain("wa-open-27-announcement.pdf");
+    expect(text).not.toContain("under cut");
+    expect(text).not.toContain("in 50 free");
+    expect(text).not.toContain("private-result-id");
+    expect(text).not.toContain("private.example");
+    expect(text).not.toContain("|");
+  });
+  it("preserves an alternate distance and course instead of relabeling a meter time", () => {
+    const text = formatAthleteReport(meet, rows([swim("800_FR_LCM", 615250)])[0], options);
+    expect(text).toContain("1000 free: 10:15.25 LCM (800m free); cut 10:20.00 LCM");
+    expect(text).not.toContain("10:15.25 SCY");
+  });
+  it("includes exact-cut qualifiers and excludes them from bonus reports", () => {
+    const result = rows([swim("50_FR_SCY", 26500)]);
+    expect(formatGroupReport(meet, result, "qualified", options)).toContain("26.50 SCY; cut 26.50 SCY");
+    const bonuses = formatGroupReport(meet, result, "bonuses", options);
+    expect(bonuses).not.toContain("- 50 free:");
+    expect(bonuses).toContain("choose up to 3 bonuses");
+    expect(bonuses).toContain("Bonus options, not entries");
+    expect(bonuses).toContain("3 individual events per day");
+  });
+  it("uses the current close threshold rather than the saved default status", () => {
+    const result = rows([swim("50_FR_SCY", 27030)]);
+    expect(formatGroupReport(meet, result, "close", options)).toContain("Alice Example");
+    expect(formatGroupReport(meet, result, "close", { ...options, closePercent: 1 })).not.toContain("Alice Example");
+    expect(formatGroupReport(meet, result, "close", { ...options, closePercent: 1 })).toContain("0 swimmers");
+  });
+  it("groups the full meet by athlete without empty athlete sections", () => {
+    const people = [athlete, { ...athlete, id: "b", athleteId: "b", name: "Bob Example", gender: "M" as const }];
+    const result = rows([swim("50_FR_SCY", 25000)], meet, people);
+    const text = formatGroupReport(meet, result, "qualified", options);
+    expect(text).toContain("1 swimmer");
+    expect(text).toContain("Alice Example");
+    expect(text).not.toContain("Bob Example");
+  });
+  it("produces an event breakdown without leaking unrelated events", () => {
+    const result = rows([swim("50_FR_SCY", 25000), swim("800_FR_LCM", 615250)]);
+    const text = formatEventReport(meet, result, "1000-free", options);
+    expect(text).toContain("1000 free - event breakdown");
+    expect(text).toContain("Alice Example (Women): 10:15.25 LCM (800m free)");
+    expect(text).not.toContain("25.00 SCY");
+    expect(() => formatEventReport(meet, result, "missing-event", options)).toThrow("Choose an event");
+  });
+  it("does not describe missing-profile athletes as conclusively unqualified", () => {
+    const unknown = { ...athlete, athleteId: null, name: "Unknown Athlete", gender: null };
+    const result = rows([], meet, [unknown]);
+    const text = formatGroupReport(meet, result, "qualified", options);
+    expect(text).toContain("No qualifying events found in assessed records.");
+    expect(text).toContain("Not fully assessed: Unknown Athlete.");
+    expect(text).not.toContain("not qualified");
+    expect(formatAthleteReport(meet, result[0], options)).toContain("No linked results profile");
+  });
+  it("flags assumed official status on the specific copied swim", () => {
+    const result = rows([swim("50_FR_SCY", 25000, { officialAssumed: true })]);
+    expect(formatEventReport(meet, result, "50-free", options)).toContain("verify time");
+    expect(formatGroupReport(meet, result, "qualified", options)).toContain("verify time");
+  });
+  it("distinguishes maximum-time eligibility, close to dequalifying, and dequalified swimmers", () => {
+    const definition: MeetDefinition = {
+      ...meet, name: "Maximum-time meet", rules: { ...meet.rules, qualificationMode: "maximum", estimatedEntryTimes: true, bonusLimit: 0, meetIndividualLimit: 8 },
+      events: [{ id: "50-free", label: "50 free", day: "2027-01-14", distance: 50, bonusAllowed: false, entryEventCodes: ["50_FR_SCY"], cuts: [{ gender: "F", eventCode: "50_FR_SCY", timeMs: 26500 }] }],
+    };
+    const close = rows([swim("50_FR_SCY", 27000)], definition);
+    const text = formatAthleteReport(definition, close[0], options);
+    expect(text).toContain("Eligible events");
+    expect(text).toContain("entry 27.00 SCY");
+    expect(text).toContain("Close to dequalifying (within 3%)");
+    expect(text).toContain("Close swimmers remain eligible");
+    expect(text).toContain("8 individual events total");
+    expect(text).not.toContain("Bonus options");
+    const tooFast = rows([swim("50_FR_SCY", 26000)], definition);
+    expect(formatGroupReport(definition, tooFast, "qualified", options)).toContain("0 swimmers");
+    expect(formatEventReport(definition, tooFast, "50-free", options)).toContain("Dequalified events\n- Alice");
+    const firstTime = rows([], definition);
+    expect(formatGroupReport(definition, firstTime, "qualified", options)).toContain("estimated entry time needed");
+  });
+  it("keeps entry times separate from corresponding-distance dequalifying times", () => {
+    const definition: MeetDefinition = {
+      ...meet, rules: { ...meet.rules, qualificationMode: "maximum", estimatedEntryTimes: true, bonusLimit: 0 },
+      events: [{ id: "50-free", label: "50 free", day: "2027-01-14", distance: 50, bonusAllowed: false, entryEventCodes: ["50_FR_SCY"], cuts: [{ gender: "F", eventCode: "100_FR_SCY", timeMs: 59000 }] }],
+    };
+    const result = rows([swim("50_FR_SCY", 28000, { id: "entry" }), swim("100_FR_SCY", 60000, { id: "comparison" })], definition);
+    const text = formatGroupReport(definition, result, "qualified", options);
+    expect(text).toContain("50 free: entry 28.00 SCY; comparison 1:00.00 SCY (100y free); dequalifying cut 59.00 SCY");
+    expect(formatGroupReport(definition, rows([], definition), "qualified", options))
+      .toContain("estimated entry time needed; dequalifying cut 59.00 SCY (100y free)");
+  });
+  it("holds uncertain meet-day ages for review and excludes age-ineligible events", () => {
+    const definition: MeetDefinition = { ...meet, events: [{ ...meet.events[0], minAge: 13 }] };
+    const uncertain = { ...athlete, age: null, ageMin: 12, ageMax: 13 };
+    const unassessed = formatEventReport(definition, rows([swim("50_FR_SCY", 25000)], definition, [uncertain]), definition.events[0].id, options);
+    expect(unassessed).toContain("Not fully assessed: Alice Example.");
+    expect(unassessed).not.toContain("- Alice Example");
+    const tooYoung = formatGroupReport(definition, rows([swim("50_FR_SCY", 25000)], definition, [{ ...athlete, age: 12 }]), "qualified", options);
+    expect(tooYoung).toContain("0 swimmers");
+    expect(tooYoung).not.toContain("Alice Example");
+  });
+});

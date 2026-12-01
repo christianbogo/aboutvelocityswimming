@@ -23,11 +23,19 @@ Coach is a private read-only report at `/tools/coach`. Access requires a verifie
 
 The authenticated API reads the current roster and current unflagged, rankable result records for every report refresh. Neither athlete totals nor best times are saved in the meet definition. The source query excludes disqualifications, intermediate splits, flying relay splits and moderated results. Flat-start relay lead-offs are eligible only under the database's existing rankable-result rules. The calculator also rejects nonpositive times, future dates and swims outside the qualifying window.
 
-Within an event, an actual qualifying SCY time is preferred for display, otherwise an actual qualifying LCM time. When neither qualifies, the smallest percentage gap to the applicable cut is displayed. A time exactly equal to the cut qualifies. The default close threshold is a coaching setting (3% for WA Open), not a meet eligibility rule. Unknown identity/category or required age remains unknown.
+For a minimum-time meet, the report prefers a qualifying SCY swim, then SCM, then LCM when the announcement accepts those courses. When neither qualifies, the smallest percentage gap to the applicable cut is displayed. A time exactly equal to the cut qualifies. The default close threshold is a coaching setting (3% for WA Open), not a meet eligibility rule. Unknown identity/category or required age remains unknown.
 
 Bonus eligibility is computed after qualifying events. It lists available options, not chosen entries: no-time is allowed only when the meet explicitly permits it, the athlete has the required qualifiers, and the event has a valid applicable standard. The meet-wide bonus maximum and daily individual maximum still apply when assembling entries. Relay composition, daily entry selections, registration, invitations and adult training are not established by an individual time report.
 
-The schema currently supports individual minimum-time meets with fixed bonus and daily limits. Announcements with different bonus tiers, maximum-time exclusions, combined age rules, variable daily limits or other unsupported conditions require extending the schema and calculation tests before publishing the tab. Do not approximate those conditions with prose while presenting an unconditional qualification.
+For a maximum-time meet, set `rules.qualificationMode` to `maximum`. Set the offered ages on each event and specify the ages governed by each dequalifying cut. Any applicable swim at or faster than a cut closes the event. Put all qualifying distances in the cuts and the actual seed distances in `entryEventCodes`. An event may have no cuts for its age group. Record whether first-time swimmers may use estimated entries, per-date entry limits and the meet total. For Juniors, Close shows the nearest SCY comparison among events still open.
+
+The private snapshot uses a recorded birth date when available. For other athletes it uses the possible ages on the meet date consistent with ranked meet observations. If possible ages span different event rules, coaches see Verify.
+
+For a meet with a verified calendar listing and no confirmed entry rules, import a `ScheduledMeet` with `state: "scheduled"`, the source, dates, venue and notes. The tab displays the schedule and skips the athlete query. When the sanctioned packet becomes available, import a reviewed definition with the same ID using `--replace`.
+
+## Copy reports
+
+Copy controls produce plain text for email or text messages from the current report snapshot. Athlete copies include the athlete's full breakdown. Event copies include the whole team for the selected event. The qualified, close and bonus copies also include the whole team, regardless of search or group filters; close copies use the selected percentage. Each report includes its refresh time, actual course and comparison cut. Bonus options remain subject to the meet's entry limits. Clipboard failures offer selectable text. Coach does not save entry selections.
 
 ## WA Open source review
 
