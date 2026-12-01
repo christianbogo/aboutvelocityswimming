@@ -643,6 +643,9 @@ export async function parseMeetFiles(
         other.meet.endsOn !== row.meet.endsOn ||
         normalizedName(row.meet.name.slice(0, 30)) !==
           normalizedName(other.meet.name.slice(0, 30)) ||
+        (row.ageAtSwim !== undefined &&
+          other.ageAtSwim !== undefined &&
+          row.ageAtSwim !== other.ageAtSwim) ||
         (row.kind === "swim" && !sameAthlete(row.athlete, other.athlete)) ||
         (other.status !== row.status &&
           !(row.status === "NS" && other.status === "DFS"))
@@ -658,6 +661,14 @@ export async function parseMeetFiles(
         row.status = other.status;
         if (
           row.hySplits?.length &&
+          // HY3 can repeat only the race total while CL2 omits G0 for this
+          // round. The paired result already verifies that total; it supplies
+          // no intermediate split distance to import or contradict.
+          !(
+            row.hySplits.length === 1 &&
+            row.hySplits[0] === row.timeMs &&
+            other.splits.length === 0
+          ) &&
           JSON.stringify(row.hySplits) !==
             JSON.stringify(other.splits.map((s) => s.cumulativeMs))
         )
@@ -676,6 +687,10 @@ export async function parseMeetFiles(
             );
           if (!membersMatch) row.issue = "Paired relay lineups disagree.";
         }
+        // SDIF D0 supplies the meet's recorded age. Keep that explicit fact
+        // after validating the paired result; do not infer it from a birthday.
+        if (!row.issue && row.kind === "swim" && other.ageAtSwim !== undefined)
+          row.ageAtSwim = other.ageAtSwim;
       }
     } else if (row.hySplits?.length)
       result.issues.push({

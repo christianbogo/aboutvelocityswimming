@@ -1,0 +1,282 @@
+[
+  {
+    "id": "pacific-coast-2022",
+    "kind": "pacific-coast",
+    "startsOn": "2022-01-08",
+    "endsOn": "2022-01-09",
+    "url": "https://www.pacswim.org/userfiles/meets/documents/2159/meet-results-2021-pacific-coast-all-star-08jan2022-001.zip",
+    "sha256": "8ebf4baeb8b4665c83a0f65ae0e1527ec9253c8308bedeec1a7623e0d442064b"
+  },
+  {
+    "id": "senior-zones-lcm-2014-pacswim",
+    "kind": "senior-zones-lcm",
+    "startsOn": "2014-07-30",
+    "endsOn": "2014-08-03",
+    "url": "https://www.pacswim.org/userfiles/meets/documents/531/1407-wz-srchamps.zip",
+    "sha256": "b5c1ccdb928e02e694ceafc11800bef3cbe4a150ae7073867ac72475c565f4dc"
+  },
+  {
+    "id": "senior-zones-lcm-2016-pacswim",
+    "kind": "senior-zones-lcm",
+    "startsOn": "2016-08-02",
+    "endsOn": "2016-08-06",
+    "url": "https://www.pacswim.org/userfiles/meets/documents/829/meet-results-finals-and-time-trials---western-zone-senior-championships-02aug2016.zip",
+    "sha256": "ced96805991ade80a5866f38e96302fadf821dddea6d9e432eefaa676c25cfac"
+  },
+  {
+    "id": "senior-zones-lcm-2018-ee5b60d",
+    "kind": "senior-zones-lcm",
+    "startsOn": "2018-07-31",
+    "endsOn": "2018-08-04",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/File/Meet%20Results-Finals%20Arena%20Western%20%20Zone%20Senior%20Champs-31Jul2018-001.zip",
+    "sha256": "e0a191e768737556da1ae0d4538bfadd0054979c39c9d93f7cb19c3f94b2248f"
+  },
+  {
+    "id": "senior-zones-lcm-2019-7a3b9a4",
+    "kind": "senior-zones-lcm",
+    "startsOn": "2019-07-30",
+    "endsOn": "2019-08-03",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-time-trials--arena-wz-senior-champs-30jul2019-001_048766.zip",
+    "sha256": "8fefeafd9a7bb7d737fc4a08ea8b4682781c9084f3c326a8ed28e16a0a13f3fb"
+  },
+  {
+    "id": "senior-zones-lcm-2019-fe579a4",
+    "kind": "senior-zones-lcm",
+    "startsOn": "2019-07-30",
+    "endsOn": "2019-08-03",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-finals---revised-arena-wz-senior-champs-30jul2019-004_025149.zip",
+    "sha256": "738e0070e9f77d93daa0f77dae3c2c06b6f18a90073e818fc5e772123806d417"
+  },
+  {
+    "id": "senior-zones-lcm-2021-2666dc1",
+    "kind": "senior-zones-lcm",
+    "startsOn": "2021-07-26",
+    "endsOn": "2021-07-31",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-finals---western-zone-senior-champs-26jul2021-001_021298.zip",
+    "sha256": "c7c43f987b0ad1e9de7859c2e8efbc0fbebef896015146ea6ddbc98ce3512888"
+  },
+  {
+    "id": "senior-zones-lcm-2023-a70053e",
+    "kind": "senior-zones-lcm",
+    "startsOn": "2023-07-25",
+    "endsOn": "2023-07-29",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-group-b---wz-lcm-senior-champs-2023-25jul2023-001_033750.zip",
+    "sha256": "88fa4e7f6d58a3bcb2ac29e3007e9b7b716c8c96550d8ad973cda64eccf9eaca"
+  },
+  {
+    "id": "senior-zones-lcm-2023-b775b65",
+    "kind": "senior-zones-lcm",
+    "startsOn": "2023-07-25",
+    "endsOn": "2023-07-29",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-finals---wz-lcm-senior-champs-2023-25jul2023-001_018813.zip",
+    "sha256": "5e473fcae184a06b603954b95a67187174f083b2c95f7ed2abfd2f219a5367f8"
+  },
+  {
+    "id": "senior-zones-lcm-2023-d5b22ee",
+    "kind": "senior-zones-lcm",
+    "startsOn": "2023-07-25",
+    "endsOn": "2023-07-29",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-group-a---wz-lcm-senior-champs-2023-25jul2023-001_005401.zip",
+    "sha256": "f924c03383829ff4ad6601685df5475c906e874eeb1c8b595af462908d175cbc"
+  },
+  {
+    "id": "senior-zones-lcm-2024-90a14dc",
+    "kind": "senior-zones-lcm",
+    "startsOn": "2024-07-30",
+    "endsOn": "2024-08-03",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-wz-lcm-senior-champs-2024-30jul2024-001_015523.zip",
+    "sha256": "49188d535a7ab7b846522337db826872b6aba682156869499e3a5f78cdc81a27"
+  },
+  {
+    "id": "senior-zones-lcm-2024-e06ef0b",
+    "kind": "senior-zones-lcm",
+    "startsOn": "2024-07-30",
+    "endsOn": "2024-08-03",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-groupa---wz-lcm-senior-champs-2024-30jul2024-001_031997.zip",
+    "sha256": "6d4bc2bec5622714d978ac8cb4685dc5b4d5cd950872750782a6c8cf02196cf6"
+  },
+  {
+    "id": "senior-zones-lcm-2024-f65e73e",
+    "kind": "senior-zones-lcm",
+    "startsOn": "2024-07-30",
+    "endsOn": "2024-08-03",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-groupb---wz-lcm-senior-champs-2024-30jul2024-001_078896.zip",
+    "sha256": "2b3f1471ae09c3c6eb54f74708ed738e723aab4bf85c50d282cd89b9b4879710"
+  },
+  {
+    "id": "senior-zones-lcm-2025-0df46ca",
+    "kind": "senior-zones-lcm",
+    "startsOn": "2025-07-29",
+    "endsOn": "2025-08-02",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-group-b-tt---wz-lcm-senior-champs-2025-29jul2025-002_090019.zip",
+    "sha256": "b4419abd9ffe413bfc136bd6bf2089180ef76cb54fbadf732b31d6f64c1a4177"
+  },
+  {
+    "id": "senior-zones-lcm-2025-8d6b12c",
+    "kind": "senior-zones-lcm",
+    "startsOn": "2025-07-29",
+    "endsOn": "2025-08-02",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-wz-lcm-senior-champs-2025-29jul2025-002_063373.zip",
+    "sha256": "fd579e767db86d46e09b916cbf588d00a4c3bc4a92de6ac81b5cf18296bc99e4"
+  },
+  {
+    "id": "senior-zones-lcm-2025-group-a-host",
+    "kind": "senior-zones-lcm",
+    "startsOn": "2025-07-29",
+    "endsOn": "2025-08-02",
+    "url": "https://www.gomotionapp.com/clov/UserFiles/Image/QuickUpload/meet-results-group-a-tt---wz-lcm-senior-champs-2025-29jul2025-002_063397.zip",
+    "sha256": "da9a37109ca7976c3e12d478090835c4a5f0a9b4faab38b829951ffe38dfba4e"
+  },
+  {
+    "id": "senior-zones-lcm-2026-37e22b7",
+    "kind": "senior-zones-lcm",
+    "startsOn": "2026-07-28",
+    "endsOn": "2026-08-01",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-wz-group-a-28jul2026-001_054417.zip",
+    "sha256": "e29b076805ead4d34245aee5808ee42f228f9026a83bc1ae8e543c7d12d3b2be"
+  },
+  {
+    "id": "senior-zones-lcm-2026-988ee7c",
+    "kind": "senior-zones-lcm",
+    "startsOn": "2026-07-28",
+    "endsOn": "2026-08-01",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-wz-group-b-28jul2026-001_086149.zip",
+    "sha256": "1a36bae8f6b1571fa3b315ca7ccb64ae1cb0db716031c9cad299eba24e9ee84f"
+  },
+  {
+    "id": "senior-zones-lcm-2026-d73aa2d",
+    "kind": "senior-zones-lcm",
+    "startsOn": "2026-07-28",
+    "endsOn": "2026-08-01",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-finals---wz-lcm-senior-champs-2026---copied-28jul2026-002_069652.zip",
+    "sha256": "d9253dded0999edb8306debc9035fbd6673472514905689298040feef2e0c50b"
+  },
+  {
+    "id": "senior-zones-scy-2022-ca10cb6",
+    "kind": "senior-zones-scy",
+    "startsOn": "2022-03-30",
+    "endsOn": "2022-04-02",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-2022-western-zone-scy-senior-zones-30mar2022-002_007562.zip",
+    "sha256": "390ebc355126165ee93681b56c8ebc6e523b36dd471408aec51e2868e8ed6a99"
+  },
+  {
+    "id": "senior-zones-scy-2024-1bd5525",
+    "kind": "senior-zones-scy",
+    "startsOn": "2024-04-03",
+    "endsOn": "2024-04-06",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-2024-western-zone-scy-senior-zones-03apr2024-001_058114.zip",
+    "sha256": "1dfbd35e19d81295ea6a5b138c301ff12fe52beb6ce33231b09c3cb95dfc5d81"
+  },
+  {
+    "id": "senior-zones-scy-2025-06efb31",
+    "kind": "senior-zones-scy",
+    "startsOn": "2025-04-02",
+    "endsOn": "2025-04-04",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-2025-sc-western-zone-sr-championships-tt-02apr2025-001_014458.zip",
+    "sha256": "164f6b1cde8b8b83c2c0eb09c477e7cae7d8bb030da9228ef5feddc766aa6695"
+  },
+  {
+    "id": "senior-zones-scy-2025-339ac64",
+    "kind": "senior-zones-scy",
+    "startsOn": "2025-04-02",
+    "endsOn": "2025-04-04",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-2025-sc-western-zone-sr-championships-tt-02apr2025-001_030694.zip",
+    "sha256": "164f6b1cde8b8b83c2c0eb09c477e7cae7d8bb030da9228ef5feddc766aa6695"
+  },
+  {
+    "id": "senior-zones-scy-2025-e04b218",
+    "kind": "senior-zones-scy",
+    "startsOn": "2025-04-02",
+    "endsOn": "2025-04-05",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-2025-sc-western-zone-sr-championships-02apr2025-001_084161.zip",
+    "sha256": "aef9f792a2403518a5912da5ce7067364b4b3aa27c8d4736fbd6bacc1da9ff8e"
+  },
+  {
+    "id": "senior-zones-scy-2026-a05d031",
+    "kind": "senior-zones-scy",
+    "startsOn": "2026-03-19",
+    "endsOn": "2026-03-22",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-2026-western-zone-short-course-senior-champ-19mar2026-001_042277.zip",
+    "sha256": "53d199579c5797154aaaf007362106dd91dc2749535124992fd3983d0552200e"
+  },
+  {
+    "id": "zones-2013",
+    "kind": "zones",
+    "startsOn": "2013-08-07",
+    "endsOn": "2013-08-10",
+    "url": "https://www.pacswim.org/userfiles/meets/documents/72/1308wzchamps.zip",
+    "sha256": "f04696ecf4e041c27721d7d0283812982a632080f880aeb2a0b3e3f58ed9e5ca"
+  },
+  {
+    "id": "zones-2016",
+    "kind": "zones",
+    "startsOn": "2016-08-10",
+    "endsOn": "2016-08-13",
+    "url": "https://www.pacswim.org/userfiles/meets/documents/1016/meet-results-2016-ut-western-zone-age-group-championships-10aug2016-001.zip",
+    "sha256": "bfa72bc3f0efbf9ae76e7b86b0e48a86a662058d627503c463ea7fd5b9113611"
+  },
+  {
+    "id": "zones-2018",
+    "kind": "zones",
+    "startsOn": "2018-08-08",
+    "endsOn": "2018-08-11",
+    "url": "https://www.pacswim.org/userfiles/meets/documents/1261/meet-results-2018--western-zone-age-group-championships-08aug2018-001.zip",
+    "sha256": "a13f9eb121018d3869df1c4c4adc7be78676b7d99fa3a38ba4135f45eb4b62a3"
+  },
+  {
+    "id": "zones-2019",
+    "kind": "zones",
+    "startsOn": "2019-08-07",
+    "endsOn": "2019-08-10",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-2019-wzag-champs-07aug2019_082434.zip",
+    "sha256": "7cf68aa14207de91593eed10e4abfe4ea6940788dd6a95e5934c55ef97b42e1b"
+  },
+  {
+    "id": "zones-2021",
+    "kind": "zones",
+    "startsOn": "2021-08-04",
+    "endsOn": "2021-08-07",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-2021-western-zone-age-group-championships-04aug2021-001_029413.zip",
+    "sha256": "50d6f1363eecc8499e3397877cc0ee8e68cef1c7e0469d2c6092fd93c202c064"
+  },
+  {
+    "id": "zones-2022",
+    "kind": "zones",
+    "startsOn": "2022-08-03",
+    "endsOn": "2022-08-06",
+    "url": "https://www.pacswim.org/userfiles/meets/documents/2252/swimstimesformeet2022westernzoneagegroupch20220809093707.zip",
+    "sha256": "b37b1b8d75d63ee59391a3ca7653aa59819c83f076cf0340e942d0fff06ab072"
+  },
+  {
+    "id": "zones-2023",
+    "kind": "zones",
+    "startsOn": "2023-08-02",
+    "endsOn": "2023-08-05",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-2023-western-zone-age-group-champ_000945.zip",
+    "sha256": "768e6af12a869de6ac4d0fdadcde42bfe3ef429297eb6924bd4a7ae48b62a947"
+  },
+  {
+    "id": "zones-2024",
+    "kind": "zones",
+    "startsOn": "2024-08-07",
+    "endsOn": "2024-08-10",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-2024-western-zone-age-group-championships-07aug2024-001_001026.zip",
+    "sha256": "b56501548763cdafb574f38b15556a12ede2b5ace40a48c387f411ecf74bbe63"
+  },
+  {
+    "id": "zones-2025",
+    "kind": "zones",
+    "startsOn": "2025-08-06",
+    "endsOn": "2025-08-09",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-2025-western-zone-age-group-championships-06aug2025-001_037609.zip",
+    "sha256": "2fc4d44def1b62e0d79d59e76bf5b0423c6875f1b890ab6bdf132d5fc79c8c7c"
+  },
+  {
+    "id": "zones-2026",
+    "kind": "zones",
+    "startsOn": "2026-08-05",
+    "endsOn": "2026-08-08",
+    "url": "https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/meet-results-2026-western-zone-age-group-championships-05aug2026-001_054712.zip",
+    "sha256": "8df6d959e7f2cb99ee95941123d5a9be92c0fab5ed057b8586d355e7d727fbd6"
+  }
+]

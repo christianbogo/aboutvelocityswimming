@@ -125,3 +125,29 @@ it("bounds request batches", async () => {
   ).toBe(400);
   expect(mocks.rpc).not.toHaveBeenCalled();
 });
+it("forwards representative previews with source URLs and keeps caches unchanged", async () => {
+  const { rows } = await parseMeetFiles([individual()]);
+  rows[0].source.url = "https://results.example.test/meet.zip";
+  mocks.rpc.mockResolvedValue({
+    data: { saved: 0, wouldSave: 1, dryRun: true, outcomes: [{ status: "planned" }] },
+    error: null,
+  });
+  const response = await importFile(request({ rows, includeRepresentativeTeams: true, dryRun: true }));
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ saved: 0, wouldSave: 1, dryRun: true });
+  expect(mocks.rpc.mock.calls[0][1].input).toMatchObject({ rows, includeRepresentativeTeams: true, dryRun: true });
+  expect(mocks.invalidateTimes).not.toHaveBeenCalled();
+});
+it.each(["true", 1, null])("rejects nonboolean import flags (%s) before the database", async (flag) => {
+  expect((await importFile(request({ rows: [], dryRun: flag }))).status).toBe(400);
+  expect(mocks.rpc).not.toHaveBeenCalled();
+});
+it.each(["file:///private/results.sd3", "https://", "https://example.test/has space", "https://example.test/" + "a".repeat(2048)])(
+  "rejects invalid source URL provenance (%s)", async (url) => {
+    const { rows } = await parseMeetFiles([individual()]);
+    rows[0].source.url = url;
+    const response = await importFile(request({ rows, dryRun: true }));
+    expect(await response.json()).toMatchObject({ saved: 0, wouldSave: 0, dryRun: true, outcomes: [{ status: "error" }] });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  },
+);

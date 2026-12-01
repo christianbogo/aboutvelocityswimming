@@ -26,7 +26,11 @@ The browser sends up to 50 rows from one event at a time, limiting the ranking w
 
 Matching uses stable source swimmer identities or an unambiguous verified name, birthday, and category combination. Name alone never merges profiles. Creating a new profile requires a unique source ID and complete identity details; its roster status starts inactive. Edit a swimmer to link a source ID when a file reports an unresolved identity.
 
-Meet headers match an existing name and start date, or create a new meet. Multiple matches require selecting a meet explicitly. A selected meet must contain each actual race date. IE-VS results are in scope. IE-CUDA history requires the explicit historical-program choice and keeps its original affiliation. Other clubs are skipped.
+Meet headers match an existing name and start date, or create a new meet. Multiple matches require selecting a meet explicitly. A selected meet must contain each actual race date. IE-VS results are in scope. IE-CUDA history requires the explicit historical-program choice and keeps its original affiliation.
+
+The [meet import CLI](result-import-cli.md) also supports an explicit IES representative-team choice: IE/IE, IE/IES, and IE/IEAS individual results can link to an existing swimmer with verified Velocity history or a current linked roster entry. These imports preserve the original affiliation and cannot create swimmers. Representative relays and other clubs are skipped. The browser import retains its existing scope choices.
+
+The CLI provides an official-source catalog, verified download caching, shared file parsing, non-writing database previews, bounded imports, and private receipts. A preview runs the same database writer and rolls back all effects. Source URLs, file hashes, positions, and companion references remain attached to imported results. Inspect compact summaries and unresolved rows instead of sending entire meet exports through a chat.
 
 Exact recorded performances are no-ops. Conflicting times, outcomes, categories, known ages, splits, or lineups require manual correction. Files cannot overwrite a result or choose between multiple occurrences. Disqualifications, no-shows, scratches, and unfinished swims retain their outcomes and do not become ranking times.
 

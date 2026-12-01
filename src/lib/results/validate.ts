@@ -145,6 +145,19 @@ export function validateFileRow(value: unknown): FileResult {
   )
     throw new Error("Invalid file provenance.");
   text(source.filename, "Filename");
+  if (source.url !== undefined) {
+    if (
+      typeof source.url !== "string" ||
+      source.url.length > 2048 ||
+      !/^https?:\/\/[^\s]+$/.test(source.url)
+    )
+      throw new Error("Source URL must be an HTTP(S) address up to 2048 characters.");
+    try {
+      new URL(source.url);
+    } catch {
+      throw new Error("Source URL must be a valid HTTP(S) address.");
+    }
+  }
   text(meet.name, "Meet name");
   if (
     !isCalendarDate(meet.startsOn) ||

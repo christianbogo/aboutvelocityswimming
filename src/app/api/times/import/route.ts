@@ -17,6 +17,10 @@ export async function POST(request: Request) {
   if (auth.denied) return auth.denied;
   try {
     const input = object(await boundedBody(request));
+    for (const key of ["dryRun", "includeRepresentativeTeams", "includeHistoricalCuda"]) {
+      if (input[key] !== undefined && typeof input[key] !== "boolean")
+        throw new Error("Import options must be booleans.");
+    }
     if (
       !Array.isArray(input.rows) ||
       input.rows.length > 100 ||
@@ -37,12 +41,20 @@ export async function POST(request: Request) {
         });
       }
     }
-    if (!rows.length) return reply({ outcomes, saved: 0 });
+    if (!rows.length)
+      return reply({
+        outcomes,
+        saved: 0,
+        dryRun: input.dryRun === true,
+        ...(input.dryRun === true ? { wouldSave: 0 } : {}),
+      });
     const { data, error } = await auth.client.rpc("import_meet_results", {
       input: {
         rows,
         meetId: input.meetId ?? null,
         includeHistoricalCuda: input.includeHistoricalCuda === true,
+        includeRepresentativeTeams: input.includeRepresentativeTeams === true,
+        dryRun: input.dryRun === true,
       } as unknown as Json,
     });
     if (error) return databaseError(error);

@@ -27,6 +27,7 @@ export interface FileSource {
   sha256: string;
   line: number;
   format: "hy3" | "cl2" | "sd3";
+  url?: string;
   companion?: { filename: string; sha256: string; line: number };
 }
 export interface FileResult {
@@ -55,7 +56,7 @@ export interface FileResult {
 export interface ImportOutcome {
   filename: string;
   line: number;
-  status: "saved" | "duplicate" | "skipped" | "error";
+  status: "saved" | "planned" | "duplicate" | "skipped" | "error";
   message: string;
   id?: string;
 }
