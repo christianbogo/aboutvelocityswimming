@@ -15,7 +15,12 @@ const snapshot = {
   swims: [swim("qualified", "50_FR_SCY", 24000, "M", true), swim("qualified", "50_BR_SCY", 30000), swim("qualified", "200_IM_SCY", 129000), swim("qualified", "200_BK_SCY", 129000), swim("qualified", "100_FR_SCY", 56000), swim("near", "50_FR_SCY", 25000), swim("near", "100_FR_SCY", 56000), swim("lcm", "800_FR_LCM", 615250, "F"), swim("lcm", "50_FL_LCM", 31970, "F")],
   latestSwimDate: "2026-11-14",
 };
-let fixture = { meets, selectedMeetId: meet.id, report: buildMeetReport(meet, snapshot, "2026-12-01"), refreshedAt: "2026-12-01T19:00:00Z" };
+let refreshedAt = "2026-12-01T19:00:00Z";
+const requests = [];
+let failNextGeneration = false;
+let holdNextGeneration = false;
+let releaseGeneration;
+const fixtureFor = requestedMeet => ({ meets, selectedMeetId: requestedMeet.id, report: requestedMeet.state === "scheduled" ? null : buildMeetReport(requestedMeet, snapshot, "2026-12-01"), refreshedAt });
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 // Test clipboard writes without changing the user's system clipboard.
@@ -37,7 +42,23 @@ page.on("requestfailed", request => failedRequests.push({ url: request.url().spl
 page.setDefaultTimeout(30_000);
 page.setDefaultNavigationTimeout(60_000);
 await context.route("**/auth/v1/**", route => ["127.0.0.1", "localhost"].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
-await context.route("**/api/coach*", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fixture) }));
+await context.route("**/api/coach*", async route => {
+  const id = new URL(route.request().url()).searchParams.get("meet");
+  const requestedMeet = meets.find(item => item.id === id) ?? meet;
+  requests.push(requestedMeet.id);
+  if (failNextGeneration) {
+    failNextGeneration = false;
+    return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Temporary test failure." }) });
+  }
+  if (holdNextGeneration) {
+    holdNextGeneration = false;
+    await new Promise(resolve => { releaseGeneration = resolve; });
+  }
+  try { await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fixtureFor(requestedMeet)) }); }
+  catch (error) { if (!/closed|cancel|abort/i.test(String(error))) throw error; }
+});
+const meetTab = label => page.getByRole("navigation", { name: "Meets", exact: true }).getByRole("button", { name: label, exact: true });
+const generate = () => page.getByRole("button", { name: "Generate Report", exact: true });
 const view = label => page.getByRole("navigation", { name: "Qualification views" }).getByRole("button", { name: new RegExp(`^${label}`) });
 const athleteButton = name => page.getByRole("button", { name: new RegExp(`^${name}`) });
 const athleteNames = () => page.locator('button[aria-expanded]').evaluateAll(buttons => buttons.map(button => button.querySelector("strong")?.textContent).filter(Boolean));
@@ -69,8 +90,67 @@ try {
   await page.waitForURL(base + "/tools");
   await page.goto(base + "/tools/coach");
   await page.getByRole("heading", { name: "Coach", exact: true }).waitFor();
+  for (const item of meets) await meetTab(item.shortName).waitFor();
+  await generate().waitFor();
+  assert.equal(await page.getByRole("button", { name: /^Copy / }).count(), 0);
+  assert.equal(await page.getByText("Qualified Swimmer", { exact: true }).count(), 0);
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("focus"));
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.waitForTimeout(250);
+  assert.deepEqual(requests, [], "Tabs, focus and visibility must not generate an initial report.");
+  await page.screenshot({ path: "/private/tmp/coach-generate-initial.png", fullPage: true, animations: "disabled" });
+
+  const scheduled = meets.find(item => item.state === "scheduled");
+  const juniors = meets.find(item => item.rules?.qualificationMode === "maximum");
+  assert.ok(scheduled && juniors);
+  await meetTab(scheduled.shortName).click();
+  await page.getByRole("heading", { name: scheduled.name, exact: true }).waitFor();
+  assert.equal(await generate().count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Refresh", exact: true }).count(), 0);
+  await meetTab(juniors.shortName).click();
+  await generate().waitFor();
+  assert.deepEqual(requests, [], "Switching to ungenerated or scheduled tabs must not query results.");
+
+  // An initial failure keeps the explicit Generate action available for retry.
+  failNextGeneration = true;
+  await generate().click();
+  await page.getByRole("alert").waitFor();
+  await generate().waitFor();
+  assert.equal(await generate().isEnabled(), true);
+  assert.deepEqual(requests, [juniors.id]);
+  await generate().click();
+  await view("Eligible").waitFor();
+  assert.deepEqual(requests, [juniors.id, juniors.id]);
+  await page.getByRole("button", { name: "Refresh", exact: true }).waitFor();
+
+  // A canceled generation must not place its report into another meet's tab.
+  await meetTab(meet.shortName).click();
+  await generate().waitFor();
+  holdNextGeneration = true;
+  const generationStarted = page.waitForRequest(request => request.url().includes("/api/coach") && request.url().includes(meet.id));
+  await generate().click();
+  await generationStarted;
+  await meetTab(scheduled.shortName).click();
+  await page.getByRole("heading", { name: scheduled.name, exact: true }).waitFor();
+  assert.equal(typeof releaseGeneration, "function");
+  releaseGeneration();
+  await page.waitForTimeout(100);
+  assert.equal(await generate().count(), 0);
+  assert.equal(await page.getByRole("button", { name: /^Copy / }).count(), 0);
+
+  await meetTab(meet.shortName).click();
+  await generate().waitFor();
+  await generate().click();
   await page.getByText("Qualified Swimmer", { exact: true }).waitFor();
-  await page.getByRole("navigation", { name: "Meets", exact: true }).getByRole("button", { name: "WA Open 2027", exact: true }).waitFor();
+  assert.equal(await generate().count(), 0);
+  await meetTab(juniors.shortName).click();
+  await view("Eligible").waitFor();
+  assert.equal(await generate().count(), 0, "Previously generated meets should retain their report for this page session.");
+  await meetTab(meet.shortName).click();
+  await page.getByText("Qualified Swimmer", { exact: true }).waitFor();
+  assert.equal(await generate().count(), 0);
   assert.equal(await page.getByText("Near Swimmer", { exact: true }).count(), 0);
   assert.deepEqual(await athleteNames(), ["Qualified Swimmer", "Longcourse Swimmer"]);
   assert.equal(await page.getByRole("button", { name: "Copy event", exact: true }).count(), 0);
@@ -171,7 +251,7 @@ try {
 
   // Refresh must update copy output, not keep a saved qualification snapshot.
   snapshot.swims.find(item => item.id === "qualified-50_FR_SCY").timeMs = 23500;
-  fixture = { ...fixture, report: buildMeetReport(meet, snapshot, "2026-12-01"), refreshedAt: "2026-12-01T19:01:00Z" };
+  refreshedAt = "2026-12-01T19:01:00Z";
   const refreshed = page.waitForResponse(response => response.url().includes("/api/coach") && response.status() === 200);
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
   await refreshed;
@@ -229,6 +309,7 @@ try {
     await context.unroute("**/api/coach*");
     await context.route("**/api/coach*", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(captured) }));
     await page.reload();
+    await generate().click();
     await page.getByText("Caroline Sullivan", { exact: true }).waitFor();
     await page.screenshot({ path: "/private/tmp/coach-copy-live-mobile.png", fullPage: true, animations: "disabled" });
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -236,7 +317,7 @@ try {
     await page.screenshot({ path: "/private/tmp/coach-copy-live-desktop.png", fullPage: true, animations: "disabled" });
   }
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ status: "passed", screenshots: ["/private/tmp/coach-refinements-desktop.png", "/private/tmp/coach-refinements-mobile.png", "/private/tmp/coach-refinements-verify.png"], checks: "icon position and accessible names, independent copy actions, full-team button, chip-count and detail-event sorting, actionable verification, plain-text scopes, fresh snapshot, clipboard fallback, access-denial clearing, mobile overflow", errors }));
+  console.log(JSON.stringify({ status: "passed", screenshots: ["/private/tmp/coach-generate-initial.png", "/private/tmp/coach-refinements-desktop.png", "/private/tmp/coach-refinements-mobile.png", "/private/tmp/coach-refinements-verify.png"], checks: "all tabs before generation, no initial result request, per-meet Generate, initial failure retry, canceled-generation navigation, icon position and accessible names, independent copy actions, full-team button, chip-count and detail-event sorting, actionable verification, plain-text scopes, fresh snapshot, clipboard fallback, access-denial clearing, mobile overflow", errors }));
 } catch (error) {
   await page.screenshot({ path: "/private/tmp/coach-copy-browser-failure.png", fullPage: true, animations: "disabled" });
   console.error(JSON.stringify({ url: page.url(), body: (await page.locator("body").innerText()).slice(-2500), errors, failedRequests }));

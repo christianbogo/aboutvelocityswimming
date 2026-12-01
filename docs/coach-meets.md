@@ -21,6 +21,8 @@ Coach is a private read-only report at `/tools/coach`. Access requires a verifie
 
 ## Live calculations
 
+All meet tabs load with the page. Each reviewed meet starts with a Generate Report button; athlete results are requested only after it is clicked. Generated reports stay available while switching tabs in the current page session. Returning to a generated report refreshes it, and the active generated report continues refreshing every minute and when the page regains focus. Scheduled tabs display their available meet information without requesting athlete results.
+
 The authenticated API reads the current roster and current unflagged, rankable result records for every report refresh. Neither athlete totals nor best times are saved in the meet definition. The source query excludes disqualifications, intermediate splits, flying relay splits and moderated results. Flat-start relay lead-offs are eligible only under the database's existing rankable-result rules. The calculator also rejects nonpositive times, future dates and swims outside the qualifying window.
 
 For a minimum-time meet, the report prefers a qualifying SCY swim, then SCM, then LCM when the announcement accepts those courses. When neither qualifies, the smallest percentage gap to the applicable cut is displayed. A time exactly equal to the cut qualifies. The default close threshold is a coaching setting (3% for WA Open), not a meet eligibility rule. Unknown identity/category or required age remains unknown.

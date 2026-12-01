@@ -109,11 +109,17 @@ function AthleteDetail({ row, rows, meet, percent, copyOptions, review }: { row:
   </div>;
 }
 
-export default function CoachPage() {
+export default function CoachPage({ meets }: { meets: CoachMeet[] }) {
   const { user, loading } = useAuth();
   const allowed = isCoach(user?.email, user?.emailVerified === true);
-  const [payload, setPayload] = useState<{ owner: string; data: CoachResponse } | null>(null);
-  const [meetId, setMeetId] = useState("");
+  if (loading) return <main className={`${adminStyles.workspace} ${styles.page}`}><p role="status">Loading Coach…</p></main>;
+  if (!allowed || !user) return <main className={`${adminStyles.workspace} ${styles.page}`}><h1>Coach</h1><p>This account does not have Coach access.</p></main>;
+  return <CoachWorkspace key={user.uid} owner={user.uid} meets={meets} />;
+}
+
+function CoachWorkspace({ owner, meets }: { owner: string; meets: CoachMeet[] }) {
+  const [payload, setPayload] = useState<{ owner: string; reports: Record<string, CoachResponse> } | null>(null);
+  const [meetId, setMeetId] = useState(meets[0]?.id ?? "");
   const [view, setView] = useState<View>("qualified");
   const [search, setSearch] = useState("");
   const [group, setGroup] = useState("");
@@ -124,44 +130,45 @@ export default function CoachPage() {
   const [pending, setPending] = useState(false);
   const sequence = useRef(0);
   const abort = useRef<AbortController | null>(null);
-  const owner = user?.uid;
-  const refresh = useCallback(async () => {
-    if (!allowed || !owner) return;
+  const refresh = useCallback(async (targetMeetId = meetId) => {
+    if (!targetMeetId) return;
     const version = ++sequence.current;
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
     setPending(true);
     try {
-      const response = await fetch(`/api/coach${meetId ? `?meet=${encodeURIComponent(meetId)}` : ""}`, { cache: "no-store", signal: controller.signal });
+      const response = await fetch(`/api/coach?meet=${encodeURIComponent(targetMeetId)}`, { cache: "no-store", signal: controller.signal });
       if (response.status === 403 || response.status === 401) {
         if (sequence.current === version) setPayload(null);
         throw new Error("Coach access is required. Sign in again.");
       }
-      if (!response.ok) throw new Error("Could not refresh the report. Try again.");
+      if (!response.ok) throw new Error("Could not load the report. Try again.");
       const data = await response.json() as CoachResponse;
-      if (sequence.current === version) { setPayload({ owner, data }); setError(""); }
+      if (sequence.current === version) {
+        setPayload(previous => ({ owner, reports: { ...(previous?.owner === owner ? previous.reports : {}), [targetMeetId]: data } }));
+        setError("");
+      }
     } catch (cause) {
       if (sequence.current === version && !controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Could not load the report.");
     } finally { if (sequence.current === version) setPending(false); }
-  }, [allowed, owner, meetId]);
+  }, [owner, meetId]);
   const cancelPending = useCallback(() => { sequence.current++; abort.current?.abort(); }, []);
+  const data = payload?.owner === owner ? payload?.reports[meetId] : null;
+  const generated = Boolean(data?.report);
+  useEffect(() => cancelPending, [cancelPending]);
   useEffect(() => {
-    const startup = window.setTimeout(() => void refresh(), 0);
+    if (!generated) return;
     const foreground = () => { if (document.visibilityState === "visible") void refresh(); };
     const timer = window.setInterval(foreground, 60_000);
     window.addEventListener("focus", foreground);
     document.addEventListener("visibilitychange", foreground);
-    return () => { cancelPending(); clearTimeout(startup); clearInterval(timer); window.removeEventListener("focus", foreground); document.removeEventListener("visibilitychange", foreground); };
-  }, [refresh, cancelPending]);
-  const data = allowed && payload && payload.owner === owner && (!meetId || (payload.data.selectedMeetId ?? payload.data.report?.meetId) === meetId) ? payload?.data : null;
-  if (loading) return <main className={`${adminStyles.workspace} ${styles.page}`}><p role="status">Loading Coach…</p></main>;
-  if (!allowed) return <main className={`${adminStyles.workspace} ${styles.page}`}><h1>Coach</h1><p>This account does not have Coach access.</p></main>;
-  const selectedMeet = data?.meets.find(m => m.id === (data.selectedMeetId ?? data.report?.meetId));
+    return () => { clearInterval(timer); window.removeEventListener("focus", foreground); document.removeEventListener("visibilitychange", foreground); };
+  }, [refresh, generated]);
+  const selectedMeet = meets.find(m => m.id === meetId);
   const meet = selectedMeet?.state === "scheduled" ? undefined : selectedMeet;
   const maximum = meet?.rules.qualificationMode === "maximum";
   const views = reportViews(maximum, Boolean(meet?.rules.bonusLimit));
-  const availableMeets = allowed && payload?.owner === owner ? payload?.data.meets ?? [] : [];
   const rows = data?.report?.athletes ?? [];
   const copyOptions: ReportTextOptions = { closePercent: percent, refreshedAt: data?.refreshedAt ?? "", latestSwimDate: data?.report?.latestSwimDate ?? null };
   const verification = new Map(rows.map(row => [row.athlete.id, meet ? getVerificationItems(meet, row) : []]));
@@ -180,12 +187,15 @@ export default function CoachPage() {
   };
   function selectMeet(next: CoachMeet) {
     if (next.id === selectedMeet?.id) return;
+    cancelPending();
+    setPending(false);
     setMeetId(next.id);
     setView("qualified");
     setExpanded(null);
     setEventId("");
     setError("");
     if (next.state !== "scheduled") setPercent(next.rules.closePercent);
+    if (next.state !== "scheduled" && payload?.owner === owner && payload?.reports[next.id]?.report) void refresh(next.id);
   }
   const columnLabel: Record<View, string> = {
     qualified: maximum ? "Eligible events" : "Qualified events",
@@ -202,8 +212,8 @@ export default function CoachPage() {
   return <main className={`${adminStyles.workspace} ${styles.page}`}>
     <h1 className="sr-only">Coach</h1>
     <header className={styles.header}>
-      <nav className={`${adminStyles.tabs} ${styles.meets}`} aria-label="Meets">{availableMeets.map(m => <button className={adminStyles.tabButton} key={m.id} type="button" aria-current={m.id === (meetId || selectedMeet?.id) ? "page" : undefined} onClick={() => selectMeet(m)}>{m.shortName}</button>)}</nav>
-      <Button type="button" variant="outline" onClick={() => void refresh()} disabled={pending}>{pending ? "Refreshing…" : "Refresh"}</Button>
+      <nav className={`${adminStyles.tabs} ${styles.meets}`} aria-label="Meets">{meets.map(m => <button className={adminStyles.tabButton} key={m.id} type="button" aria-current={m.id === meetId ? "page" : undefined} onClick={() => selectMeet(m)}>{m.shortName}</button>)}</nav>
+      {generated && <Button type="button" variant="outline" onClick={() => void refresh()} disabled={pending}>{pending ? "Refreshing…" : "Refresh"}</Button>}
     </header>
     {error && <p role="alert" className={styles.warning}>{error}{data ? " Showing the last successful report." : ""}</p>}
     {selectedMeet?.state === "scheduled" ? <section className={styles.meetHeading}>
@@ -211,7 +221,10 @@ export default function CoachPage() {
         {selectedMeet.notes.map(note => <p key={note}>{note}</p>)}
         {selectedMeet.source.url && <p><a href={selectedMeet.source.url} target="_blank" rel="noreferrer">IES meet calendar</a></p>}
       </div>
-    </section> : !data?.report || !meet ? <p role="status">{error ? "Report unavailable." : "Loading meet report…"}</p> : <>
+    </section> : !meet ? <p role="status">No meets available.</p> : !data?.report ? <section className={styles.meetHeading}>
+      <div><h2>{meet.name}</h2><p>{date(meet.startDate)} – {date(meet.endDate)} · {meet.location}</p></div>
+      <Button type="button" onClick={() => void refresh()} disabled={pending}>{pending ? "Generating…" : "Generate Report"}</Button>
+    </section> : <>
 
       <div className={styles.meetHeading}><div><h2>{meet.name}</h2><p>{date(meet.startDate)} – {date(meet.endDate)} · {meet.location}</p></div><details className={styles.rules}><summary>Meet rules</summary><div><p>Entries close {date(meet.entryDeadline)}, {new Date(meet.entryDeadline).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" })} Pacific.</p>{meet.rules.bonusLimit > 0 && <p>{meet.rules.bonusLimit} bonuses with {meet.rules.bonusRequiresQualified} qualifying event.</p>}
         <p>{meet.rules.dailyIndividualLimits ? [...new Set(meet.events.map(event => event.day))].sort().map(day => `${date(day)} · ${meet.rules.dailyIndividualLimits?.[day] ?? meet.rules.dailyIndividualLimit} swims`).join(" / ") : `${meet.rules.dailyIndividualLimit} individual swims per day`}{meet.rules.meetIndividualLimit && <> · {meet.rules.meetIndividualLimit} total</>}</p><p>{meet.qualificationStart ? `Times from ${date(meet.qualificationStart)}` : "No qualifying start date stated"}{meet.qualificationEnd ? ` through ${date(meet.qualificationEnd)}.` : "."}</p>{meet.notes.map(note => <p key={note}>{note}</p>)}<p>{meet.source.url ? <a href={meet.source.url} target="_blank" rel="noreferrer">Announcement</a> : meet.source.filename} · pages {meet.source.pages}</p></div></details></div>
