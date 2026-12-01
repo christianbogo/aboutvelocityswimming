@@ -5,6 +5,9 @@ import { useAuth } from "@/features/auth/context";
 import { isCoach } from "@/lib/tools-access";
 import type { AthleteAssessment, CoachResponse, EventAssessment, MeetDefinition } from "@/lib/coach/types";
 import styles from "./CoachPage.module.css";
+import adminStyles from "@/features/workshare/components/admin/Accounts.module.css";
+import { Input } from "@/components/shared/Input";
+import { Button } from "@/components/shared/Button";
 
 type View = "qualified" | "close" | "bonuses" | "review" | "all";
 const views: [View, string][] = [["qualified", "Qualified"], ["close", "Close"], ["bonuses", "Bonuses"], ["review", "Verify"], ["all", "All athletes"]];
@@ -39,7 +42,7 @@ function AthleteDetail({ row, meet, percent }: { row: AthleteAssessment; meet: M
     ...(chosen.some(e => e.status !== "qualified" && !e.bonusEligible) ? ["A selected event is no longer eligible. Review the updated times."] : []),
   ];
   return <div className={styles.detail}>
-    <div className={styles.detailHeading}><h3>{row.athlete.name}</h3><span>Entry sketch · {selected.length} swims · {bonusUsed}/{row.bonusLimit} bonuses</span><button type="button" onClick={() => setSelected([])} disabled={!selected.length}>Clear</button></div>
+    <div className={styles.detailHeading}><h3>{row.athlete.name}</h3><span>Entry sketch · {selected.length} swims · {bonusUsed}/{row.bonusLimit} bonuses</span><Button type="button" variant="outline" size="sm" onClick={() => setSelected([])} disabled={!selected.length}>Clear</Button></div>
     {row.issues.length > 0 && <p className={styles.notice}>{row.issues.join(" ")}</p>}
     {warnings.length > 0 && <p role="alert" className={styles.warning}>{warnings.join(" ")}</p>}
     <div className={styles.scroll}><table className={styles.detailTable}>
@@ -112,8 +115,8 @@ export default function CoachPage() {
     return () => { cancelPending(); clearTimeout(startup); clearInterval(timer); window.removeEventListener("focus", foreground); document.removeEventListener("visibilitychange", foreground); };
   }, [refresh, cancelPending]);
   const data = allowed && payload && payload.owner === owner && (!meetId || payload.data.report.meetId === meetId) ? payload?.data : null;
-  if (loading) return <main className={styles.page}><p role="status">Loading Coach…</p></main>;
-  if (!allowed) return <main className={styles.page}><h1>Coach</h1><p>This account does not have Coach access.</p></main>;
+  if (loading) return <main className={`${adminStyles.workspace} ${styles.page}`}><p role="status">Loading Coach…</p></main>;
+  if (!allowed) return <main className={`${adminStyles.workspace} ${styles.page}`}><h1>Coach</h1><p>This account does not have Coach access.</p></main>;
   const meet = data?.meets.find(m => m.id === data.report.meetId);
   const availableMeets = allowed && payload?.owner === owner ? payload?.data.meets ?? [] : [];
   const rows = data?.report.athletes ?? [];
@@ -124,16 +127,19 @@ export default function CoachPage() {
   };
   const base = rows.filter(row => row.athlete.name.toLowerCase().includes(search.toLowerCase()) && (!group || row.athlete.group === group));
   const filtered = base.filter(row => matches(row, view));
-  return <main className={styles.page}>
-    <header className={styles.header}><div><p className={styles.eyebrow}>Velocity Swimming</p><h1>Coach</h1></div><button type="button" onClick={() => void refresh()} disabled={pending}>{pending ? "Refreshing…" : "Refresh"}</button></header>
+  return <main className={`${adminStyles.workspace} ${styles.page}`}>
+    <h1 className="sr-only">Coach</h1>
+    <header className={styles.header}>
+      <nav className={`${adminStyles.tabs} ${styles.meets}`} aria-label="Meets">{availableMeets.map(m => <button className={adminStyles.tabButton} key={m.id} type="button" aria-current={m.id === (meetId || data?.report.meetId) ? "page" : undefined} onClick={() => { setMeetId(m.id); setExpanded(null); setEventId(""); }}>{m.shortName}</button>)}</nav>
+      <Button type="button" variant="outline" onClick={() => void refresh()} disabled={pending}>{pending ? "Refreshing…" : "Refresh"}</Button>
+    </header>
     {error && <p role="alert" className={styles.warning}>{error}{data ? " Showing the last successful report." : ""}</p>}
-      <nav className={styles.meets} aria-label="Meets">{availableMeets.map(m => <button key={m.id} type="button" aria-current={m.id === (meetId || data?.report.meetId) ? "page" : undefined} onClick={() => { setMeetId(m.id); setExpanded(null); setEventId(""); }}>{m.shortName}<small>{date(m.startDate)}</small></button>)}</nav>
     {!data || !meet ? <p role="status">{error ? "Report unavailable." : "Loading meet report…"}</p> : <>
 
       <div className={styles.meetHeading}><div><h2>{meet.name}</h2><p>{date(meet.startDate)} – {date(meet.endDate)} · {meet.location}</p></div><details className={styles.rules}><summary>Meet rules</summary><div><p>Entries close {date(meet.entryDeadline)}, {new Date(meet.entryDeadline).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" })} Pacific.</p><p>{meet.rules.bonusLimit} bonuses with {meet.rules.bonusRequiresQualified} qualifying event · {meet.rules.dailyIndividualLimit} individual swims per day.</p><p>{meet.qualificationStart ? `Times from ${date(meet.qualificationStart)}` : "No qualifying start date stated"}{meet.qualificationEnd ? ` through ${date(meet.qualificationEnd)}.` : "."}</p>{meet.notes.map(note => <p key={note}>{note}</p>)}<p>{meet.source.url ? <a href={meet.source.url} target="_blank" rel="noreferrer">Announcement</a> : meet.source.filename} · pages {meet.source.pages}</p></div></details></div>
-      <div className={styles.filters}><input type="search" aria-label="Search athletes" placeholder="Find athlete" value={search} onChange={e => setSearch(e.target.value)} /><select aria-label="Training group" value={group} onChange={e => setGroup(e.target.value)}><option value="">All groups</option>{[...new Set(rows.map(r => r.athlete.group))].sort().map(g => <option key={g}>{g}</option>)}</select><select aria-label="Event" value={eventId} onChange={e => setEventId(e.target.value)}><option value="">All events</option>{meet.events.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}</select><label>Close within <select aria-label="Close threshold" value={percent} onChange={e => setPercent(Number(e.target.value))}>{[1, 3, 5].map(n => <option key={n} value={n}>{n}%</option>)}</select></label></div>
-      <nav className={styles.views} aria-label="Qualification views">{views.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}<span>{base.filter(row => matches(row, id)).length}</span></button>)}</nav>
-      <div className={styles.list}>{filtered.map(row => {
+      <div className={styles.filters}><Input type="search" aria-label="Search athletes" placeholder="Find athlete" value={search} onChange={e => setSearch(e.target.value)} /><select className={`${styles.select} ${adminStyles.select}`} aria-label="Training group" value={group} onChange={e => setGroup(e.target.value)}><option value="">All groups</option>{[...new Set(rows.map(r => r.athlete.group))].sort().map(g => <option key={g}>{g}</option>)}</select><select className={`${styles.select} ${adminStyles.select}`} aria-label="Event" value={eventId} onChange={e => setEventId(e.target.value)}><option value="">All events</option>{meet.events.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}</select><label>Close within <select className={`${styles.select} ${adminStyles.select}`} aria-label="Close threshold" value={percent} onChange={e => setPercent(Number(e.target.value))}>{[1, 3, 5].map(n => <option key={n} value={n}>{n}%</option>)}</select></label></div>
+      <nav className={`${adminStyles.tabs} ${styles.views}`} aria-label="Qualification views">{views.map(([id, label]) => <button className={adminStyles.tabButton} key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}<span>{base.filter(row => matches(row, id)).length}</span></button>)}</nav>
+      <div className={styles.list}><div className={styles.listHeading} aria-hidden="true"><span>Athlete</span><span>{view === "qualified" ? "Qualified events" : view === "close" ? "Close to qualifying" : view === "bonuses" ? "Bonus options" : view === "review" ? "Verification" : "Events"}</span></div>{filtered.map(row => {
         const events = relevant(row).filter(e => view === "qualified" ? e.status === "qualified" : view === "close" ? isClose(e, percent) : view === "bonuses" ? e.bonusEligible && e.status !== "qualified" : e.status === "qualified");
         return <section className={styles.athlete} key={row.athlete.id}><button type="button" className={styles.athleteButton} aria-expanded={expanded === row.athlete.id} onClick={() => setExpanded(expanded === row.athlete.id ? null : row.athlete.id)}><span className={styles.identity}><strong>{row.athlete.name}</strong><small>{row.athlete.group}</small></span><span className={styles.eventChips}>{events.map(e => <span className={styles.badge} data-status={view === "bonuses" ? "Bonus" : eventState(e, percent)} key={e.eventId}>{meet.events.find(m => m.id === e.eventId)?.label}{view === "close" && e.gapMs != null ? ` +${time(e.gapMs)}` : ""}</span>)}{view === "review" && <span className={styles.reviewCount}>{row.issues.length} to verify</span>}{events.length === 0 && view !== "review" && <span className={styles.muted}>{row.athlete.athleteId ? "No qualifying times" : "No linked results"}</span>}</span><span className={styles.openLabel}>{expanded === row.athlete.id ? "Close" : "Details"}</span></button>{expanded === row.athlete.id && <AthleteDetail row={row} meet={meet} percent={percent} />}</section>;
       })}{filtered.length === 0 && <p className={styles.empty}>No athletes match these filters.</p>}</div>
