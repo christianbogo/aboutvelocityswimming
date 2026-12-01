@@ -35,7 +35,13 @@ For a meet with a verified calendar listing and no confirmed entry rules, import
 
 ## Copy reports
 
-Copy controls produce plain text for email or text messages from the current report snapshot. Athlete copies include the athlete's full breakdown. Event copies include the whole team for the selected event. The qualified, close and bonus copies also include the whole team, regardless of search or group filters; close copies use the selected percentage. Each report includes its refresh time, actual course and comparison cut. Bonus options remain subject to the meet's entry limits. Clipboard failures offer selectable text. Coach does not save entry selections.
+Copy controls produce plain text for email or text messages from the current report snapshot. The full-team button includes every athlete's breakdown. Copy icons sit beside athlete names, expanded event names and section labels. Event copies include the whole team for that event. Section copies also include the whole team, regardless of search or group filters; close copies use the selected percentage. Each report includes its refresh time, actual course and comparison cut. Bonus options remain subject to the meet's entry limits. Clipboard failures offer selectable text. Coach does not save entry selections.
+
+Section lists sort by visible chip count, then athlete name. Expanded events sort qualified, close, bonus eligible, then remaining events, preserving meet order within each group. Maximum-time meets retain their eligible and dequalified meaning.
+
+## Verification
+
+Verify identifies missing profile links, category or age information, missing usable results, and displayed swims whose official status was assumed during import. It is independent of time qualification: assumed-official swims remain in calculations, while missing required identity or age information leaves affected events unknown. Each race check names the actual course and distance, time, date and meet with its saved source link; separate comparison and entry swims are both checked. Repeated references to one race create one check. Open the athlete in Verify for the evidence and next steps. Coach is read-only: inspecting a source does not mark it verified. Flags clear when the underlying profile, results or provenance are corrected.
 
 ## WA Open source review
 

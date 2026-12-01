@@ -1,12 +1,13 @@
 import type { AthleteAssessment, CoachSwim, EventAssessment, MeetDefinition, MeetEvent } from "./types";
+import { getVerificationItems } from "./verification";
 
 export interface ReportTextOptions {
   closePercent: number;
   refreshedAt: string;
   latestSwimDate: string | null;
 }
-export type ReportGroup = "qualified" | "close" | "bonuses";
-type Section = ReportGroup | "dequalified";
+export type ReportGroup = "qualified" | "close" | "bonuses" | "dequalified" | "review" | "all";
+type Section = Exclude<ReportGroup, "review" | "all">;
 
 const strokes: Record<string, string> = { FR: "free", BK: "back", BR: "breast", FL: "fly", IM: "IM" };
 const clean = (value: string) => value.replace(/[\s\u0000-\u001f]+/g, " ").trim();
@@ -115,20 +116,62 @@ function empty(meet: MeetDefinition, kind: Section) {
 }
 function join(parts: string[]) { return parts.filter(Boolean).join("\n\n"); }
 
+function athleteSections(meet: MeetDefinition, row: AthleteAssessment, options: ReportTextOptions) {
+  const sections: Section[] = maximum(meet) ? ["qualified", "close", "dequalified"] : ["qualified", "close", "bonuses"];
+  return sections.map(kind => {
+    const events = ordered(meet, row, kind, options);
+    return `${title(meet, kind, options)}${kind === "bonuses" && row.bonusLimit ? ` (choose up to ${row.bonusLimit})` : ""}\n${events.length ? events.map(({ definition, event }) => `- ${clean(definition.label)}: ${details(meet, definition, event, kind)}`).join("\n") : empty(meet, kind)}`;
+  });
+}
+
+function meetLimits(meet: MeetDefinition) {
+  return maximum(meet) ? `Close swimmers remain eligible until they reach a dequalifying cut. ${entryLimits(meet)}` : bonusNote(meet);
+}
+
 /** A complete athlete summary regardless of the currently selected report filters. */
 export function formatAthleteReport(meet: MeetDefinition, row: AthleteAssessment, options: ReportTextOptions): string {
-  const sections: Section[] = maximum(meet) ? ["qualified", "close", "dequalified"] : ["qualified", "close", "bonuses"];
-  const output = [header(meet, `${person(row)} - athlete breakdown`, options)];
-  for (const kind of sections) {
-    const events = ordered(meet, row, kind, options);
-    output.push(`${title(meet, kind, options)}${kind === "bonuses" && row.bonusLimit ? ` (choose up to ${row.bonusLimit})` : ""}\n${events.length ? events.map(({ definition, event }) => `- ${clean(definition.label)}: ${details(meet, definition, event, kind)}`).join("\n") : empty(meet, kind)}`);
-  }
+  const output = [header(meet, `${person(row)} - athlete breakdown`, options), ...athleteSections(meet, row, options)];
   const issues = row.issues.filter(issue => !issue.includes("assumed official status"));
   if (issues.length) output.push(`Verify: ${issues.map(clean).join(" ")}`);
   output.push(unknownNote([row]));
-  if (maximum(meet)) output.push(`Close swimmers remain eligible until they reach a dequalifying cut. ${entryLimits(meet)}`);
-  else output.push(bonusNote(meet));
+  output.push(meetLimits(meet));
   output.push(footer());
+  return join(output);
+}
+
+/** The full roster, with a complete breakdown for each athlete and shared meet limits. */
+export function formatTeamReport(meet: MeetDefinition, rows: AthleteAssessment[], options: ReportTextOptions): string {
+  const output = [header(meet, `Full-team report - ${rows.length} swimmer${rows.length === 1 ? "" : "s"}`, options)];
+  const sorted = [...rows].sort((a, b) => b.qualifiedCount - a.qualifiedCount || a.athlete.name.localeCompare(b.athlete.name));
+  for (const row of sorted) {
+    const issues = row.issues.filter(issue => !issue.includes("assumed official status"));
+    output.push(join([person(row), ...athleteSections(meet, row, options), issues.length ? `Verify: ${issues.map(clean).join(" ")}` : ""]));
+  }
+  if (!rows.length) output.push("No athletes found in the current roster.");
+  output.push(unknownNote(rows), meetLimits(meet), footer());
+  return join(output);
+}
+
+function formatReviewReport(meet: MeetDefinition, rows: AthleteAssessment[], options: ReportTextOptions): string {
+  const checks = rows.map(row => ({ row, items: getVerificationItems(meet, row) })).filter(item => item.items.length)
+    .sort((a, b) => b.items.length - a.items.length || a.row.athlete.name.localeCompare(b.row.athlete.name));
+  const output = [header(meet, `Verification - ${checks.length} swimmer${checks.length === 1 ? "" : "s"}`, options)];
+  for (const { row, items } of checks) {
+    const lines = items.flatMap(item => {
+      const races = item.swims.map(swim => {
+        let source = "";
+        try {
+          const url = new URL(swim.sourceUrl ?? "");
+          if (["https:", "http:"].includes(url.protocol) && !url.username && !url.password) source = `; source ${url.href}`;
+        } catch { /* The source may be absent or malformed. */ }
+        return `  ${swimEvent(swim.eventCode)}: ${time(swim.timeMs)} ${course(swim.eventCode)}; ${date(swim.date)}; ${clean(swim.meetName)}${source}`;
+      });
+      return [`- ${clean(item.label)}: ${clean(item.reason)} ${clean(item.action)}`, ...races];
+    });
+    output.push(`${person(row)}\n${lines.join("\n")}`);
+  }
+  if (!checks.length) output.push("No verification items found in assessed records.");
+  output.push("Verification flags describe missing information or source checks; they do not by themselves change a time's qualifying status.", footer());
   return join(output);
 }
 
@@ -154,9 +197,12 @@ export function formatEventReport(meet: MeetDefinition, rows: AthleteAssessment[
 
 /** Whole-meet category report; callers pass the full roster, not filtered rows. */
 export function formatGroupReport(meet: MeetDefinition, rows: AthleteAssessment[], kind: ReportGroup, options: ReportTextOptions): string {
-  const groups = [...rows].sort((a, b) => a.athlete.name.localeCompare(b.athlete.name)).flatMap(row => {
-    const events = ordered(meet, row, kind, options);
-    return events.length ? [`${person(row)}${kind === "bonuses" ? ` - choose up to ${row.bonusLimit} bonuses` : ""}\n${events.map(({ definition, event }) => `- ${clean(definition.label)}: ${details(meet, definition, event, kind)}`).join("\n")}`] : [];
+  if (kind === "all") return formatTeamReport(meet, rows, options);
+  if (kind === "review") return formatReviewReport(meet, rows, options);
+  const groups = rows.map(row => ({ row, events: ordered(meet, row, kind, options) }))
+    .sort((a, b) => b.events.length - a.events.length || a.row.athlete.name.localeCompare(b.row.athlete.name))
+    .flatMap(({ row, events }) => {
+      return events.length ? [`${person(row)}${kind === "bonuses" ? ` - choose up to ${row.bonusLimit} bonuses` : ""}\n${events.map(({ definition, event }) => `- ${clean(definition.label)}: ${details(meet, definition, event, kind)}`).join("\n")}`] : [];
   });
   const output = [header(meet, `All ${title(meet, kind, options).toLowerCase()} - ${groups.length} swimmer${groups.length === 1 ? "" : "s"}`, options), ...groups];
   if (!groups.length) output.push(empty(meet, kind));

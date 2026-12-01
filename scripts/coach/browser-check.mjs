@@ -12,7 +12,7 @@ const athlete = (id, name, gender = "M", group = "Seniors") => ({ id, athleteId:
 const swim = (athleteId, eventCode, timeMs, gender = "M", officialAssumed = false) => ({ id: `${athleteId}-${eventCode}`, athleteId, eventCode, timeMs, gender, date: "2026-11-14", meetName: "Synthetic verification meet", officialAssumed, sourceUrl: "https://example.com/results" });
 const snapshot = {
   athletes: [athlete("qualified", "Qualified Swimmer", "M", "Juniors"), athlete("near", "Near Swimmer"), { ...athlete("missing", "Missing Swimmer"), athleteId: null, gender: null }, athlete("lcm", "Longcourse Swimmer", "F")],
-  swims: [swim("qualified", "50_FR_SCY", 24000, "M", true), swim("qualified", "50_BR_SCY", 30000), swim("qualified", "200_IM_SCY", 129000), swim("qualified", "200_BK_SCY", 129000), swim("qualified", "100_FR_SCY", 56000), swim("near", "50_FR_SCY", 25000), swim("lcm", "800_FR_LCM", 615250, "F"), swim("lcm", "50_FL_LCM", 31970, "F")],
+  swims: [swim("qualified", "50_FR_SCY", 24000, "M", true), swim("qualified", "50_BR_SCY", 30000), swim("qualified", "200_IM_SCY", 129000), swim("qualified", "200_BK_SCY", 129000), swim("qualified", "100_FR_SCY", 56000), swim("near", "50_FR_SCY", 25000), swim("near", "100_FR_SCY", 56000), swim("lcm", "800_FR_LCM", 615250, "F"), swim("lcm", "50_FL_LCM", 31970, "F")],
   latestSwimDate: "2026-11-14",
 };
 let fixture = { meets, selectedMeetId: meet.id, report: buildMeetReport(meet, snapshot, "2026-12-01"), refreshedAt: "2026-12-01T19:00:00Z" };
@@ -39,6 +39,21 @@ page.setDefaultNavigationTimeout(60_000);
 await context.route("**/auth/v1/**", route => ["127.0.0.1", "localhost"].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
 await context.route("**/api/coach*", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fixture) }));
 const view = label => page.getByRole("navigation", { name: "Qualification views" }).getByRole("button", { name: new RegExp(`^${label}`) });
+const athleteButton = name => page.getByRole("button", { name: new RegExp(`^${name}`) });
+const athleteNames = () => page.locator('button[aria-expanded]').evaluateAll(buttons => buttons.map(button => button.querySelector("strong")?.textContent).filter(Boolean));
+const assertLeftOf = async (left, right) => {
+  const a = await left.boundingBox();
+  const b = await right.boundingBox();
+  assert.ok(a && b && a.x + a.width <= b.x + 1, `Expected copy icon left of its label: ${JSON.stringify({ a, b })}`);
+};
+const assertIcon = async button => {
+  assert.equal((await button.innerText()).trim(), "", "Copy control should display only an icon.");
+  assert.equal(await button.locator("svg").count(), 1);
+  assert.equal(await button.locator("button").count(), 0, "Copy control must not nest another button.");
+};
+const settleCopyFeedback = () => page.waitForFunction(() =>
+  !document.querySelector('button[aria-label^="Copy "] svg.lucide-check') &&
+  document.querySelector('button[aria-label="Copy full-team report"]')?.textContent === "Copy full-team report");
 const copy = async label => {
   const before = await page.evaluate(() => window.coachClipboard.writes);
   await page.getByRole("button", { name: label, exact: true }).click();
@@ -57,7 +72,20 @@ try {
   await page.getByText("Qualified Swimmer", { exact: true }).waitFor();
   await page.getByRole("navigation", { name: "Meets", exact: true }).getByRole("button", { name: "WA Open 2027", exact: true }).waitFor();
   assert.equal(await page.getByText("Near Swimmer", { exact: true }).count(), 0);
-  assert.equal(await page.getByRole("button", { name: "Copy event", exact: true }).isDisabled(), true);
+  assert.deepEqual(await athleteNames(), ["Qualified Swimmer", "Longcourse Swimmer"]);
+  assert.equal(await page.getByRole("button", { name: "Copy event", exact: true }).count(), 0);
+  const fullTeam = await copy("Copy full-team report");
+  for (const name of ["Qualified Swimmer", "Longcourse Swimmer", "Near Swimmer", "Missing Swimmer"]) assert.match(fullTeam, new RegExp(name));
+  for (const [copyLabel, tabLabel] of [["Copy all qualified", "Qualified"], ["Copy all close", "Close"], ["Copy all bonuses", "Bonuses"], ["Copy all verify", "Verify"], ["Copy all athletes", "All athletes"]]) {
+    const icon = page.getByRole("button", { name: copyLabel, exact: true });
+    await assertIcon(icon);
+    await assertLeftOf(icon, view(tabLabel));
+  }
+  const athleteCopy = page.getByRole("button", { name: "Copy athlete Qualified Swimmer", exact: true });
+  await assertIcon(athleteCopy);
+  await assertLeftOf(athleteCopy, athleteButton("Qualified Swimmer").locator("strong"));
+  await copy("Copy athlete Qualified Swimmer");
+  assert.equal(await athleteButton("Qualified Swimmer").getAttribute("aria-expanded"), "false", "Copying should not expand the athlete.");
   const qualified = await copy("Copy all qualified");
   assert.match(qualified, /2027/);
   assert.match(qualified, /Qualified Swimmer/);
@@ -81,28 +109,43 @@ try {
   assert.match(bonuses, /Longcourse Swimmer/);
   assert.match(bonuses, /3/);
   assert.match(bonuses, /bonus/i);
-  const event = await copy("Copy event");
+  assert.equal(await view("Qualified").getAttribute("aria-pressed"), "true", "Copying another section should not change the active section.");
+  await athleteButton("Longcourse Swimmer").click();
+  const eventCopy = page.getByRole("button", { name: "Copy event 1000 free", exact: true });
+  await assertIcon(eventCopy);
+  const eventRow = page.getByRole("row").filter({ has: eventCopy });
+  await assertLeftOf(eventCopy, eventRow.locator("th").locator("span").filter({ hasText: "1000 free" }).first());
+  const event = await copy("Copy event 1000 free");
   assert.match(event, /1000 free/i);
   assert.match(event, /Longcourse Swimmer/);
   assert.match(event, /800/);
   assert.match(event, /LCM/);
   assert.doesNotMatch(event, /50 breast/);
+  assert.equal(await athleteButton("Longcourse Swimmer").getAttribute("aria-expanded"), "true");
+  assert.match(await copy("Copy full-team report"), /Qualified Swimmer/);
+  await athleteButton("Longcourse Swimmer").click();
   await page.getByRole("searchbox", { name: "Search athletes" }).fill("");
   await page.getByLabel("Training group", { exact: true }).selectOption("");
   await page.getByLabel("Event", { exact: true }).selectOption("");
 
   await view("Close").click();
   await page.getByText("Near Swimmer", { exact: true }).waitFor();
+  assert.deepEqual(await athleteNames(), ["Near Swimmer", "Qualified Swimmer"]);
   await page.getByLabel("Close threshold").selectOption("1");
   await page.getByText("No athletes match these filters.", { exact: true }).waitFor();
   assert.doesNotMatch(await copy("Copy all close"), /Near Swimmer/);
   await page.getByLabel("Close threshold").selectOption("3");
   await view("Bonuses").click();
-  await page.getByRole("button", { name: /^Qualified Swimmer/ }).click();
+  assert.deepEqual(await athleteNames(), ["Longcourse Swimmer", "Qualified Swimmer"]);
+  await athleteButton("Qualified Swimmer").click();
   assert.equal(await page.getByRole("checkbox").count(), 0);
   assert.equal(await page.getByText(/Entry sketch/i).count(), 0);
   assert.equal(await page.getByRole("columnheader", { name: "Plan", exact: true }).count(), 0);
-  const individual = await copy("Copy athlete");
+  const eventOrder = await page.getByRole("table").getByRole("button", { name: /^Copy event / }).evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label").replace("Copy event ", "")));
+  assert.deepEqual(eventOrder.slice(0, 5), ["50 breast", "200 IM", "200 back", "50 free", "100 free"]);
+  assert.deepEqual(eventOrder.slice(-4), ["1000 free", "500 free", "400 IM", "1650 free"]);
+  assert.equal(eventOrder.length, 17);
+  const individual = await copy("Copy athlete Qualified Swimmer");
   assert.match(individual, /Qualified Swimmer/);
   assert.doesNotMatch(individual, /Longcourse Swimmer/);
   assert.match(individual, /50 free/i);
@@ -115,8 +158,8 @@ try {
 
   // A blocked clipboard exposes the identical plain text for manual copy.
   await page.evaluate(() => { window.coachClipboard.reject = true; });
-  await page.getByRole("button", { name: "Copy athlete", exact: true }).click();
-  const fallback = page.getByRole("dialog", { name: "Copy athlete", exact: true });
+  await page.getByRole("button", { name: "Copy athlete Qualified Swimmer", exact: true }).click();
+  const fallback = page.getByRole("dialog", { name: "Copy athlete Qualified Swimmer", exact: true });
   await fallback.waitFor();
   const reportText = fallback.getByRole("textbox", { name: "Report text", exact: true });
   assert.equal(await reportText.inputValue(), individual);
@@ -133,27 +176,43 @@ try {
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
   await refreshed;
   await page.getByRole("cell", { name: /23\.50/ }).waitFor();
-  assert.match(await copy("Copy athlete"), /23\.50/);
+  assert.match(await copy("Copy athlete Qualified Swimmer"), /23\.50/);
   assert.match(await copy("Copy all qualified"), /23\.50/);
 
   await view("Verify").click();
   await page.getByText("Missing Swimmer", { exact: true }).waitFor();
+  const reviewText = await copy("Copy all verify");
+  assert.match(reviewText, /50.*free/i);
+  assert.match(reviewText, /23\.50/);
+  assert.match(reviewText, /Synthetic verification meet/);
+  assert.match(reviewText, /assumed|official/i);
+  assert.match(reviewText, /profile/i);
+  const verification = page.getByRole("region", { name: /verification/i });
+  await verification.waitFor();
+  assert.match(await verification.innerText(), /23\.50/);
+  assert.match(await verification.innerText(), /Synthetic verification meet/);
+  assert.match(await verification.innerText(), /official/i);
+  const source = verification.getByRole("link", { name: /source|result/i }).first();
+  assert.equal(await source.getAttribute("href"), "https://example.com/results");
+  await settleCopyFeedback();
+  await page.screenshot({ path: "/private/tmp/coach-refinements-verify.png", fullPage: true, animations: "disabled" });
+  await athleteButton("Missing Swimmer").click();
+  assert.match(await page.getByRole("region", { name: /verification/i }).innerText(), /profile/i);
   await view("All athletes").click();
+  assert.match(await copy("Copy all athletes"), /Missing Swimmer/);
   await page.getByRole("searchbox", { name: "Search athletes" }).fill("Longcourse");
-  await page.getByRole("button", { name: /^Longcourse Swimmer/ }).click();
+  await athleteButton("Longcourse Swimmer").click();
   await page.getByText("800 FR LCM", { exact: true }).waitFor();
   await page.getByRole("cell", { name: /10:15\.25/ }).waitFor();
   await page.getByRole("searchbox", { name: "Search athletes" }).fill("");
   await view("Qualified").click();
-  await page.getByRole("button", { name: /^Longcourse Swimmer/ }).click();
-  for (const label of ["Copy all qualified", "Copy all close", "Copy all bonuses"]) {
-    await page.getByRole("button", { name: label, exact: true }).filter({ hasText: new RegExp(`^${label}$`) }).waitFor();
-  }
-  await page.screenshot({ path: "/private/tmp/coach-copy-desktop.png", fullPage: true, animations: "disabled" });
+  await athleteButton("Longcourse Swimmer").click();
+  await settleCopyFeedback();
+  await page.screenshot({ path: "/private/tmp/coach-refinements-desktop.png", fullPage: true, animations: "disabled" });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("complementary", { name: "Navigation sidebar" }).waitFor({ state: "hidden" });
-  await page.screenshot({ path: "/private/tmp/coach-copy-mobile.png", fullPage: true, animations: "disabled" });
+  await page.screenshot({ path: "/private/tmp/coach-refinements-mobile.png", fullPage: true, animations: "disabled" });
   const overflow = await page.evaluate(() => ({ viewport: window.innerWidth, width: document.documentElement.scrollWidth }));
   assert.ok(overflow.width <= overflow.viewport, JSON.stringify(overflow));
   assert.match(await copy("Copy all qualified"), /23\.50/);
@@ -177,7 +236,7 @@ try {
     await page.screenshot({ path: "/private/tmp/coach-copy-live-desktop.png", fullPage: true, animations: "disabled" });
   }
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ status: "passed", screenshots: ["/private/tmp/coach-copy-desktop.png", "/private/tmp/coach-copy-mobile.png"], checks: "plain-text athlete/event/full-team copy, filter-independent aggregates, fresh snapshot copy, clipboard fallback, no entry sketch, threshold/course/filter controls, access-denial clearing, mobile overflow", errors }));
+  console.log(JSON.stringify({ status: "passed", screenshots: ["/private/tmp/coach-refinements-desktop.png", "/private/tmp/coach-refinements-mobile.png", "/private/tmp/coach-refinements-verify.png"], checks: "icon position and accessible names, independent copy actions, full-team button, chip-count and detail-event sorting, actionable verification, plain-text scopes, fresh snapshot, clipboard fallback, access-denial clearing, mobile overflow", errors }));
 } catch (error) {
   await page.screenshot({ path: "/private/tmp/coach-copy-browser-failure.png", fullPage: true, animations: "disabled" });
   console.error(JSON.stringify({ url: page.url(), body: (await page.locator("body").innerText()).slice(-2500), errors, failedRequests }));

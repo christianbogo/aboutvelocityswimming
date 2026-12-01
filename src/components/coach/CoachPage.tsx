@@ -9,7 +9,8 @@ import adminStyles from "@/features/workshare/components/admin/Accounts.module.c
 import { Input } from "@/components/shared/Input";
 import { Button } from "@/components/shared/Button";
 import CopyReportButton from "./CopyReportButton";
-import { formatAthleteReport, formatEventReport, formatGroupReport, type ReportTextOptions } from "@/lib/coach/report-text";
+import { formatAthleteReport, formatEventReport, formatGroupReport, formatTeamReport, type ReportTextOptions } from "@/lib/coach/report-text";
+import { getVerificationItems, type VerificationItem } from "@/lib/coach/verification";
 
 type View = "qualified" | "close" | "dequalified" | "bonuses" | "review" | "all";
 function reportViews(maximum: boolean, bonus: boolean): [View, string][] {
@@ -37,6 +38,7 @@ function eventState(event: EventAssessment, percent: number, maximum: boolean) {
   if (canEnter(event, maximum)) return "Eligible";
   if (event.status === "age-ineligible") return "Outside age group";
   if (event.status === "unknown") return "Verify";
+  if (!maximum) return event.bonusEligible ? "Bonus eligible" : "Not bonus eligible";
   if (event.status === "no-time") return "No time";
   return "Outside cut";
 }
@@ -57,28 +59,50 @@ function meetAge(athlete: CoachAthlete) {
 }
 function sourceLink(url: string | null) { if (!url) return null; try { return ["https:", "http:"].includes(new URL(url).protocol) ? url : null; } catch { return null; } }
 
-function AthleteDetail({ row, meet, percent, copyOptions }: { row: AthleteAssessment; meet: MeetDefinition; percent: number; copyOptions: ReportTextOptions }) {
+function VerificationDetails({ items }: { items: VerificationItem[] }) {
+  return <ul className={styles.verificationList}>{items.map(item => <li key={item.id}>
+    <h4>{item.label}</h4>
+    {item.swims.map(swim => <p key={swim.id}>{time(swim.timeMs)} {swim.eventCode.split("_").at(-1)} · {date(swim.date)} · {swim.meetName}</p>)}
+    <p>{item.reason}</p><p>{item.action}</p>
+    {item.swims.map(swim => {
+      const url = sourceLink(swim.sourceUrl);
+      return url ? <a key={swim.id} href={url} target="_blank" rel="noreferrer">Result source</a> : null;
+    })}
+  </li>)}</ul>;
+}
+
+function AthleteDetail({ row, rows, meet, percent, copyOptions, review }: { row: AthleteAssessment; rows: AthleteAssessment[]; meet: MeetDefinition; percent: number; copyOptions: ReportTextOptions; review: boolean }) {
   const maximum = meet.rules.qualificationMode === "maximum";
+  const verification = getVerificationItems(meet, row);
+  const priority = (event: EventAssessment) => {
+    if (event.status === "qualified") return 0;
+    if (isClose(event, percent)) return 1;
+    if (canEnter(event, maximum)) return 0;
+    return event.bonusEligible ? 2 : 3;
+  };
+  const events = meet.events.flatMap(event => {
+    const assessment = row.events.find(e => e.eventId === event.id);
+    return assessment && assessment.status !== "age-ineligible" ? [{ event, assessment }] : [];
+  }).sort((a, b) => priority(a.assessment) - priority(b.assessment));
   return <div className={styles.detail}>
-    <div className={styles.detailHeading}><h3>{row.athlete.name}</h3><CopyReportButton label="Copy athlete" getText={() => formatAthleteReport(meet, row, copyOptions)} title="Copy this athlete’s complete qualifying, close, and bonus breakdown" /></div>
-    {row.issues.length > 0 && <p className={styles.notice}>{row.issues.join(" ")}</p>}
+    {verification.length > 0 && (review ? <section aria-label="Verification details"><h3>Verify</h3><VerificationDetails items={verification} /></section> : <details className={styles.verification}>
+      <summary>{verification.length} {verification.length === 1 ? "check" : "checks"} to verify</summary><VerificationDetails items={verification} />
+    </details>)}
     <div className={styles.scroll}><table className={styles.detailTable}>
       <thead><tr><th scope="col">Event</th><th scope="col">Status</th><th scope="col">{maximum ? "Compared time" : "Best"}</th><th scope="col">Cut</th><th scope="col">Gap</th><th scope="col">Evidence</th></tr></thead>
-      <tbody>{meet.events.map(event => {
-        const assessment = row.events.find(e => e.eventId === event.id);
-        if (!assessment || assessment.status === "age-ineligible") return null;
+      <tbody>{events.map(({ event, assessment }) => {
         const swim = assessment.swim;
         const state = eventState(assessment, percent, maximum);
         const evidence = swim ?? assessment.entrySwim;
         const url = sourceLink(evidence?.sourceUrl ?? null);
-        const bonus = assessment.bonusEligible && assessment.status !== "qualified";
+        const bonus = assessment.bonusEligible && isClose(assessment, percent);
         return <tr key={event.id}>
-          <th scope="row">{event.label}<small>{date(event.day)}</small>{maximum && canEnter(assessment, true) && <small>{assessment.entrySwim ? `Entry best ${time(assessment.entrySwim.timeMs)} ${assessment.entrySwim.eventCode.split("_").at(-1)}` : "Estimate needed"}</small>}</th>
+          <th scope="row"><div className={styles.eventName}><CopyReportButton iconOnly label={`Copy event ${event.label}`} getText={() => formatEventReport(meet, rows, event.id, copyOptions)} title={`Copy the full-team ${event.label} breakdown`} /><span>{event.label}</span></div><small>{date(event.day)}</small>{maximum && canEnter(assessment, true) && <small>{assessment.entrySwim ? `Entry best ${time(assessment.entrySwim.timeMs)} ${assessment.entrySwim.eventCode.split("_").at(-1)}` : "Estimate needed"}</small>}</th>
           <td><span className={styles.badge} data-status={state}>{state}</span>{bonus && <small>Bonus eligible</small>}</td>
           <td className={styles.numeric}>{time(swim?.timeMs)}<small>{swim?.eventCode.replaceAll("_", " ")}</small></td>
           <td className={styles.numeric}>{time(assessment.cut?.timeMs)}</td>
           <td className={styles.numeric}>{assessment.gapMs == null ? "—" : `${assessment.gapMs > 0 ? "+" : assessment.gapMs < 0 ? "−" : ""}${time(Math.abs(assessment.gapMs))}`}<small>{assessment.gapPercent == null ? "" : `${assessment.gapPercent > 0 ? "+" : ""}${assessment.gapPercent.toFixed(2)}%`}</small></td>
-          <td>{evidence ? <details><summary>{date(evidence.date)}</summary><p>{evidence.meetName}</p><p>{evidence.officialAssumed ? "Official status assumed on import — verify source." : "Recorded as official; confirm entry proof."}</p>{url && <a href={url} target="_blank" rel="noreferrer">Result source</a>}<small>Result {evidence.id}</small></details> : "—"}</td>
+          <td>{evidence ? <details><summary>{evidence.officialAssumed ? "Verify source" : date(evidence.date)}</summary><p>{date(evidence.date)} · {evidence.meetName}</p><p>{evidence.officialAssumed ? "Official status was assumed during import. Compare the swimmer, event, course and time with the published official results." : "Recorded as official; confirm entry proof."}</p>{url ? <a href={url} target="_blank" rel="noreferrer">Result source</a> : evidence.officialAssumed && <p>No source link saved. Locate the official results for this meet.</p>}<small>Result {evidence.id}</small></details> : "—"}</td>
         </tr>;
       })}</tbody>
     </table></div>
@@ -140,6 +164,8 @@ export default function CoachPage() {
   const availableMeets = allowed && payload?.owner === owner ? payload?.data.meets ?? [] : [];
   const rows = data?.report?.athletes ?? [];
   const copyOptions: ReportTextOptions = { closePercent: percent, refreshedAt: data?.refreshedAt ?? "", latestSwimDate: data?.report?.latestSwimDate ?? null };
+  const verification = new Map(rows.map(row => [row.athlete.id, meet ? getVerificationItems(meet, row) : []]));
+  const relevantChecks = (row: AthleteAssessment) => (verification.get(row.athlete.id) ?? []).filter(item => !eventId || item.eventIds.includes(eventId));
   const relevant = (row: AthleteAssessment) => eventId ? row.events.filter(e => e.eventId === eventId) : row.events;
   const matchesEvent = (event: EventAssessment, tab: View) => {
     if (tab === "close") return isClose(event, percent);
@@ -149,7 +175,7 @@ export default function CoachPage() {
   };
   const matches = (row: AthleteAssessment, tab: View) => {
     if (tab === "all") return true;
-    if (tab === "review") return row.issues.length > 0;
+    if (tab === "review") return relevantChecks(row).length > 0;
     return relevant(row).some(event => matchesEvent(event, tab));
   };
   function selectMeet(next: CoachMeet) {
@@ -170,7 +196,9 @@ export default function CoachPage() {
     all: "Events",
   };
   const base = rows.filter(row => row.athlete.name.toLowerCase().includes(search.toLowerCase()) && (!group || row.athlete.group === group));
-  const filtered = base.filter(row => matches(row, view));
+  const chipCount = (row: AthleteAssessment) => view === "review" ? relevantChecks(row).length : relevant(row).filter(event => matchesEvent(event, view)).length;
+  const filtered = base.filter(row => matches(row, view)).sort((a, b) => chipCount(b) - chipCount(a) || a.athlete.name.localeCompare(b.athlete.name));
+  const copyLabel = (id: View) => id === "review" ? "Copy all verify" : id === "all" ? "Copy all athletes" : id === "qualified" && maximum ? "Copy all eligible" : `Copy all ${id}`;
   return <main className={`${adminStyles.workspace} ${styles.page}`}>
     <h1 className="sr-only">Coach</h1>
     <header className={styles.header}>
@@ -190,19 +218,21 @@ export default function CoachPage() {
       {maximum && <p className={styles.footnote}>Close swimmers are still eligible for Juniors. The gap shows how much faster they need to swim to reach the dequalifying cut.</p>}
       <div className={styles.filters}><Input type="search" aria-label="Search athletes" placeholder="Find athlete" value={search} onChange={e => setSearch(e.target.value)} /><select className={`${styles.select} ${adminStyles.select}`} aria-label="Training group" value={group} onChange={e => setGroup(e.target.value)}><option value="">All groups</option>{[...new Set(rows.map(r => r.athlete.group))].sort().map(g => <option key={g}>{g}</option>)}</select><select className={`${styles.select} ${adminStyles.select}`} aria-label="Event" value={eventId} onChange={e => setEventId(e.target.value)}><option value="">All events</option>{meet.events.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}</select><label>Close within <select className={`${styles.select} ${adminStyles.select}`} aria-label="Close threshold" value={percent} onChange={e => setPercent(Number(e.target.value))}>{[1, 3, 5].map(n => <option key={n} value={n}>{n}%</option>)}</select></label></div>
       <div className={styles.copyActions} aria-label="Copy meet reports">
-        <span className={styles.copyLabel}>Copy full-team report</span>
-        <CopyReportButton key={`${meet.id}-qualified`} label={maximum ? "Copy all eligible" : "Copy all qualified"} getText={() => formatGroupReport(meet, rows, "qualified", copyOptions)} title="Includes the full team, regardless of the search and group filters" />
-        <CopyReportButton key={`${meet.id}-close`} label="Copy all close" getText={() => formatGroupReport(meet, rows, "close", copyOptions)} title={`Includes the full team within ${percent}% of the cut`} />
-        {meet.rules.bonusLimit > 0 && <CopyReportButton key={`${meet.id}-bonuses`} label="Copy all bonuses" getText={() => formatGroupReport(meet, rows, "bonuses", copyOptions)} title="Includes every available bonus option for the full team" />}
-        <CopyReportButton key={`${meet.id}-${eventId}`} label="Copy event" disabled={!eventId} getText={() => formatEventReport(meet, rows, eventId, copyOptions)} title={eventId ? "Copy the selected event for the full team" : "Choose an event above to copy its report"} />
+        <CopyReportButton key={meet.id} label="Copy full-team report" getText={() => formatTeamReport(meet, rows, copyOptions)} title="Copy every athlete’s complete breakdown, regardless of filters" />
       </div>
-      <nav className={`${adminStyles.tabs} ${styles.views}`} aria-label="Qualification views">{views.map(([id, label]) => <button className={adminStyles.tabButton} key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}<span>{base.filter(row => matches(row, id)).length}</span></button>)}</nav>
+      <nav className={`${adminStyles.tabs} ${styles.views}`} aria-label="Qualification views">{views.map(([id, label]) => <div className={styles.viewTab} data-active={view === id} key={id}>
+        <CopyReportButton iconOnly label={copyLabel(id)} getText={() => formatGroupReport(meet, rows, id, copyOptions)} title={`Copy ${label.toLowerCase()} for the full team, regardless of filters`} />
+        <button className={adminStyles.tabButton} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}<span className={styles.count}>{base.filter(row => matches(row, id)).length}</span></button>
+      </div>)}</nav>
+      {view === "review" && <p className={styles.footnote}>Open an athlete to see each flagged race or missing detail and how to check it. Coach reads these records; a flag clears when the underlying record is corrected or its source verification is recorded.</p>}
       <div className={styles.list}><div className={styles.listHeading} aria-hidden="true"><span>Athlete</span><span>{columnLabel[view]}</span></div>{filtered.map(row => {
         const events = relevant(row).filter(e => matchesEvent(e, view));
-        return <section className={styles.athlete} key={row.athlete.id}><button type="button" className={styles.athleteButton} aria-expanded={expanded === row.athlete.id} onClick={() => setExpanded(expanded === row.athlete.id ? null : row.athlete.id)}><span className={styles.identity}><strong>{row.athlete.name}</strong><small>{row.athlete.group}{maximum && <> · Meet age {meetAge(row.athlete)}</>}</small></span><span className={styles.eventChips}>{events.map(e => {
+        return <section className={styles.athlete} key={row.athlete.id}><div className={styles.athleteRow} data-expanded={expanded === row.athlete.id}>
+          <CopyReportButton iconOnly label={`Copy athlete ${row.athlete.name}`} getText={() => formatAthleteReport(meet, row, copyOptions)} title={`Copy ${row.athlete.name}’s complete breakdown`} />
+          <button type="button" className={styles.athleteButton} aria-expanded={expanded === row.athlete.id} onClick={() => setExpanded(expanded === row.athlete.id ? null : row.athlete.id)}><span className={styles.identity}><strong>{row.athlete.name}</strong><small>{row.athlete.group}{maximum && <> · Meet age {meetAge(row.athlete)}</>}</small></span><span className={styles.eventChips}>{view === "review" ? relevantChecks(row).map(item => <span className={styles.badge} data-status="Verify" key={item.id}>{item.label}</span>) : events.map(e => {
           const definition = meet.events.find(event => event.id === e.eventId);
           return <span className={styles.badge} data-status={view === "bonuses" ? "Bonus" : eventState(e, percent, maximum)} key={e.eventId}>{definition?.label}{view === "close" && closeGap(e, definition)}</span>;
-        })}{view === "review" && <span className={styles.reviewCount}>{row.issues.length} to verify</span>}{events.length === 0 && view !== "review" && <span className={styles.muted}>{!row.athlete.athleteId ? "No linked results" : maximum ? "No eligible events shown" : "No qualifying times"}</span>}</span><span className={styles.openLabel}>{expanded === row.athlete.id ? "Close" : "Details"}</span></button>{expanded === row.athlete.id && <AthleteDetail row={row} meet={meet} percent={percent} copyOptions={copyOptions} />}</section>;
+        })}{events.length === 0 && view !== "review" && <span className={styles.muted}>{!row.athlete.athleteId ? "No linked results" : maximum ? "No eligible events shown" : "No qualifying times"}</span>}</span><span className={styles.openLabel}>{expanded === row.athlete.id ? "Close" : "Details"}</span></button></div>{expanded === row.athlete.id && <AthleteDetail row={row} rows={rows} meet={meet} percent={percent} copyOptions={copyOptions} review={view === "review"} />}</section>;
       })}{filtered.length === 0 && <p className={styles.empty}>No athletes match these filters.</p>}</div>
       <footer className={styles.footer}><span>{rows.length} roster athletes · Latest swim {data.report.latestSwimDate ? date(data.report.latestSwimDate) : "not available"}</span><span>Updated {new Date(data.refreshedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} · Refreshes every minute</span></footer>
     </>}

@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/shared/Button";
 import styles from "./CoachPage.module.css";
 
-export default function CopyReportButton({ label, getText, disabled = false, title }: {
+export default function CopyReportButton({ label, getText, disabled = false, title, iconOnly = false }: {
   label: string;
   getText: () => string;
   disabled?: boolean;
   title?: string;
+  iconOnly?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -39,7 +41,8 @@ export default function CopyReportButton({ label, getText, disabled = false, tit
     } finally { setCopying(false); }
   }
   return <>
-    <Button type="button" variant="outline" size="sm" aria-label={label} title={title} disabled={disabled || copying} onClick={() => void copy()}>{copying ? "Copying…" : copied ? "Copied" : label}</Button>
+    {iconOnly ? <button type="button" className={styles.copyIcon} aria-label={label} title={copied ? "Copied" : title ?? label} disabled={disabled || copying} onClick={() => void copy()}>{copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}</button>
+      : <Button type="button" variant="outline" size="sm" aria-label={label} title={title} disabled={disabled || copying} onClick={() => void copy()}>{copying ? "Copying…" : copied ? "Copied" : label}</Button>}
     <span className="sr-only" role="status">{copied ? `${label}: copied to clipboard.` : ""}</span>
     <dialog ref={dialog} className={styles.copyDialog} aria-label={label} onCancel={() => setFallback(null)} onClose={() => setFallback(null)}>
       <div className={styles.detailHeading}><h3>{label}</h3><Button type="button" variant="outline" size="sm" onClick={() => setFallback(null)}>Close</Button></div>
