@@ -228,6 +228,7 @@ describe("scoped staff Admin access", () => {
       signedIn: true,
       allTools: false,
       staff: true,
+      coach: true,
     });
     expect(canAccessToolsPath("/tools/admin", domainIdentity)).toBe(true);
     expect(canAccessToolsPath("/tools", domainIdentity)).toBe(true);
@@ -357,6 +358,7 @@ describe("scoped staff Admin access", () => {
       signedIn: true,
       allTools: false,
       staff: true,
+      coach: false,
     });
     expect(getToolsHome(staffIdentity)).toBe("/tools");
     expect(getToolsSignInDestination(staffIdentity)).toBe("/tools");

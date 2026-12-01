@@ -7,6 +7,8 @@ import {
   isToolsAdmin,
   isToolsApi,
   isToolsPage,
+  isCoach,
+  isCoachPath,
 } from "@/lib/tools-access";
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -67,6 +69,10 @@ export async function proxy(request: NextRequest) {
       } = await client.auth.getUser();
       if (error || !user) return deny(401);
       if (user.is_anonymous || !user.email_confirmed_at) return deny(403);
+      if (isCoachPath(request.nextUrl.pathname)) {
+        if (!isCoach(user.email, true)) return deny(403);
+        return finish(response);
+      }
       if (
         !isToolsAdmin(user.email, true) &&
         !isSignedInToolsPath(request.nextUrl.pathname)
@@ -95,5 +101,6 @@ export const config = {
     "/api/attendance/:path*",
     "/api/workshare/:path*",
     "/api/times/:path*",
+    "/api/coach/:path*",
   ],
 };

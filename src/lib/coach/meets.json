@@ -1,0 +1,532 @@
+[
+  {
+    "id": "wa-open-2027",
+    "name": "2027 Washington Open",
+    "shortName": "WA Open",
+    "startDate": "2027-01-14",
+    "endDate": "2027-01-17",
+    "entryDeadline": "2027-01-05T18:00:00-08:00",
+    "location": "Weyerhaeuser King County Aquatic Center · Federal Way",
+    "qualificationStart": null,
+    "qualificationEnd": null,
+    "source": {
+      "filename": "wa-open-27-announcement.pdf",
+      "sha256": "702808a72585bfebb57bc20309c23dc7a507a4f2504faa908a5457fa463692f9",
+      "pages": "1–2, 5–6",
+      "url": "https://www.gomotionapp.com/ieswat/__eventform__/1606327_47bef2a5-4e55-47be-a885-6b637bf4a0a6.pdf"
+    },
+    "rules": {
+      "bonusLimit": 3,
+      "bonusRequiresQualified": 1,
+      "dailyIndividualLimit": 3,
+      "bonusNoTime": true,
+      "closePercent": 3
+    },
+    "notes": [
+      "No qualifying date window is stated. All recorded eligible times are considered.",
+      "Actual SCY and LCM times only; conversions are not allowed.",
+      "One individual qualifier permits up to three bonus events of 200 yards or shorter across the meet. Bonus entries may be no-time.",
+      "At most three individual swims per day; qualifying events shown here are options, not an entry selection.",
+      "Confirm the host invitation for swimmers outside Pacific Northwest Swimming, registration eligibility and applicable adult athlete protection training.",
+      "The 1000 and 1650 freestyle may be limited to four heats per competition category and require positive check-in.",
+      "Men’s 1500m cut is interpreted as 18:40.00 from the printed 18.40.00. Verify with the host before relying solely on that standard.",
+      "Relays have no qualifying times and permit relay-only swimmers. Relay composition and entry limits are not calculated in this individual report.",
+      "Close means within 3% above a cut by default; this is a coaching filter, not a meet rule."
+    ],
+    "events": [
+      {
+        "id": "1000-free",
+        "label": "1000 free",
+        "day": "2027-01-14",
+        "distance": 1000,
+        "bonusAllowed": false,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "1000_FR_SCY",
+            "timeMs": 690000
+          },
+          {
+            "gender": "F",
+            "eventCode": "800_FR_LCM",
+            "timeMs": 620000
+          },
+          {
+            "gender": "M",
+            "eventCode": "1000_FR_SCY",
+            "timeMs": 649000
+          },
+          {
+            "gender": "M",
+            "eventCode": "800_FR_LCM",
+            "timeMs": 580000
+          }
+        ]
+      },
+      {
+        "id": "50-breast",
+        "label": "50 breast",
+        "day": "2027-01-15",
+        "distance": 50,
+        "bonusAllowed": true,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "50_BR_SCY",
+            "timeMs": 34000
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_LCM",
+            "timeMs": 37500
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_SCY",
+            "timeMs": 30500
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_LCM",
+            "timeMs": 34000
+          }
+        ]
+      },
+      {
+        "id": "200-im",
+        "label": "200 IM",
+        "day": "2027-01-15",
+        "distance": 200,
+        "bonusAllowed": true,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "200_IM_SCY",
+            "timeMs": 142000
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_LCM",
+            "timeMs": 157000
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_SCY",
+            "timeMs": 130000
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_LCM",
+            "timeMs": 145000
+          }
+        ]
+      },
+      {
+        "id": "200-back",
+        "label": "200 back",
+        "day": "2027-01-15",
+        "distance": 200,
+        "bonusAllowed": true,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "200_BK_SCY",
+            "timeMs": 142000
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BK_LCM",
+            "timeMs": 156000
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_SCY",
+            "timeMs": 130000
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_LCM",
+            "timeMs": 144000
+          }
+        ]
+      },
+      {
+        "id": "50-free",
+        "label": "50 free",
+        "day": "2027-01-15",
+        "distance": 50,
+        "bonusAllowed": true,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "50_FR_SCY",
+            "timeMs": 26500
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_LCM",
+            "timeMs": 30000
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_SCY",
+            "timeMs": 24500
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_LCM",
+            "timeMs": 27000
+          }
+        ]
+      },
+      {
+        "id": "500-free",
+        "label": "500 free",
+        "day": "2027-01-15",
+        "distance": 500,
+        "bonusAllowed": false,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "500_FR_SCY",
+            "timeMs": 328000
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_FR_LCM",
+            "timeMs": 295000
+          },
+          {
+            "gender": "M",
+            "eventCode": "500_FR_SCY",
+            "timeMs": 305000
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_FR_LCM",
+            "timeMs": 272000
+          }
+        ]
+      },
+      {
+        "id": "50-back",
+        "label": "50 back",
+        "day": "2027-01-16",
+        "distance": 50,
+        "bonusAllowed": true,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "50_BK_SCY",
+            "timeMs": 30000
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_LCM",
+            "timeMs": 34000
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_SCY",
+            "timeMs": 27500
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_LCM",
+            "timeMs": 30000
+          }
+        ]
+      },
+      {
+        "id": "100-fly",
+        "label": "100 fly",
+        "day": "2027-01-16",
+        "distance": 100,
+        "bonusAllowed": true,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 65000
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 70000
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 59500
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 66000
+          }
+        ]
+      },
+      {
+        "id": "200-free",
+        "label": "200 free",
+        "day": "2027-01-16",
+        "distance": 200,
+        "bonusAllowed": true,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "200_FR_SCY",
+            "timeMs": 124000
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_LCM",
+            "timeMs": 138000
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_SCY",
+            "timeMs": 112500
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_LCM",
+            "timeMs": 126000
+          }
+        ]
+      },
+      {
+        "id": "100-breast",
+        "label": "100 breast",
+        "day": "2027-01-16",
+        "distance": 100,
+        "bonusAllowed": true,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 76000
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 84000
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 70000
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 78000
+          }
+        ]
+      },
+      {
+        "id": "400-im",
+        "label": "400 IM",
+        "day": "2027-01-16",
+        "distance": 400,
+        "bonusAllowed": false,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "400_IM_SCY",
+            "timeMs": 292000
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_IM_LCM",
+            "timeMs": 325000
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_IM_SCY",
+            "timeMs": 268000
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_IM_LCM",
+            "timeMs": 305000
+          }
+        ]
+      },
+      {
+        "id": "50-fly",
+        "label": "50 fly",
+        "day": "2027-01-17",
+        "distance": 50,
+        "bonusAllowed": true,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "50_FL_SCY",
+            "timeMs": 28000
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_LCM",
+            "timeMs": 32000
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_SCY",
+            "timeMs": 26000
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_LCM",
+            "timeMs": 30000
+          }
+        ]
+      },
+      {
+        "id": "100-back",
+        "label": "100 back",
+        "day": "2027-01-17",
+        "distance": 100,
+        "bonusAllowed": true,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 65000
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 77000
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 60000
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 69000
+          }
+        ]
+      },
+      {
+        "id": "200-breast",
+        "label": "200 breast",
+        "day": "2027-01-17",
+        "distance": 200,
+        "bonusAllowed": true,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "200_BR_SCY",
+            "timeMs": 156000
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BR_LCM",
+            "timeMs": 172000
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_SCY",
+            "timeMs": 144000
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_LCM",
+            "timeMs": 160000
+          }
+        ]
+      },
+      {
+        "id": "100-free",
+        "label": "100 free",
+        "day": "2027-01-17",
+        "distance": 100,
+        "bonusAllowed": true,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "100_FR_SCY",
+            "timeMs": 59000
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_LCM",
+            "timeMs": 63500
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_SCY",
+            "timeMs": 55000
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_LCM",
+            "timeMs": 59000
+          }
+        ]
+      },
+      {
+        "id": "200-fly",
+        "label": "200 fly",
+        "day": "2027-01-17",
+        "distance": 200,
+        "bonusAllowed": true,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "200_FL_SCY",
+            "timeMs": 148000
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FL_LCM",
+            "timeMs": 164000
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_SCY",
+            "timeMs": 135000
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_LCM",
+            "timeMs": 153000
+          }
+        ]
+      },
+      {
+        "id": "1650-free",
+        "label": "1650 free",
+        "day": "2027-01-17",
+        "distance": 1650,
+        "bonusAllowed": false,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "1650_FR_SCY",
+            "timeMs": 1140000
+          },
+          {
+            "gender": "F",
+            "eventCode": "1500_FR_LCM",
+            "timeMs": 1165000
+          },
+          {
+            "gender": "M",
+            "eventCode": "1650_FR_SCY",
+            "timeMs": 1100000
+          },
+          {
+            "gender": "M",
+            "eventCode": "1500_FR_LCM",
+            "timeMs": 1120000
+          }
+        ]
+      }
+    ]
+  }
+]

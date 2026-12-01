@@ -20,6 +20,7 @@ export function getToolPages(tool: ToolId): ToolPage[] {
     case "records":
     case "standards":
     case "admin":
+    case "coach":
       return [];
     case "data":
       return [];

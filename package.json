@@ -54,7 +54,10 @@
     "test:data:retirement": "node --test tests/data-retirement.integration.mjs",
     "test:data:browser": "node --import ./scripts/workshare/register-typescript.mjs scripts/results/browser-check.mjs",
     "test:athletes:database": "node --test tests/workshare-athletes.integration.mjs",
-    "test:attendance:database": "node --test tests/attendance.integration.mjs"
+    "test:attendance:database": "node --test tests/attendance.integration.mjs",
+    "coach:meet": "node scripts/coach/meet.mjs",
+    "test:coach:database": "node --test tests/coach-database.integration.mjs",
+    "test:coach:browser": "node scripts/coach/browser-check.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

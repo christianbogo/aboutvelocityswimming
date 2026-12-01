@@ -3,6 +3,7 @@ import {
   BarChart3,
   ClipboardList,
   Shield,
+  ClipboardCheck,
   Timer,
   Users,
   Trophy,
@@ -74,6 +75,14 @@ export const toolDirectory = {
     icon: Shield,
     adminOnly: true,
   },
+  coach: {
+    title: "Coach",
+    description: "Live meet qualification, bonus events, and supporting results.",
+    href: "/tools/coach",
+    homeHref: "/tools/coach",
+    icon: ClipboardCheck,
+    adminOnly: true,
+  },
   data: {
     title: "Data",
     description: "Edit swimming data and add meet-result files.",
@@ -89,6 +98,7 @@ export type ToolId = keyof typeof toolDirectory;
 export function getAvailableTools(access: ToolsCapabilities) {
   const tools = Object.entries(toolDirectory) as [ToolId, Tool][];
   return tools.filter(([id, tool]) => {
+    if (id === "coach") return access.coach === true;
     if (id === "admin") return access.staff;
     if (tool.adminOnly) return access.allTools;
     return access.signedIn || access.allTools;

@@ -7,3 +7,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Coach meet reports
+
+When adding or revising a Coach meet tab from an announcement, follow
+[docs/coach-meets.md](docs/coach-meets.md). Use `npm run coach:meet -- validate`
+and the reviewed JSON import tooling. Keep rules in the registry and calculate
+athlete qualification from live results; never hardcode athlete lists or counts.

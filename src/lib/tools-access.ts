@@ -12,8 +12,14 @@ export function isToolsPage(pathname: string) {
   return pathname === "/tools" || pathname.startsWith("/tools/");
 }
 
+export function isCoach(email: string | null | undefined, verified: boolean) {
+  const normalized = email?.trim().toLowerCase() ?? "";
+  return verified && (normalized === "christiancutter02@gmail.com" ||
+    /^[^@\s]+@velocity-swimming\.com$/.test(normalized));
+}
+
 export function isToolsApi(pathname: string) {
-  return ["/api/data", "/api/attendance", "/api/workshare", "/api/times"].some(
+  return ["/api/data", "/api/attendance", "/api/workshare", "/api/times", "/api/coach"].some(
     (prefix) => pathname === prefix || pathname.startsWith(prefix + "/"),
   );
 }
@@ -29,6 +35,7 @@ export interface ToolsCapabilities {
   signedIn?: boolean;
   allTools: boolean;
   staff: boolean;
+  coach?: boolean;
 }
 
 export function getToolsCapabilities(
@@ -37,6 +44,7 @@ export function getToolsCapabilities(
   return {
     signedIn: Boolean(user?.email?.trim()) && user?.emailVerified === true,
     allTools: isToolsAdmin(user?.email, user?.emailVerified === true),
+    coach: isCoach(user?.email, user?.emailVerified === true),
     staff:
       user?.emailVerified === true &&
       (user.staff === true || user.workshareStaff === true),
@@ -45,6 +53,10 @@ export function getToolsCapabilities(
 
 function within(pathname: string, prefix: string) {
   return pathname === prefix || pathname.startsWith(prefix + "/");
+}
+
+export function isCoachPath(pathname: string) {
+  return within(pathname, "/tools/coach") || within(pathname, "/api/coach");
 }
 
 /** Admin endpoints use database-confirmed staff authority. */
@@ -82,6 +94,7 @@ export function canAccessToolsPath(
 ) {
   if (!isToolsPage(pathname) && !isToolsApi(pathname)) return false;
   const access = getToolsCapabilities(user);
+  if (isCoachPath(pathname)) return access.coach === true;
   return (
     access.allTools ||
     (access.signedIn && isSignedInToolsPath(pathname)) ||
