@@ -4,7 +4,6 @@ import { createElement } from "react";
 import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { GemFamilyChart } from "@/components/collection/GemFamilyChart";
-vi.mock("@/components/collection/SimilarAthletes", () => ({ default: () => null }));
 import TimesHighlights from "@/components/collection/TimesHighlights";
 import type { MyTimesEvent } from "@/features/swimming/domain/times-query";
 import type { StandardSet } from "@/features/swim-resources/types/schema";
@@ -122,8 +121,6 @@ it("weights all matched bests once and separates distance from freestyle above h
   };
   const screen = render(
     createElement(TimesHighlights, {
-      athleteId: "a",
-      course: "ALL",
       events,
       sets: [standard],
       onRankings: vi.fn(),
@@ -229,8 +226,6 @@ it("keeps same-event bests distinct across courses and includes each in the prof
   const onRankings = vi.fn();
   const screen = render(
     createElement(TimesHighlights, {
-      athleteId: "a",
-      course: "ALL",
       events,
       sets: [standard],
       onRankings,

@@ -1,123 +1,28 @@
-# Similar athletes and Nemeses
+# Nemeses
 
-Highlights displays up to three similar athletes and three recurring rivals. This
-is a background projection of published results, with an independent, deferred
-read at the bottom of Highlights. It does not add a calculation to the normal
-Times query, fetch all athletes into the browser, or calculate a cold cache on
-demand.
+An athlete's Highlights page shows up to five swimmers with comparable performances in their strongest events. The site's published archive contains Velocity results from current and former swimmers. All years are eligible. A swimmer from 2005 can appear beside a swimmer from 2026 without a shared meet.
 
-## What a match means
+## Selecting the events
 
-- The window is the last 24 months, using Pacific calendar dates. It is independent
-  of the best-times date filter. SCY, LCM, SCM, and All have separate snapshots;
-  All compares matching event/course pairs without converting times.
-- Athletes share a recorded gender and the age group at their latest eligible
-  swim. Only swims in that age group enter their comparison profile. This is not
-  an estimate of their current age. Athletes with inconsistent recent gender
-  records are omitted until the source records are reconciled.
-- Similar athletes share at least two event/course pairs and have a mean absolute
-  time difference of no more than 10%, relative to the selected athlete's time.
-  Indexed searches take up to 24 faster and 24 slower neighbors per event within
-  15%, then score at most 200 candidates. More shared events provide a small
-  ranking preference. The section shows the closest pair of best times.
-- Nemeses share at least two meet/event/course/date/round comparisons across at
-  least two meets, with an average time difference of no more than 10%. Each
-  swimmer contributes their fastest eligible start in that comparison, avoiding
-  duplicate or Cartesian prelim/final counts. Wins, losses, and ties describe
-  the selected swimmer's times; they do not establish that the swimmers raced in
-  the same heat. Time trials and relay leadoffs do not count as encounters.
-- Only public, eligible individual results are used. Flagged swims and swims
-  attached to a flagged parent relay, splits, relay legs, non-finish results,
-  unknown ages, future dates, and 25-distance events are excluded. Private roster,
-  birthday, and import-review data never enter the payload.
+1. Take the athlete's fastest eligible career swim in each event/course. A tied best uses the most recent date, then the result ID. The Highlights course selector applies. All courses treats SCY, LCM and SCM as distinct performances. The best-times date filter has no effect.
+2. Sort these bests by the highest USA Swimming age-group motivational tier achieved on the swim date (B through AAAA), then by the percentage under that cut. Standards use the recorded gender, age, event and course for that swim.
+3. Break ties, including events with no achieved standard, by standing among all published athletes in that event, course, gender and age group. Sort by (1 + number faster) / (1 + number in group), lowest first. This gives first of 100 more weight than first of two. Remaining ties use distance, event code and course.
+4. Keep up to three event/course pairs. The card lists the actual selections. Historical peer standing can break ties differently from the team rank shown on the Highlights event cards.
 
-## Request and background paths
+Only eligible individual times from public athletes and visible teams enter the calculation. DQs, other non-finishes, ordinary relay legs, splits, 25-distance events, future swims, flagged results and swims from flagged parent relays are excluded. Eligible relay leadoffs can supply an individual best. Age and gender come from published swims. An athlete with conflicting genders across eligible swims is excluded until the records are reconciled.
 
-1. Published-result changes enqueue athlete IDs in a deduplicated private queue.
-2. `private.refresh_athlete_comparisons(25)` updates compact profiles, event bests,
-   and encounter summaries. It refreshes old and new cohorts when an athlete
-   changes age group, so other swimmers' saved suggestions also update.
-3. Once dirty profiles are drained, bounded batches write four snapshots per
-   athlete. An advisory transaction lock prevents overlapping workers. Failed
-   transactions retain the durable jobs for a later retry.
-4. The `refresh-athlete-comparisons` database cron job runs every minute. Daily
-   maintenance advances the rolling window without requiring new results. It
-   considers recent swimmers and existing profiles/snapshots rather than the
-   entire historical roster.
-5. `GET /api/times/comparisons?athlete=...&course=...` reads the saved snapshot via
-   `public.athlete_comparisons`, with current public-name and eligibility checks.
-   There is no write, job enqueue, or matching calculation on this path.
-6. The client waits until the section approaches the viewport. It cancels requests
-   on selection changes and when leaving the section, pauses in hidden tabs, and
-   handles errors within the section. Pending results are checked once a minute;
-   ready results are checked every five minutes while visible. Athlete links
-   disable prefetch. Other Times views make no comparison requests.
+## Ranking the rivals
 
-The database is the cache. The API, Next fetch, and browser request use `no-store`
-so a second cache cannot prolong a withdrawn comparison. Snapshots older than the
-previous Pacific calendar day are suppressed. A cold or invalid snapshot shows
-“Preparing comparisons”; an athlete without recent public swims returns an empty
-result. Initial population is queued by the migration and can take multiple
-worker batches.
+For each selected event, compare the target time with every other athlete's fastest eligible swim in the same event, course, gender and age group at the swim. A former swimmer's 13–14 time can match even if their last result was at 18. There is no meet requirement, shortlist, or maximum time gap.
 
-Ordinary swim and athlete corrections advance that athlete's source revision.
-Each snapshot records the revisions of its selected athlete and up to six matches;
-reads check those few indexed revisions. Unrelated saved comparisons remain
-available. Broad moderation, relay, team-visibility, or truncation changes use a
-global visibility revision and rebuild affected data before publishing fresh
-snapshots. Current public-athlete eligibility is checked independently as well.
+The percentage gap is the absolute time difference divided by the selected athlete's time, multiplied by 100. Each matched event earns **100 / (1 + percentage gap / 5)** points. An exact match earns 100, a 5% gap earns 50, and a 10% gap earns about 33. A missing event earns zero. Average over the number of selected events, including missing events in the denominator. A swimmer with one exact match out of three earns 33.3, while a swimmer within 2% in all three earns at least 71.4. If the selected athlete only has two eligible events, those two make up the entire score.
 
-## Release and operations
+Include anyone with at least one matching event. Sort by unrounded score, then more shared events, smaller mean gap over shared events, and athlete ID. Show five or fewer and round the displayed score to one decimal. The closest best is the shared event with the smallest percentage gap. Rankings are specific to the selected swimmer because both event selection and percentage gaps depend on that swimmer.
 
-Apply `20261201232611_athlete_comparisons.sql` before releasing the frontend.
-The migration installs the tables, indexes, policies, triggers, worker, read RPC,
-and cron schedule. It queues initial work but does not perform the initial
-matching calculation during the migration. No extra secret, third-party service,
-or Vercel cron configuration is needed.
+## Refresh and verification
 
-Use a privileged database session to inspect the small operational counts:
+Supabase builds version 2 snapshots for SCY, LCM, SCM and All in the background. The comparison endpoint reads the saved result. An invalid or incomplete snapshot shows as pending while the database worker processes its queue. The client loads the section independently of the rest of Highlights.
 
-```sql
-select (select count(*) from private.athlete_comparison_dirty) as dirty_profiles,
-       (select count(*) from private.athlete_comparison_jobs) as pending_athletes,
-       (select count(*) from private.athlete_comparison_changes) as pending_changes;
+Apply the historical Nemeses migration before releasing the frontend. It queues the archive backfill. The existing database cron runs `private.refresh_athlete_comparisons(25)` every minute. To inspect progress, count rows in `private.athlete_comparison_dirty` (athletes awaiting indexed bests) and `private.athlete_comparison_jobs` (athletes awaiting ranked snapshots).
 
-select jobid, schedule, active from cron.job
-where jobname = 'refresh-athlete-comparisons';
-
-select status, start_time, end_time, return_message
-from cron.job_run_details
-where jobid = (select jobid from cron.job where jobname = 'refresh-athlete-comparisons')
-order by start_time desc limit 10;
-```
-
-An operator may run one bounded batch with
-`select private.refresh_athlete_comparisons(25);`. Supported batch sizes are
-1–100. Tune from measured worker time and backlog, not page requests. If the job
-fails, examine the cron error and fix the source/worker issue; do not add a
-synchronous fallback to Highlights. An algorithm change should increment the
-snapshot algorithm version and enqueue affected profiles/snapshots.
-
-## Verification
-
-`npm run test:comparisons:database` uses synthetic, rollback-only fixtures in a
-local Supabase container. Set `VELOCITY_SUPABASE_DB_CONTAINER` to an isolated,
-current-schema test container. It must never target production.
-
-`npm run test:comparisons:browser` exercises an isolated local frontend with a
-synthetic auth/backend server. Set `VELOCITY_COMPARISONS_URL` and
-`VELOCITY_COMPARISONS_AUTH_PORT` to the fixture server configuration. It verifies
-deferred requests, independent failure/retry states, normal member access,
-navigation, other Times views, and desktop/mobile layouts.
-
-The Vitest suite covers the endpoint, cancellation, changed selections, malformed
-responses, background polling, and invalidation. Local fixture timings demonstrate
-the read path, not a production-scale latency guarantee; measure queue depth and
-request timing after deployment.
-
-In the December 1, 2026 rollback-only benchmark, 10,000 public athletes and
-revisions plus 40,000 snapshots produced indexed reads: 1,000 RPC calls took about
-410 ms total (0.41 ms each, excluding HTTP and network time). An intentionally
-dense cohort with 90,000 event bests and 80,000 encounter rows took about 224 ms
-for one athlete/course calculation. This supports keeping calculation in the
-background and retaining the bounded 25-athlete cron batch.
+Run `npm run test:comparisons:database` against a local Supabase test container for rollback-only ranking and publication fixtures. Run `npm run test:comparisons:browser` against the local fixture frontend for the Highlights interaction checks.

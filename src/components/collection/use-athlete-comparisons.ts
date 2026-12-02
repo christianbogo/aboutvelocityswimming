@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type {
   AthleteComparisons,
-  AthleteMatch,
+  ComparisonEvent,
+  NemesisMatch,
   ComparisonCourse,
 } from "@/features/swimming/domain/athlete-comparisons";
 
@@ -20,37 +21,38 @@ function isObject(value: unknown): value is Record<string, unknown> {
 function isCount(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
-function isMatch(value: unknown): value is AthleteMatch {
+function isEvent(value: unknown): value is ComparisonEvent {
+  return (
+    isObject(value) &&
+    typeof value.event === "string" &&
+    value.event.length > 0 &&
+    ["SCY", "LCM", "SCM"].includes(value.course as string)
+  );
+}
+function isMatch(value: unknown): value is NemesisMatch {
   if (!isObject(value)) return false;
-  if (
-    typeof value.athleteId !== "string" ||
-    !value.athleteId ||
-    typeof value.name !== "string" ||
-    !value.name ||
-    typeof value.ageGroup !== "string" ||
-    typeof value.averageGapPercent !== "number" ||
-    !Number.isFinite(value.averageGapPercent) ||
-    value.averageGapPercent < 0 ||
-    ![
-      value.sharedEvents,
-      value.sharedMeets,
-      value.sharedRaces,
-      value.wins,
-      value.losses,
-      value.ties,
-    ].every(isCount)
-  )
-    return false;
   const closest = value.closestEvent;
   return (
-    closest === undefined ||
-    (isObject(closest) &&
-      typeof closest.event === "string" &&
-      ["SCY", "LCM", "SCM"].includes(closest.course as string) &&
-      isCount(closest.yourTime) &&
-      closest.yourTime > 0 &&
-      isCount(closest.theirTime) &&
-      closest.theirTime > 0)
+    typeof value.athleteId === "string" &&
+    value.athleteId.length > 0 &&
+    typeof value.name === "string" &&
+    value.name.length > 0 &&
+    typeof value.qualityScore === "number" &&
+    Number.isFinite(value.qualityScore) &&
+    value.qualityScore >= 0 &&
+    value.qualityScore <= 100 &&
+    isCount(value.sharedEvents) &&
+    value.sharedEvents > 0 &&
+    value.sharedEvents <= 3 &&
+    typeof value.averageGapPercent === "number" &&
+    Number.isFinite(value.averageGapPercent) &&
+    value.averageGapPercent >= 0 &&
+    isObject(closest) &&
+    isEvent(closest) &&
+    isCount(closest.yourTime) &&
+    closest.yourTime > 0 &&
+    isCount(closest.theirTime) &&
+    closest.theirTime > 0
   );
 }
 function isDate(value: unknown): value is string {
@@ -63,10 +65,9 @@ function isComparisons(value: unknown): value is AthleteComparisons {
     ["SCY", "LCM", "SCM", "ALL"].includes(value.course as string) &&
     (value.status === "ready" || value.status === "pending") &&
     (value.updatedAt === null || isDate(value.updatedAt)) &&
-    isDate(value.windowStart) &&
-    isDate(value.windowEnd) &&
-    Array.isArray(value.similar) &&
-    value.similar.every(isMatch) &&
+    Array.isArray(value.topEvents) &&
+    value.topEvents.length <= 3 &&
+    value.topEvents.every(isEvent) &&
     Array.isArray(value.nemeses) &&
     value.nemeses.every(isMatch)
   );

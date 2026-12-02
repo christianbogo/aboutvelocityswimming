@@ -1,0 +1,140 @@
+.section {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.7rem;
+  justify-content: space-between;
+}
+.heading h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+.heading svg {
+  color: var(--accent);
+}
+.heading p,
+.context,
+.detail,
+.method,
+.updated {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+.list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.25rem 0.8rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--border);
+}
+.rank,
+.score {
+  font-variant-numeric: tabular-nums;
+}
+.rank {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.athlete {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+  color: var(--text-main);
+  text-decoration: none;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.athlete span {
+  overflow-wrap: anywhere;
+}
+.athlete svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+.athlete:hover {
+  text-decoration: underline;
+}
+.athlete:focus-visible,
+.retry:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.score {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: start;
+  text-align: right;
+  color: var(--text-main);
+  font-weight: 650;
+}
+.score small {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.detail {
+  grid-column: 2 / -1;
+}
+.detail strong {
+  color: var(--text-main);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.status {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  padding: 1rem;
+  border: 1px dashed var(--border);
+  border-radius: 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.status p {
+  margin: 0;
+}
+.retry {
+  min-height: 44px;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.method summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--text-main);
+}
+.method p {
+  margin: 0.4rem 0 0;
+  max-width: 70ch;
+}
+.updated {
+  text-align: right;
+}

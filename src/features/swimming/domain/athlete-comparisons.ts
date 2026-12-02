@@ -1,21 +1,17 @@
 export type ComparisonCourse = "SCY" | "LCM" | "SCM" | "ALL";
 
-export interface AthleteMatch {
+export interface ComparisonEvent {
+  event: string;
+  course: Exclude<ComparisonCourse, "ALL">;
+}
+
+export interface NemesisMatch {
   athleteId: string;
   name: string;
-  /** Age group at the athletes' latest eligible swims, not a current-age estimate. */
-  ageGroup: string;
+  qualityScore: number;
   sharedEvents: number;
   averageGapPercent: number;
-  sharedMeets: number;
-  sharedRaces: number;
-  /** Head-to-head counts from the selected athlete's perspective. */
-  wins: number;
-  losses: number;
-  ties: number;
-  closestEvent?: {
-    event: string;
-    course: Exclude<ComparisonCourse, "ALL">;
+  closestEvent: ComparisonEvent & {
     yourTime: number;
     theirTime: number;
   };
@@ -26,10 +22,8 @@ export interface AthleteComparisons {
   course: ComparisonCourse;
   status: "ready" | "pending";
   updatedAt: string | null;
-  windowStart: string;
-  windowEnd: string;
-  similar: AthleteMatch[];
-  nemeses: AthleteMatch[];
+  topEvents: ComparisonEvent[];
+  nemeses: NemesisMatch[];
 }
 
 export function parseComparisonQuery(params: URLSearchParams): {

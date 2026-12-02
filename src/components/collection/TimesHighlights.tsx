@@ -11,8 +11,6 @@ import { rankHighlights, type TimesHighlight } from "./times-highlights";
 import { SkeletonText } from "./LoadingSkeleton";
 import { GemFamilyChart } from "./GemFamilyChart";
 import { eventColumn } from "./event-layout";
-import SimilarAthletes from "./SimilarAthletes";
-import type { ComparisonCourse } from "@/features/swimming/domain/athlete-comparisons";
 import s from "./TimesHighlights.module.css";
 
 function raceDate(date: string) {
@@ -175,15 +173,11 @@ function HighlightCard({
 }
 
 export default function TimesHighlights({
-  athleteId,
-  course,
   events,
   sets,
   onRankings,
   onBestsGrid,
 }: {
-  athleteId: string;
-  course: ComparisonCourse;
   events: MyTimesEvent[];
   sets: StandardSet[];
   onRankings: (event: MyTimesEvent) => void;
@@ -286,7 +280,6 @@ export default function TimesHighlights({
           View Bests Grid <ChevronRight size={16} aria-hidden="true" />
         </button>
       </div>
-      <SimilarAthletes key={`${athleteId}-${course}`} athleteId={athleteId} course={course} />
     </section>
   );
 }

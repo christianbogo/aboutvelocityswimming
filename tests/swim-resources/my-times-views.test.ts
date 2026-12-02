@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   onRankings: vi.fn(),
 }));
 
-vi.mock("@/components/collection/SimilarAthletes", () => ({ default: () => null }));
+vi.mock("@/components/collection/Nemeses", () => ({ default: () => null }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));

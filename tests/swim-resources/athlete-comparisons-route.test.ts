@@ -11,9 +11,7 @@ const pending = {
   course: "ALL",
   status: "pending",
   updatedAt: null,
-  windowStart: "2024-12-01",
-  windowEnd: "2026-12-01",
-  similar: [],
+  topEvents: [],
   nemeses: [],
 };
 beforeEach(() => vi.resetAllMocks());

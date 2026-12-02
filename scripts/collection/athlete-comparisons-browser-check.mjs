@@ -111,33 +111,36 @@ function race(event, course, athleteId = athlete.id) {
   };
 }
 function snapshot(athleteId, course) {
-  const match = {
-    athleteId: "comparison-jordan",
-    name: "Jordan Nearby",
-    ageGroup: "13-14",
-    sharedEvents: 4,
-    averageGapPercent: 1.8,
-    sharedMeets: 2,
-    sharedRaces: 3,
-    wins: 2,
-    losses: 1,
-    ties: 0,
-    closestEvent: {
-      event: "100_FR",
-      course: course === "ALL" ? "SCY" : course,
-      yourTime: 51000,
-      theirTime: 51400,
-    },
-  };
+  const eventCourse = course === "ALL" ? "SCY" : course;
+  const topEvents = ["100_FR", "100_BK", "200_IM"].map((event) => ({
+    event,
+    course: eventCourse,
+  }));
+  const rivals = [
+    ["comparison-jordan", "Jordan Nearby", 92],
+    ["comparison-casey", "Casey Rival", 90],
+    ["comparison-robin", "Robin West", 88.5],
+    ["comparison-sky", "Sky Brown", 82],
+    ["comparison-lee", "Lee Hart", 80],
+  ];
   return {
     athleteId,
     course,
     status: "ready",
     updatedAt: "2026-12-01T12:00:00Z",
-    windowStart: "2024-12-01",
-    windowEnd: "2026-12-01",
-    similar: [match],
-    nemeses: [{ ...match, athleteId: "comparison-casey", name: "Casey Rival" }],
+    topEvents,
+    nemeses: rivals.map(([id, name, score]) => ({
+      athleteId: id,
+      name,
+      qualityScore: score,
+      sharedEvents: 3,
+      averageGapPercent: 1.8,
+      closestEvent: {
+        ...topEvents[0],
+        yourTime: 51000,
+        theirTime: 51400,
+      },
+    })),
   };
 }
 let backendHandler;
@@ -201,7 +204,7 @@ async function fixture(width) {
           body: {
             ...snapshot(athlete_id, selected_course),
             ...(mode === "pending"
-              ? { status: "pending", updatedAt: null, similar: [], nemeses: [] }
+              ? { status: "pending", updatedAt: null, topEvents: [], nemeses: [] }
               : {}),
           },
         };
@@ -339,7 +342,7 @@ try {
     try {
       const highlights = await openHighlights(f);
       const section = f.page.getByRole("region", {
-        name: "Athlete comparisons",
+        name: "Nemeses",
         exact: true,
       });
       await section.waitFor({ state: "attached" });
@@ -361,11 +364,11 @@ try {
       await f.page.waitForFunction(
         () =>
           document
-            .querySelector('[aria-label="Athlete comparisons"]')
+            .querySelector('[aria-label="Nemeses"]')
             ?.getAttribute("aria-busy") === "true",
       );
       await section
-        .getByText("Loading athlete comparisons…", { exact: true })
+        .getByText("Loading nemeses…", { exact: true })
         .waitFor();
       assert.equal(
         await highlights.locator("[data-highlight-size]").count(),
@@ -378,8 +381,14 @@ try {
       await section
         .getByRole("link", { name: "View Jordan Nearby’s times", exact: true })
         .waitFor();
-      await section.getByText("1.8% apart", { exact: true }).waitFor();
-      await section.getByText(/You: 2 wins · 1 loss/).waitFor();
+      const rankedRows = section.getByRole("listitem");
+      assert.equal(await rankedRows.count(), 5);
+      assert.match(await rankedRows.first().textContent(), /92\s*\/\s*100/);
+      assert.match(await rankedRows.last().textContent(), /Lee Hart/);
+      assert.equal(
+        await highlights.getByRole("heading", { name: "Similar athletes" }).count(),
+        0,
+      );
       assert.equal(
         await highlights.locator("[data-highlight-size]").count(),
         8,
@@ -423,7 +432,7 @@ try {
       await f.page.evaluate(() =>
         window.dispatchEvent(new Event("ies-times-changed")),
       );
-      await section.getByText(/^Preparing comparisons/).waitFor();
+      await section.getByText(/^Preparing nemesis rankings/).waitFor();
       assert.equal(
         await highlights.locator("[data-highlight-size]").count(),
         8,
@@ -441,7 +450,7 @@ try {
       assert.equal(href.searchParams.get("myAthlete"), "comparison-jordan");
       assert.equal(
         JSON.parse(href.searchParams.get("myFilters")).course,
-        "SCY",
+        f.requests[0].searchParams.get("course"),
       );
 
       // Other views never mount or refresh the comparison section.

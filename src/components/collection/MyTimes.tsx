@@ -28,6 +28,7 @@ import times from "./TimesDatabase.module.css";
 import s from "./MyTimes.module.css";
 import MyTimesSkeleton from "./MyTimesSkeleton";
 import TimesHighlights from "./TimesHighlights";
+import Nemeses from "./Nemeses";
 import SwimHistory from "./SwimHistory";
 import RaceView from "./RaceView";
 import { SkeletonText } from "./LoadingSkeleton";
@@ -508,8 +509,6 @@ function MyTimesResults({
                   )}
                   {view === "highlights" ? (
                     <TimesHighlights
-                      athleteId={athlete.id}
-                      course={course}
                       events={events}
                       sets={standards.sets}
                       onRankings={openRankings}
@@ -712,6 +711,9 @@ function MyTimesResults({
             use the USA Swimming standard in effect on the displayed swim’s
             date.
           </p>
+          {view === "highlights" && !loading && !highlightsLoading && (
+            <Nemeses athleteId={athlete.id} course={course} />
+          )}
         </>
       )}
     </section>

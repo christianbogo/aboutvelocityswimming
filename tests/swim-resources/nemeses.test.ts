@@ -9,7 +9,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import SimilarAthletes from "@/components/collection/SimilarAthletes";
+import Nemeses from "@/components/collection/Nemeses";
 import type { AthleteComparisons } from "@/features/swimming/domain/athlete-comparisons";
 
 const read = vi.fn();
@@ -18,14 +18,9 @@ const disconnect = vi.fn();
 const match = {
   athleteId: "avery",
   name: "Avery Swimmer",
-  ageGroup: "13-14",
-  sharedEvents: 4,
+  qualityScore: 92,
+  sharedEvents: 2,
   averageGapPercent: 1.25,
-  sharedMeets: 3,
-  sharedRaces: 6,
-  wins: 3,
-  losses: 2,
-  ties: 1,
   closestEvent: {
     event: "100_FR",
     course: "SCY" as const,
@@ -38,16 +33,14 @@ const comparisons: AthleteComparisons = {
   course: "ALL",
   status: "ready",
   updatedAt: "2026-12-01T10:00:00Z",
-  windowStart: "2024-12-01",
-  windowEnd: "2026-12-01",
-  similar: [match],
+  topEvents: [{ event: "100_FR", course: "SCY" }, { event: "100_BK", course: "LCM" }],
   nemeses: [match],
 };
 function response(data: AthleteComparisons = comparisons) {
   return { ok: true, json: async () => data };
 }
 const page = (athleteId = "taylor", course: "ALL" | "SCY" = "ALL") =>
-  createElement(SimilarAthletes, { athleteId, course });
+  createElement(Nemeses, { athleteId, course });
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -88,25 +81,33 @@ it("defers comparisons until their section approaches the viewport", async () =>
     "/api/times/comparisons?athlete=taylor&course=ALL",
   );
   expect(read.mock.calls[0][1].cache).toBe("no-store");
-  const similar = within(
-    screen.getByRole("region", { name: "Similar athletes" }),
-  );
-  expect(similar.getByText("1.3% apart")).toBeTruthy();
-  const link = similar.getByRole("link", {
+  const ranking = within(screen.getByRole("region", { name: "Nemeses" }));
+  expect(ranking.getByText(/100 Freestyle SCY · 100 Backstroke LCM/)).toBeTruthy();
+  const link = ranking.getByRole("link", {
     name: "View Avery Swimmer’s times",
   });
   const url = new URL(link.getAttribute("href")!, "https://local.invalid");
   expect(url.searchParams.get("myAthlete")).toBe("avery");
   expect(JSON.parse(url.searchParams.get("myFilters")!).course).toBe("ALL");
-  expect(
-    within(screen.getByRole("region", { name: "Nemeses" })).getByText(
-      /You: 3 wins · 2 losses · 1 tie/,
-    ),
-  ).toBeTruthy();
-  expect(screen.getAllByText("1:00.00")).toHaveLength(2);
-  expect(
-    screen.getByText(/regardless of the best-times date filter/),
-  ).toBeTruthy();
+  expect(ranking.getByText(/1.3% apart across 2 shared events/)).toBeTruthy();
+  expect(ranking.getByLabelText("Nemesis score 92 out of 100")).toBeTruthy();
+  expect(ranking.getByText("1:00.00")).toBeTruthy();
+});
+
+it("shows the five highest-ranked nemeses in the order supplied by the database", async () => {
+  const matches = Array.from({ length: 6 }, (_, index) => ({
+    ...match, athleteId: String(index), name: `Rival ${index + 1}`, qualityScore: 95 - index,
+  }));
+  read.mockResolvedValue(response({ ...comparisons, nemeses: matches }));
+  const screen = render(page());
+  await act(async () => intersect(true));
+  const items = screen.getAllByRole("listitem");
+  expect(items).toHaveLength(5);
+  items.forEach((item, i) => {
+    expect(within(item).getByText(`#${i + 1}`)).toBeTruthy();
+    expect(within(item).getByText(`Rival ${i + 1}`)).toBeTruthy();
+    expect(within(item).getByRole("link", { name: `View Rival ${i + 1}’s times` })).toBeTruthy();
+  });
 });
 
 it("aborts old selections and never displays their late results", async () => {
@@ -125,7 +126,7 @@ it("aborts old selections and never displays their late results", async () => {
       ...comparisons,
       athleteId: "casey",
       course: "SCY",
-      similar: [],
+      topEvents: comparisons.topEvents,
       nemeses: [],
     }),
   );
@@ -136,7 +137,7 @@ it("aborts old selections and never displays their late results", async () => {
     screen.queryByRole("link", { name: "View Avery Swimmer’s times" }),
   ).toBeNull();
   await act(async () => finish(response()));
-  expect(screen.getByText(/No close matches yet/)).toBeTruthy();
+  expect(screen.getByText(/No nemeses found/)).toBeTruthy();
   expect(
     screen.queryByRole("link", { name: "View Avery Swimmer’s times" }),
   ).toBeNull();
@@ -151,13 +152,13 @@ it("polls cold saved results slowly, pauses offscreen, and resumes on return", a
       ...comparisons,
       status: "pending",
       updatedAt: null,
-      similar: [],
+      topEvents: comparisons.topEvents,
       nemeses: [],
     }),
   );
   const screen = render(page());
   await act(async () => intersect(true));
-  expect(screen.getByText(/Preparing comparisons/)).toBeTruthy();
+  expect(screen.getByText(/Preparing nemesis rankings/)).toBeTruthy();
   await act(async () => vi.advanceTimersByTime(59999));
   expect(read).toHaveBeenCalledOnce();
   read.mockResolvedValue(response());
@@ -165,7 +166,7 @@ it("polls cold saved results slowly, pauses offscreen, and resumes on return", a
   expect(read).toHaveBeenCalledTimes(2);
   expect(
     screen.getAllByRole("link", { name: "View Avery Swimmer’s times" }),
-  ).toHaveLength(2);
+  ).toHaveLength(1);
   await act(async () => intersect(false));
   await act(async () => vi.advanceTimersByTime(600000));
   expect(read).toHaveBeenCalledTimes(2);
@@ -178,7 +179,7 @@ it("does not reuse an old athlete response when switching away and back", async 
   await act(async () => intersect(true));
   expect(
     screen.getAllByRole("link", { name: "View Avery Swimmer’s times" }),
-  ).toHaveLength(2);
+  ).toHaveLength(1);
   read.mockImplementationOnce(() => new Promise(() => {}));
   await act(async () => screen.rerender(page("casey")));
   await act(async () => intersect(true));
@@ -190,7 +191,7 @@ it("does not reuse an old athlete response when switching away and back", async 
   expect(read).toHaveBeenCalledTimes(3);
   expect(
     screen.getAllByRole("link", { name: "View Avery Swimmer’s times" }),
-  ).toHaveLength(2);
+  ).toHaveLength(1);
 });
 
 it("clears invalidated results before rereading and isolates errors with retry", async () => {
@@ -208,13 +209,13 @@ it("clears invalidated results before rereading and isolates errors with retry",
     screen.queryByRole("link", { name: "View Avery Swimmer’s times" }),
   ).toBeNull();
   await act(async () => finish({ ok: false, json: async () => comparisons }));
-  expect(screen.getByText(/We couldn’t load athlete comparisons/)).toBeTruthy();
+  expect(screen.getByText(/We couldn’t load the nemesis rankings/)).toBeTruthy();
   await act(async () =>
     fireEvent.click(screen.getByRole("button", { name: "Try again" })),
   );
   expect(
     screen.getAllByRole("link", { name: "View Avery Swimmer’s times" }),
-  ).toHaveLength(2);
+  ).toHaveLength(1);
 });
 
 it("does no requests in hidden tabs and rechecks eligibility when visible", async () => {
@@ -246,12 +247,12 @@ it("contains malformed comparison responses inside the optional section", async 
     ok: true,
     json: async () => ({
       ...comparisons,
-      similar: [{ ...match, averageGapPercent: "1.2" }],
+      nemeses: [{ ...match, qualityScore: 101 }],
     }),
   });
   const screen = render(page());
   await act(async () => intersect(true));
-  expect(screen.getByText(/We couldn’t load athlete comparisons/)).toBeTruthy();
+  expect(screen.getByText(/We couldn’t load the nemesis rankings/)).toBeTruthy();
   expect(
     screen.queryByRole("link", { name: "View Avery Swimmer’s times" }),
   ).toBeNull();

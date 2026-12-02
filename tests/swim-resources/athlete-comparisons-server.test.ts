@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("@supabase/supabase-js", () => ({ createClient: mocks.createClient }));
 import { readAthleteComparisons } from "@/lib/times/comparisons";
-const snapshot = { status: "ready", similar: [], nemeses: [] };
+const snapshot = { status: "ready", topEvents: [], nemeses: [] };
 
 beforeEach(() => {
   vi.clearAllMocks();
