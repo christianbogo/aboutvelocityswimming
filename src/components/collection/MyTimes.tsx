@@ -43,7 +43,7 @@ export type MyTimesRankingSelection = {
 };
 
 const defaultFilters = {
-  course: "SCY",
+  course: "ALL",
   mode: "all",
   age: "",
   startYear: "",
@@ -119,7 +119,7 @@ function MyTimesResults({
   if (needsLookup && resolved?.athlete) athletes.push(resolved.athlete);
   const course = (["ALL", "SCY", "LCM", "SCM"] as const).find(
     (candidate) => candidate === filters.course,
-  ) ?? "SCY";
+  ) ?? "ALL";
   const mode = ["all", "age", "years"].includes(filters.mode)
     ? filters.mode
     : "all";

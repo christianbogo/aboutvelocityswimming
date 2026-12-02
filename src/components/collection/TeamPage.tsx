@@ -163,7 +163,7 @@ export default function TeamPage() {
                   ? "Highest rank for each career-best event and course, scored at the swimmer’s age on the swim date."
                   : view === "Season Progress"
                     ? `Best rank earned per event and course since September 1, ${data.seasonStart.slice(0, 4)}. Ranks use age on the swim date.`
-                    : "Career-best times scored against each training group’s age standard. Each event and course counts once, including unranked times."}
+                    : "Career-best times scored against each training group’s age standard. Each ranked event and course counts once; unranked times are excluded."}
               </p>
               {view !== "Competitive Profile" && (
                 <p className={s.scoringNote}>
@@ -408,21 +408,15 @@ function MeetBreakdown({
 function RankDistribution({
   name,
   counts,
-  total,
-  unranked,
 }: {
   name: string;
   counts: RankCounts;
-  total: number;
-  unranked: number;
 }) {
-  const segments = [
-    { tier: "unranked", name: "Unranked", color: "#65717c", count: unranked },
-    ...motivationalRanks.map((rank) => ({
-      ...rank,
-      count: counts[rank.tier] ?? 0,
-    })),
-  ];
+  const segments = motivationalRanks.map((rank) => ({
+    ...rank,
+    count: counts[rank.tier] ?? 0,
+  }));
+  const total = segments.reduce((sum, rank) => sum + rank.count, 0);
   return (
     <article className={s.profile}>
       <div className={s.profileHeading}>
@@ -430,7 +424,7 @@ function RankDistribution({
           {name} <small>{profileAges[name]}</small>
         </h3>
         <span>
-          {total} event best{total === 1 ? "" : "s"}
+          {total} ranked event best{total === 1 ? "" : "s"}
         </span>
       </div>
       {total ? (
@@ -469,7 +463,7 @@ function RankDistribution({
           </div>
         </>
       ) : (
-        <p className={s.empty}>No event bests for linked athletes yet.</p>
+        <p className={s.empty}>No ranked event bests for linked athletes yet.</p>
       )}
     </article>
   );

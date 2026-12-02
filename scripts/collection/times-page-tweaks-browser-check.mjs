@@ -521,14 +521,23 @@ try {
     .getByRole("button", { name: "Close standard picker", exact: true })
     .click();
   await standards
-    .getByRole("group", { name: "Course", exact: true })
+    .getByRole("button", { name: "Course: SCY", exact: true })
+    .click();
+  await standards
+    .getByRole("group", { name: "Course options", exact: true })
     .getByRole("button", { name: "LCM", exact: true })
     .click();
   assert.ok(
-    await standards
-      .getByRole("slider", { name: "Age group", exact: true })
-      .isVisible(),
+    await standards.getByRole("button", { name: /^Age group:/ }).isVisible(),
   );
+  const standardBounds = await standards
+    .getByRole("button", { name: "Standard", exact: true })
+    .boundingBox();
+  const courseBounds = await standards
+    .getByRole("button", { name: "Course: LCM", exact: true })
+    .boundingBox();
+  assert.ok(courseBounds.y >= standardBounds.y + standardBounds.height);
+  assert.ok(standardBounds.width > courseBounds.width * 3);
   await mobileViewport();
   const standardFilters = standards.getByRole("region", {
     name: "Time standards filters",

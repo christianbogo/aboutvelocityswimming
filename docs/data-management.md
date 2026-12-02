@@ -6,6 +6,16 @@ Data (`/tools/data`) replaces the historical import-review system. Only the veri
 
 Results includes individual swims, relays, and flag/restoration history. Swimmers, Meets, and Standards each have direct editors. Saves validate the whole record and compare an opaque version with the current database contents. A stale edit returns HTTP 409 and writes nothing. Cancel and reopen the record to load current facts.
 
+List filters apply in the database before each 50-record page. Results support
+course, gender, distance, stroke, round, outcome, official status, and inclusive
+race dates. Swimmers support gender, roster status, birth year, and birthday
+availability. Meets support overlapping date ranges, location, and sanction
+availability. Standards support category, governing body, season years, course,
+gender, and current/upcoming/expired validity (evaluated by the team’s America/Los_Angeles date). Standard
+course and gender filters must match cuts in the same course. Clear filters to
+return to the full list. Apply the `data_record_filters` migration before releasing
+the filter UI; existing list, record lookup, and save calls remain compatible.
+
 Changed record and moderation drafts ask for confirmation before Cancel, section
 changes, or normal internal links. Saves and imports lock section navigation;
 reload/close uses the browser's native unsaved-work prompt. Clicking the active
@@ -23,6 +33,10 @@ Import File accepts `.hy3`, `.cl2`, `.sd3`, and ZIP archives containing those fo
 Supply paired HY3 and CL2 exports together when available. HY3 checksums and paired facts are checked; explicit SDIF split increments and relay leg boundaries establish split distances. Missing intermediate marks remain missing. The parser never derives an individual lead-off from an ordinary relay split. The SDIF implementation follows the [vendor's format reference](https://support.activenetwork.com/hytekswimming/article?id=kA1d00000009L1o).
 
 The browser sends up to 50 rows from one event at a time, limiting the ranking work in each transaction. The API and database independently validate normalized rows (maximum 100 rows and 1.5 MB per request). Valid rows save immediately; failures roll back all prerequisites created for that row. Results show saved, duplicate, skipped, and error outcomes with filenames, positions, and reasons. Choose All rows to inspect duplicates too. An interrupted upload can be repeated safely.
+
+Import outcomes can be filtered by status, filename, and message text. Filtering
+resets the results to the first page; the counters continue to show totals for the
+whole import.
 
 Matching uses stable source swimmer identities or an unambiguous verified name, birthday, and category combination. Name alone never merges profiles. Creating a new profile requires a unique source ID and complete identity details; its roster status starts inactive. Edit a swimmer to link a source ID when a file reports an unresolved identity.
 

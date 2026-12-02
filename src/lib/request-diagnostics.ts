@@ -17,12 +17,10 @@ export function requestDiagnostics(scope: string, request: Request) {
   const started = performance.now();
   const timings: string[] = [];
   const context = { scope, requestId };
-  console.info("[velocity] request started", context);
   return {
     requestId,
     async step<T>(stage: string, run: () => PromiseLike<T>): Promise<T> {
       const start = performance.now();
-      console.info("[velocity] stage started", { ...context, stage });
       const timer = setTimeout(() => {
         console.warn("[velocity] stage still running", {
           ...context,
@@ -31,21 +29,7 @@ export function requestDiagnostics(scope: string, request: Request) {
         });
       }, 10000);
       try {
-        const result = await run();
-        console.info("[velocity] stage completed", {
-          ...context,
-          stage,
-          durationMs: Math.round(performance.now() - start),
-        });
-        return result;
-      } catch (error) {
-        console.error("[velocity] stage failed", {
-          ...context,
-          stage,
-          code: diagnosticCode(error),
-          durationMs: Math.round(performance.now() - start),
-        });
-        throw error;
+        return await run();
       } finally {
         clearTimeout(timer);
         timings.push(`${stage};dur=${(performance.now() - start).toFixed(1)}`);
@@ -61,11 +45,6 @@ export function requestDiagnostics(scope: string, request: Request) {
     },
     response(body: object, status = 200, headers: Record<string, string> = {}) {
       const durationMs = Math.round(performance.now() - started);
-      console.info("[velocity] request completed", {
-        ...context,
-        status,
-        durationMs,
-      });
       return Response.json(body, {
         status,
         headers: {

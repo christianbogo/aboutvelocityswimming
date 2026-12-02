@@ -28,7 +28,7 @@ export function MyTimesPageSkeleton() {
 
 export default function MyTimesSkeleton({
   view = "highlights",
-  course = "SCY",
+  course = "ALL",
   events,
   full = true,
 }: {

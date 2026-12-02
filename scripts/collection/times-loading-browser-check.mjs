@@ -1057,13 +1057,6 @@ try {
               .filter({ hasText: "100 Free" }),
             region,
           );
-          console.log(
-            JSON.stringify({
-              view,
-              width,
-              knownCard: { before: previousCard, loading: placeholderCard },
-            }),
-          );
           nearBounds(previousCard, placeholderCard, {
             height: 1,
             top: 2,

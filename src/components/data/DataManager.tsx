@@ -6,6 +6,8 @@ import { formatSwimTime } from "@/features/swim-resources/lib/domain/swim-time";
 import { blankRecord, label, requestData } from "./data-api";
 import RecordEditor from "./RecordEditor";
 import ImportFile from "./ImportFile";
+import RecordFilters from "./RecordFilters";
+import { Plus, Search } from "lucide-react";
 import {
   confirmDataNavigation,
   idleDataNavigation,
@@ -37,14 +39,7 @@ export default function DataManager() {
           ? "standard"
           : resultKind;
   return (
-    <main className={s.page}>
-      <header className={s.header}>
-        <div>
-          <p className={s.eyebrow}>Velocity Swimming</p>
-          <h1>Data</h1>
-          <p>Manage results, swimmers, meets, and time standards.</p>
-        </div>
-      </header>
+    <main className={s.page} aria-label="Data management">
       <nav aria-label="Data sections" className={s.tabs}>
         {sections.map(([id, title]) => (
           <button
@@ -96,9 +91,10 @@ function RecordBrowser({
 }) {
   const [rows, setRows] = useState<ManagedRecord[]>([]),
     [query, setQuery] = useState(""),
+    [filters, setFilters] = useState<Record<string, string>>({}),
     [offset, setOffset] = useState(0),
     [more, setMore] = useState(false),
-    [busy, setBusy] = useState(false),
+    [busy, setBusy] = useState(true),
     [error, setError] = useState(""),
     [selected, setSelected] = useState<ManagedRecord | null>(null),
     [revision, setRevision] = useState(0),
@@ -107,11 +103,15 @@ function RecordBrowser({
     const controller = new AbortController();
     const timer = setTimeout(() => {
       setBusy(true);
-      requestData(
-        `/api/times/manage?kind=${kind}&search=${encodeURIComponent(query)}&offset=${offset}`,
-        undefined,
-        controller.signal,
-      )
+      const params = new URLSearchParams({
+        kind,
+        search: query,
+        offset: String(offset),
+      });
+      for (const [key, value] of Object.entries(filters)) {
+        if (value) params.set(key, value);
+      }
+      requestData(`/api/times/manage?${params}`, undefined, controller.signal)
         .then((r) => {
           if (controller.signal.aborted) return;
           setRows(r.rows);
@@ -119,7 +119,11 @@ function RecordBrowser({
           setError("");
         })
         .catch((e) => {
-          if (!controller.signal.aborted) setError(e.message);
+          if (!controller.signal.aborted) {
+            setError(e.message);
+            setRows([]);
+            setMore(false);
+          }
         })
         .finally(() => {
           if (!controller.signal.aborted) setBusy(false);
@@ -129,13 +133,21 @@ function RecordBrowser({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [kind, query, offset, revision]);
+  }, [kind, query, filters, offset, revision]);
   const selectionRequest = useRef<AbortController | null>(null);
   useEffect(() => () => selectionRequest.current?.abort(), []);
   function cancelSelection() {
     selectionRequest.current?.abort();
     selectionRequest.current = null;
   }
+  function changeFilter(key: string, value: string) {
+    cancelSelection();
+    setFilters((current) => ({ ...current, [key]: value }));
+    setOffset(0);
+    setBusy(true);
+  }
+  const filterCount =
+    Object.values(filters).filter(Boolean).length + (query ? 1 : 0);
   async function edit(id: string) {
     cancelSelection();
     const controller = new AbortController();
@@ -178,15 +190,9 @@ function RecordBrowser({
         />
       ) : (
         <>
-          {section === "results" && (
-            <details>
-              <summary>Flagged and restored results</summary>
-              <FlaggedResults />
-            </details>
-          )}
           <div className={s.toolbar}>
             {section === "results" && (
-              <label>
+              <label className={s.resultType}>
                 Result type
                 <select
                   value={kind}
@@ -202,17 +208,22 @@ function RecordBrowser({
             )}
             <label className={s.search}>
               Search
-              <input
-                type="search"
-                placeholder={
-                  section === "results" ? "Swimmer or meet name" : "Name"
-                }
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setOffset(0);
-                }}
-              />
+              <span className={s.searchField}>
+                <Search size={16} aria-hidden="true" />
+                <input
+                  type="search"
+                  placeholder={
+                    section === "results" ? "Swimmer or meet name" : "Name"
+                  }
+                  value={query}
+                  onChange={(e) => {
+                    cancelSelection();
+                    setQuery(e.target.value);
+                    setOffset(0);
+                    setBusy(true);
+                  }}
+                />
+              </span>
             </label>
             <button
               className={s.primary}
@@ -221,6 +232,7 @@ function RecordBrowser({
                 setSelected(blankRecord(kind));
               }}
             >
+              <Plus size={16} aria-hidden="true" />
               Add{" "}
               {kind === "athlete"
                 ? "swimmer"
@@ -229,6 +241,31 @@ function RecordBrowser({
                   : kind}
             </button>
           </div>
+          <section className={s.filterPanel} aria-label="Filters">
+            <div className={s.filterHeader}>
+              <span>
+                Filters{filterCount > 0 ? ` · ${filterCount} active` : ""}
+              </span>
+              <button
+                type="button"
+                disabled={!filterCount}
+                onClick={() => {
+                  cancelSelection();
+                  setQuery("");
+                  setFilters({});
+                  setOffset(0);
+                  setBusy(true);
+                }}
+              >
+                Clear filters
+              </button>
+            </div>
+            <RecordFilters
+              kind={kind}
+              values={filters}
+              onChange={changeFilter}
+            />
+          </section>
           {message && <p role="status">{message}</p>}
           {error && (
             <p role="alert" className={s.error}>
@@ -236,7 +273,9 @@ function RecordBrowser({
             </p>
           )}
           <div className={s.scroll} aria-busy={busy}>
-            <table>
+            <table
+              aria-label={`${sections.find(([id]) => id === section)?.[1] ?? "Data"} records`}
+            >
               <thead>
                 <tr>
                   <th>
@@ -249,8 +288,12 @@ function RecordBrowser({
               <tbody>
                 {!rows.length && (
                   <tr>
-                    <td colSpan={3}>
-                      {busy ? "Loading…" : "No records found."}
+                    <td colSpan={3} className={s.empty}>
+                      {busy
+                        ? "Loading…"
+                        : filterCount
+                          ? "No records match these filters."
+                          : "No records found."}
                     </td>
                   </tr>
                 )}
@@ -290,7 +333,9 @@ function RecordBrowser({
                       )}
                     </td>
                     <td>
-                      <button onClick={() => void edit(r.id)}>Edit</button>
+                      <button disabled={busy} onClick={() => void edit(r.id)}>
+                        Edit
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -300,7 +345,10 @@ function RecordBrowser({
           <div className={s.actions}>
             <button
               disabled={!offset || busy}
-              onClick={() => setOffset(offset - 50)}
+              onClick={() => {
+                setOffset(offset - 50);
+                setBusy(true);
+              }}
             >
               Previous
             </button>
@@ -310,11 +358,20 @@ function RecordBrowser({
             </span>
             <button
               disabled={!more || busy}
-              onClick={() => setOffset(offset + 50)}
+              onClick={() => {
+                setOffset(offset + 50);
+                setBusy(true);
+              }}
             >
               Next
             </button>
           </div>
+          {section === "results" && (
+            <details className={s.moderation}>
+              <summary>Flagged and restored results</summary>
+              <FlaggedResults />
+            </details>
+          )}
         </>
       )}
     </>

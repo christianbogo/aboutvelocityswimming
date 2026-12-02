@@ -96,21 +96,20 @@ async function readDatabase(
           : client.rpc("ies_times_query", { query_kind: kind, input });
   }
   const { data, error, status } = await query;
-  const timing = {
-    kind,
-    durationMs: Math.round(performance.now() - started),
-    status,
-  };
   if (error) {
     console.error("[velocity:times] database read failed", {
-      ...timing,
+      kind,
+      durationMs: Math.round(performance.now() - started),
+      status,
       code: diagnosticCode(error),
     });
     throw Object.assign(new Error("Times query failed"), {
       code: error.code,
     });
   }
-  console.info("[velocity:times] database read completed", timing);
+  if (process.env.VELOCITY_LOG_TIMES_READS === "1") {
+    console.info("[velocity:times] database read completed");
+  }
   return data as unknown as Omit<TimesResponse, "expiresAt">;
 }
 

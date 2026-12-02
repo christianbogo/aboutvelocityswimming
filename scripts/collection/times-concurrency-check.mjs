@@ -37,7 +37,7 @@ if (values.help) {
   --status-json PATH         Private Supabase status JSON instead of invoking CLI
   --app-url URL              App origin (default VELOCITY_TEST_URL or :3001)
   --cookie-file PATH         Private text file containing an app Cookie header
-  --server-log PATH          Optional local app log for completed DB-read counts
+  --server-log PATH          Count reads from a local app started with VELOCITY_LOG_TIMES_READS=1
   --athlete-ids ID,ID         Optional My Times cases; identifiers never printed
   --output PATH              Write the safe JSON summary and response hashes
 

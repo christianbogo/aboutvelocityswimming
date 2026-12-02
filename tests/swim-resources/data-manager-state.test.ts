@@ -70,6 +70,14 @@ async function loadRows() {
     await vi.advanceTimersByTimeAsync(201);
   });
 }
+function latestListRequest() {
+  const request = mocks.request.mock.calls.findLast(([href]) => {
+    return !new URL(href, "http://localhost").searchParams.has("id");
+  });
+  return Object.fromEntries(
+    new URL(request![0], "http://localhost").searchParams,
+  );
+}
 async function finish(
   pending: ReturnType<typeof pendingRecord>,
   value: ManagedRecord,
@@ -102,7 +110,7 @@ beforeEach(async () => {
           record(params.get("kind")!, "first"),
           record(params.get("kind")!, "second"),
         ],
-        hasMore: false,
+        hasMore: params.get("offset") === "0",
       });
     });
   view = render(createElement(DataManager));
@@ -111,6 +119,123 @@ beforeEach(async () => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+});
+
+describe("data record filters", () => {
+  it("combines search and filters across pages and returns to the first page when a filter changes", async () => {
+    fireEvent.change(screen.getByLabelText("Search"), {
+      target: { value: "Avery" },
+    });
+    fireEvent.change(screen.getByLabelText("Course"), {
+      target: { value: "LCM" },
+    });
+    fireEvent.change(screen.getByLabelText("Gender"), {
+      target: { value: "F" },
+    });
+    await loadRows();
+    expect(latestListRequest()).toEqual({
+      kind: "swim",
+      search: "Avery",
+      course: "LCM",
+      gender: "F",
+      offset: "0",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await loadRows();
+    expect(latestListRequest()).toMatchObject({
+      search: "Avery", course: "LCM", gender: "F", offset: "50",
+    });
+    expect(screen.getByText("51–52 records")).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Course"), {
+      target: { value: "SCM" },
+    });
+    await loadRows();
+    expect(latestListRequest()).toMatchObject({
+      search: "Avery", course: "SCM", gender: "F", offset: "0",
+    });
+    expect(screen.getByText("1–2 records")).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "Previous" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
+  it("clears search, all active filters, and pagination together", async () => {
+    fireEvent.change(screen.getByLabelText("Search"), {
+      target: { value: "Spring Invitational" },
+    });
+    fireEvent.change(screen.getByLabelText("Official status"), {
+      target: { value: "false" },
+    });
+    fireEvent.change(screen.getByLabelText("From date"), {
+      target: { value: "2026-01-01" },
+    });
+    await loadRows();
+    expect(screen.getByText("Filters · 3 active")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await loadRows();
+    expect(latestListRequest().offset).toBe("50");
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await loadRows();
+    expect(latestListRequest()).toEqual({ kind: "swim", search: "", offset: "0" });
+    for (const label of ["Search", "Official status", "From date"]) {
+      expect((screen.getByLabelText(label) as HTMLInputElement).value).toBe("");
+    }
+    expect(
+      (screen.getByRole("button", { name: "Clear filters" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(screen.queryByText(/active$/)).toBeNull();
+    expect(screen.getByText("1–2 records")).toBeTruthy();
+  });
+
+  it("removes individual-only filters when switching to relays", async () => {
+    fireEvent.change(screen.getByLabelText("Stroke"), {
+      target: { value: "BK" },
+    });
+    fireEvent.change(screen.getByLabelText("Distance"), {
+      target: { value: "50" },
+    });
+    await loadRows();
+    expect(latestListRequest()).toMatchObject({ stroke: "BK", distance: "50" });
+    fireEvent.change(screen.getByLabelText("Result type"), {
+      target: { value: "relay" },
+    });
+    await loadRows();
+    expect(latestListRequest()).toEqual({ kind: "relay", search: "", offset: "0" });
+    expect((screen.getByLabelText("Stroke") as HTMLSelectElement).value).toBe("");
+    expect((screen.getByLabelText("Distance") as HTMLSelectElement).value).toBe("");
+    expect(screen.queryByRole("option", { name: "Backstroke" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "50" })).toBeNull();
+  });
+
+  it("uses each tab's own filters without carrying incompatible fields into its request", async () => {
+    fireEvent.change(screen.getByLabelText("Course"), {
+      target: { value: "SCY" },
+    });
+    fireEvent.change(screen.getByLabelText("Result status"), {
+      target: { value: "DQ" },
+    });
+    await loadRows();
+    for (const [tab, kind, field, value] of [
+      ["Swimmers", "athlete", "Roster status", "alumni"],
+      ["Meets", "meet", "Location", "Wenatchee"],
+      ["Standards", "standard", "Standard category", "motivational"],
+    ]) {
+      fireEvent.click(screen.getByRole("button", { name: tab }));
+      view.rerender(createElement(DataManager));
+      await loadRows();
+      expect(latestListRequest()).toEqual({ kind, search: "", offset: "0" });
+      expect(screen.getByLabelText(field)).toBeTruthy();
+      fireEvent.change(screen.getByLabelText(field), { target: { value } });
+      await loadRows();
+    }
+    expect(latestListRequest()).toEqual({
+      kind: "standard", search: "", offset: "0", category: "motivational",
+    });
+    expect(screen.queryByLabelText("Roster status")).toBeNull();
+    expect(screen.queryByLabelText("Location")).toBeNull();
+  });
 });
 
 describe("data editor request ownership", () => {
@@ -191,6 +316,26 @@ describe("data editor request ownership", () => {
     expect(signals[0].aborted).toBe(true);
     expect(screen.queryByRole("region", { name: "Record editor" })).toBeNull();
     expect(screen.getByRole("button", { name: "Add relay" })).toBeDefined();
+  });
+
+  it("ignores a pending Edit response after changing a record filter", async () => {
+    const pending = pendingRecord();
+    details.push(pending);
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
+    fireEvent.change(screen.getByLabelText("Course"), {
+      target: { value: "LCM" },
+    });
+    expect(signals[0].aborted).toBe(true);
+    await finish(pending, record("swim", "old-course-result"));
+    expect(screen.queryByRole("region", { name: "Record editor" })).toBeNull();
+    await loadRows();
+    expect(latestListRequest()).toMatchObject({ course: "LCM", offset: "0" });
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
+    });
+    expect(
+      screen.getByRole("region", { name: "Record editor" }).textContent,
+    ).toContain("swim:first");
   });
 
   it("aborts selection requests when the page unmounts", async () => {

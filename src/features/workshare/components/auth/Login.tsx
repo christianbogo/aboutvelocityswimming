@@ -89,7 +89,6 @@ export function Login() {
       setCountdown(60);
       setSuccessMessage(`We sent an 8-digit code to ${email.trim()}`);
     } catch (err: unknown) {
-      console.error("OTP send error:", err);
       if (
         errorCode(err) === "functions/not-found" ||
         errorCode(err) === "not-found"
@@ -129,7 +128,6 @@ export function Login() {
       );
       if (error) throw error;
     } catch (err: unknown) {
-      console.error("OTP verify error:", err);
       setError(
         errorMessage(err) || "Invalid or expired code. Please try again.",
       );

@@ -29,51 +29,24 @@ async function requestTimes(
   url: string,
   signal: AbortSignal,
 ): Promise<TimesResponse> {
-  const view = new URL(url, "https://local.invalid").searchParams.get("view");
   for (let attempt = 1; attempt <= 2; attempt++) {
     signal.throwIfAborted();
-    const requestId = crypto.randomUUID();
-    const started = performance.now();
-    let status: number | undefined;
     let canRetry = true;
     let retryAfterMs = 0;
     try {
-      console.info("[velocity:times] request started", {
-        view,
-        requestId,
-        attempt,
-      });
       const response = await fetch(url, {
         signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
         cache: "no-store",
-        headers: { "X-Request-ID": requestId },
+        headers: { "X-Request-ID": crypto.randomUUID() },
       });
-      status = response.status;
-      canRetry = retryable.has(status);
+      canRetry = retryable.has(response.status);
       const retryAfter = Number(response.headers.get("Retry-After"));
       if (Number.isFinite(retryAfter))
         retryAfterMs = Math.min(30000, Math.max(0, retryAfter * 1000));
       if (!response.ok) throw new TimesReadError(canRetry);
-      const data = (await response.json()) as TimesResponse;
-      console.info("[velocity:times] request completed", {
-        view,
-        requestId: response.headers.get("X-Request-ID") ?? requestId,
-        attempt,
-        status,
-        durationMs: Math.round(performance.now() - started),
-        serverTiming: response.headers.get("Server-Timing"),
-      });
-      return data;
+      return (await response.json()) as TimesResponse;
     } catch {
       signal.throwIfAborted();
-      console.warn("[velocity:times] request failed", {
-        view,
-        requestId,
-        attempt,
-        status,
-        durationMs: Math.round(performance.now() - started),
-        retrying: attempt === 1 && canRetry,
-      });
       if (attempt === 2 || !canRetry) throw new TimesReadError(canRetry);
       await pause(
         signal,

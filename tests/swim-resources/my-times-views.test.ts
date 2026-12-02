@@ -97,7 +97,7 @@ beforeEach(() => {
             years: ["2026"],
             latestAge: 14,
             latestAgeGroup: "13-14",
-            events,
+            events: url.includes("course=SCY") ? events : [],
           },
         }
       : undefined,
@@ -111,6 +111,7 @@ afterEach(cleanup);
 it("opens Highlights by default and limits the ranked cards to three featured and five compact bests", async () => {
   const screen = render(page());
   await screen.findByRole("button", { name: "View: Highlights" });
+  expect(screen.getByRole("button", { name: "Course: All" })).toBeTruthy();
   const cards = screen.getAllByRole("button", { name: /^View .* rankings$/ });
   expect(cards).toHaveLength(8);
   expect(cards[0].getAttribute("aria-label")).toBe(
@@ -219,7 +220,7 @@ it("falls back to Highlights for an unknown shared view and preserves rankings n
 });
 
 it("does not invent additional highlight cards when the athlete has fewer than eight bests", async () => {
-  mocks.times.mockReturnValue({
+  mocks.times.mockImplementation((url: string | null) => ({
     data: {
       myTimes: {
         period: "all",
@@ -228,13 +229,15 @@ it("does not invent additional highlight cards when the athlete has fewer than e
         years: ["2026"],
         latestAge: 14,
         latestAgeGroup: "13-14",
-        events: [events[0], { ...events[1], race: null }],
+        events: url?.includes("course=SCY")
+          ? [events[0], { ...events[1], race: null }]
+          : [],
       },
     },
     loading: false,
     error: "",
     retry: vi.fn(),
-  });
+  }));
   const screen = render(page());
   await screen.findByRole("button", { name: "View: Highlights" });
   expect(
@@ -252,7 +255,7 @@ it("always shows grid stats and dates, excludes 25s, and offers no display switc
   window.history.replaceState(
     {},
     "",
-    "/tools/my-times?myView=bests-grid&my25s=true",
+    `/tools/my-times?${new URLSearchParams({ myView: "bests-grid", my25s: "true", myFilters: JSON.stringify({ course: "SCY", mode: "all", age: "", startYear: "", endYear: "" }) })}`,
   );
   const withShortEvent = [
     ...events,
@@ -373,12 +376,12 @@ function mockCourses(emptyCourse = "") {
   });
 }
 
-it("stacks all three course grids in order with distinct card descriptions and rankings destinations", async () => {
+it("defaults to all three course grids in order with distinct card descriptions and rankings destinations", async () => {
   mockCourses();
   window.history.replaceState(
     {},
     "",
-    `/tools/my-times?${new URLSearchParams({ myView: "bests-grid", myFilters: JSON.stringify({ course: "ALL", mode: "all", age: "", startYear: "", endYear: "" }) })}`,
+    "/tools/my-times?myView=bests-grid",
   );
   const screen = render(page());
   await screen.findByRole("button", { name: "Course: All" });

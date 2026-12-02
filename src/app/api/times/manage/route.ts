@@ -10,6 +10,7 @@ import {
 import { object, validateRecord } from "@/lib/results/validate";
 import { recordKinds, type RecordKind } from "@/lib/results/types";
 import type { Json } from "@/lib/supabase/database.types";
+import { readRecordListFilters } from "@/lib/results/list-filters";
 export const maxDuration = 60;
 export async function GET(request: Request) {
   const auth = await dataOwner();
@@ -18,6 +19,12 @@ export async function GET(request: Request) {
   const kind = params.get("kind") as RecordKind;
   if (!recordKinds.includes(kind))
     return reply({ error: "Unknown record type." }, 400);
+  let filters: Record<string, string>;
+  try {
+    filters = params.has("id") ? {} : readRecordListFilters(kind, params);
+  } catch (error) {
+    return reply({ error: (error as Error).message }, 400);
+  }
   const input = {
     action: params.has("id") ? "get" : "list",
     kind,
@@ -25,6 +32,7 @@ export async function GET(request: Request) {
     parentRelayId: params.get("parentRelayId"),
     search: params.get("search") ?? "",
     offset: Number(params.get("offset") ?? 0),
+    filters,
   };
   const { data, error } = await auth.client.rpc("manage_result_records", {
     input,

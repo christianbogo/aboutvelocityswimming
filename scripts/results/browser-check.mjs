@@ -53,7 +53,7 @@ try {
   await page.waitForURL(base + "/tools");
   await page.goto(base + "/tools/review");
   await page.waitForURL(base + "/tools/data");
-  await page.getByRole("heading", { name: "Data", exact: true }).waitFor();
+  await page.getByRole("navigation", { name: "Data sections" }).waitFor();
   await section("Swimmers");
   await page.getByRole("button", { name: "Add swimmer", exact: true }).click();
   await page.getByLabel("First name", { exact: true }).fill("Browser");

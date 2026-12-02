@@ -25,7 +25,9 @@ export default function ImportFile({
   const worker = useRef<Worker | null>(null),
     fileInput = useRef<HTMLInputElement>(null),
     [page, setPage] = useState(0),
-    [showAll, setShowAll] = useState(false);
+    [outcomeStatus, setOutcomeStatus] = useState("issues"),
+    [filename, setFilename] = useState(""),
+    [search, setSearch] = useState("");
   const router = useRouter();
   const controller = useRef<AbortController | null>(null),
     rejectReader = useRef<((error: Error) => void) | null>(null);
@@ -45,6 +47,9 @@ export default function ImportFile({
     setError("");
     setOutcomes([]);
     setPage(0);
+    setOutcomeStatus("issues");
+    setFilename("");
+    setSearch("");
     setMessage("Reading result files…");
     const release = holdUpdates();
     controller.current = new AbortController();
@@ -136,9 +141,24 @@ export default function ImportFile({
       setBusy(false);
     }
   }
-  const failures = showAll
-    ? outcomes
-    : outcomes.filter((r) => r.status !== "saved" && r.status !== "duplicate");
+  const files = Array.from(
+    new Set(outcomes.map((outcome) => outcome.filename)),
+  ).sort();
+  const filteredOutcomes = outcomes.filter((outcome) => {
+    const matchesStatus =
+      outcomeStatus === "all" ||
+      (outcomeStatus === "issues"
+        ? outcome.status !== "saved" && outcome.status !== "duplicate"
+        : outcome.status === outcomeStatus);
+    return (
+      matchesStatus &&
+      (!filename || outcome.filename === filename) &&
+      (!search ||
+        `${outcome.filename} ${outcome.message}`
+          .toLowerCase()
+          .includes(search.toLowerCase()))
+    );
+  });
   return (
     <section className={s.editor}>
       <h2>Import meet results</h2>
@@ -215,21 +235,79 @@ export default function ImportFile({
               </div>
             ))}
           </div>
-          <label>
-            Show rows
-            <select
-              aria-label="Show rows"
-              value={showAll ? "all" : "issues"}
-              onChange={(e) => {
-                setShowAll(e.target.value === "all");
-                setPage(0);
-              }}
-            >
-              <option value="issues">Needs attention</option>
-              <option value="all">All rows, including duplicates</option>
-            </select>
-          </label>
-          {failures.length > 0 && (
+          <div className={s.filterPanel}>
+            <div className={s.filterHeader}>
+              <span>
+                Import results · {filteredOutcomes.length.toLocaleString()} of{" "}
+                {outcomes.length.toLocaleString()} rows
+              </span>
+              <button
+                type="button"
+                disabled={outcomeStatus === "all" && !filename && !search}
+                onClick={() => {
+                  setOutcomeStatus("all");
+                  setFilename("");
+                  setSearch("");
+                  setPage(0);
+                }}
+              >
+                Clear filters
+              </button>
+            </div>
+            <div className={s.filters}>
+              <label>
+                Show rows
+                <select
+                  aria-label="Show rows"
+                  value={outcomeStatus}
+                  onChange={(e) => {
+                    setOutcomeStatus(e.target.value);
+                    setPage(0);
+                  }}
+                >
+                  <option value="issues">Needs attention</option>
+                  <option value="all">All rows, including duplicates</option>
+                  <option value="saved">Saved</option>
+                  <option value="duplicate">Already recorded</option>
+                  <option value="skipped">Skipped</option>
+                  <option value="error">Needs correction</option>
+                </select>
+              </label>
+              <label>
+                File
+                <select
+                  value={filename}
+                  onChange={(event) => {
+                    setFilename(event.target.value);
+                    setPage(0);
+                  }}
+                >
+                  <option value="">All files</option>
+                  {files.map((file) => (
+                    <option key={file} value={file}>
+                      {file}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Search import details
+                <input
+                  type="search"
+                  placeholder="Filename or message"
+                  value={search}
+                  onChange={(event) => {
+                    setSearch(event.target.value);
+                    setPage(0);
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+          {filteredOutcomes.length === 0 && (
+            <p className={s.empty}>No import rows match these filters.</p>
+          )}
+          {filteredOutcomes.length > 0 && (
             <div className={s.scroll}>
               <table>
                 <thead>
@@ -241,25 +319,27 @@ export default function ImportFile({
                   </tr>
                 </thead>
                 <tbody>
-                  {failures.slice(page * 50, page * 50 + 50).map((r, i) => (
-                    <tr key={i}>
-                      <td>{r.filename}</td>
-                      <td>{r.line}</td>
-                      <td>{r.status}</td>
-                      <td>{r.message}</td>
-                    </tr>
-                  ))}
+                  {filteredOutcomes
+                    .slice(page * 50, page * 50 + 50)
+                    .map((r, i) => (
+                      <tr key={i}>
+                        <td>{r.filename}</td>
+                        <td>{r.line}</td>
+                        <td>{r.status}</td>
+                        <td>{r.message}</td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
             </div>
           )}
-          {failures.length > 50 && (
+          {filteredOutcomes.length > 50 && (
             <div className={s.actions}>
               <button disabled={!page} onClick={() => setPage(page - 1)}>
                 Previous issues
               </button>
               <button
-                disabled={(page + 1) * 50 >= failures.length}
+                disabled={(page + 1) * 50 >= filteredOutcomes.length}
                 onClick={() => setPage(page + 1)}
               >
                 Next issues

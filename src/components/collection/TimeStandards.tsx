@@ -17,8 +17,7 @@ import {
   type StandardSelection,
 } from "./standards-data";
 import { eventLabel } from "@/features/swimming/domain/times";
-import { FilterChips, FilterSummary } from "./TimesFilters";
-import DiscreteSlider from "./DiscreteSlider";
+import { FilterSummary } from "./TimesFilters";
 import { MotivationalRankIcon } from "./MotivationalRankIcon";
 import { motivationalRankForTier } from "./motivational-ranks";
 import { SkeletonStatus, SkeletonText } from "./LoadingSkeleton";
@@ -33,10 +32,6 @@ const genderLabels: Record<string, string> = {
   M: "Male",
   Mixed: "Mixed",
 };
-const skeletonChoices = [
-  ["Course", 3],
-  ["Gender", 2],
-] as const;
 
 export function useTimeStandardsSelection(sets: StandardSet[]) {
   const [selected, setSelected] = useTimesSelection("standard", "");
@@ -82,64 +77,21 @@ export function TimeStandardsSkeleton() {
         data-loading-skeleton="standards"
         aria-hidden="true"
       >
-        <div className={s.filterPanel}>
+        <div className={`${selectionStyles.filterPanel} ${s.filterPanel}`}>
           <div
-            className={`${s.mobileFilterSkeleton} ${selectionStyles.filterPanel}`}
+            className={`${selectionStyles.skeletonFilter} ${s.standardField}`}
           >
-            {["Standard", "Course", "Gender", "Age group", "Tier"].map(
-              (label) => (
-                <div
-                  key={label}
-                  className={`${selectionStyles.dropdown} ${selectionStyles.skeletonFilter}`}
-                >
-                  <span className={selectionStyles.selectionLabel}>
-                    {label}
-                  </span>
-                  <SkeletonText width="70%" height={13} />
-                </div>
-              ),
-            )}
+            <span className={selectionStyles.selectionLabel}>Standard</span>
+            <SkeletonText width="70%" height={13} />
           </div>
-          <div
-            className={`${timesStyles.filters} ${s.filters} ${s.desktopFilterSkeleton}`}
-          >
-            <div className={s.topFilters}>
-              <div className={timesStyles.field}>
-                <span>Standard</span>
-                <div className={s.skeletonInput}>
-                  <SkeletonText width="82%" />
-                </div>
-              </div>
-              {skeletonChoices.map(([label, count]) => (
-                <div key={label} className={s.skeletonChoices}>
-                  <span>{label}</span>
-                  <div className={s.skeletonPills}>
-                    {Array.from({ length: count }, (_, index) => (
-                      <div key={index}>
-                        <SkeletonText
-                          width={label === "Course" ? "1.5rem" : "2rem"}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-            {["Age group", "Tier"].map((label) => (
-              <div key={label} className={s.skeletonSlider}>
-                <div>
-                  <span>{label}</span>
-                  <SkeletonText width="2.5rem" />
-                </div>
-                <div className={s.skeletonTrack}>
-                  <SkeletonText width="100%" height="2px" />
-                  <span />
-                </div>
-                <div className={s.skeletonStops}>
-                  {Array.from({ length: 6 }, (_, index) => (
-                    <SkeletonText key={index} width="1rem" height="0.65em" />
-                  ))}
-                </div>
+          <div className={s.filterChoices}>
+            {["Course", "Gender", "Age group", "Tier"].map((label) => (
+              <div
+                key={label}
+                className={`${selectionStyles.dropdown} ${selectionStyles.skeletonFilter}`}
+              >
+                <span className={selectionStyles.selectionLabel}>{label}</span>
+                <SkeletonText width="70%" height={13} />
               </div>
             ))}
           </div>
@@ -222,15 +174,16 @@ function StandardPicker({
   }
 
   return (
-    <div className={`${timesStyles.field} ${s.standardField}`}>
-      <label htmlFor={id} className={s.standardLabel}>
+    <div className={s.standardField}>
+      <label htmlFor={id} className="sr-only">
         Standard
       </label>
       <button
         id={id}
         type="button"
-        className={`${timesStyles.eventTrigger} ${s.standardTrigger}`}
+        className={`${selectionStyles.selection} ${s.standardTrigger}`}
         aria-haspopup="dialog"
+        aria-describedby={`${id}-value`}
         onClick={() => {
           dialog.current?.showModal();
           dialog.current
@@ -238,13 +191,10 @@ function StandardPicker({
             ?.focus();
         }}
       >
-        <span
-          className={`${selectionStyles.selectionLabel} ${s.mobileStandardLabel}`}
-          aria-hidden="true"
-        >
+        <span className={selectionStyles.selectionLabel} aria-hidden="true">
           Standard
         </span>
-        <span className={s.standardName}>
+        <span id={`${id}-value`} className={selectionStyles.selectionValue}>
           {selected.name}
           <ChevronDown size={16} aria-hidden="true" />
         </span>
@@ -361,103 +311,59 @@ export default function TimeStandards({
       {set && filters && (
         <>
           <section
-            className={s.filterPanel}
+            className={`${selectionStyles.filterPanel} ${s.filterPanel}`}
             aria-label="Time standards filters"
           >
-            <div>
-              <div className={`${timesStyles.filters} ${s.filters}`}>
-                <div className={s.topFilters}>
-                  <StandardPicker
-                    sets={sets}
-                    day={day}
-                    selected={set}
-                    onChange={(value) => {
-                      setSelected(value);
-                      setSelection(filters.selection);
-                    }}
-                  />
-                  <div className={s.desktopControls}>
-                    <FilterChips
-                      label="Course"
-                      value={filters.selection.course}
-                      onChange={(value) => updateFilter("course", value)}
-                      options={filters.courses.map((course) => [
-                        course,
-                        course,
-                      ])}
-                    />
-                    <FilterChips
-                      label="Gender"
-                      value={filters.selection.gender}
-                      onChange={(value) => updateFilter("gender", value)}
-                      options={filters.genders.map((gender) => [
-                        gender,
-                        genderLabels[gender] ?? gender,
-                      ])}
-                    />
-                  </div>
-                </div>
-                <div className={s.mobileControls}>
-                  {(
-                    [
-                      ["course", "Course", filters.courses],
-                      ["gender", "Gender", filters.genders],
-                      ["age", "Age group", filters.ages],
-                      ["tier", "Tier", filters.tiers],
-                    ] as const
-                  ).map(([key, label, values]) => (
-                    <SelectionDropdown
-                      key={key}
-                      label={label}
-                      selection={
-                        key === "gender"
-                          ? (genderLabels[filters.selection[key]] ??
-                            filters.selection[key])
-                          : filters.selection[key]
-                      }
-                    >
-                      {(close) =>
-                        values.map((value) => (
-                          <button
-                            key={value}
-                            type="button"
-                            aria-pressed={filters.selection[key] === value}
-                            onClick={() => {
-                              updateFilter(key, value);
-                              close();
-                            }}
-                          >
-                            {key === "gender"
-                              ? (genderLabels[value] ?? value)
-                              : value}
-                          </button>
-                        ))
-                      }
-                    </SelectionDropdown>
-                  ))}
-                </div>
-                <div className={s.desktopControls}>
-                  <DiscreteSlider
-                    showStops
-                    label="Age group"
-                    value={filters.selection.age}
-                    onChange={(value) => updateFilter("age", value)}
-                    options={filters.ages.map((age) => [age, age])}
-                  />
-                  <DiscreteSlider
-                    showStops
-                    label="Tier"
-                    value={filters.selection.tier}
-                    onChange={(value) => updateFilter("tier", value)}
-                    options={filters.tiers.map((tier) => [tier, tier])}
-                    valueAdornment={
-                      rank ? (
-                        <MotivationalRankIcon tier={rank.tier} size={24} />
-                      ) : undefined
-                    }
-                  />
-                </div>
-              </div>
+            <StandardPicker
+              sets={sets}
+              day={day}
+              selected={set}
+              onChange={(value) => {
+                setSelected(value);
+                setSelection(filters.selection);
+              }}
+            />
+            <div className={s.filterChoices}>
+              {(
+                [
+                  ["course", "Course", filters.courses],
+                  ["gender", "Gender", filters.genders],
+                  ["age", "Age group", filters.ages],
+                  ["tier", "Tier", filters.tiers],
+                ] as const
+              ).map(([key, label, values]) => (
+                <SelectionDropdown
+                  key={key}
+                  label={label}
+                  selection={
+                    key === "gender"
+                      ? (genderLabels[filters.selection[key]] ??
+                        filters.selection[key])
+                      : filters.selection[key]
+                  }
+                >
+                  {(close) =>
+                    values.map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={filters.selection[key] === value}
+                        onClick={() => {
+                          updateFilter(key, value);
+                          close();
+                        }}
+                      >
+                        {key === "tier" && rank && (
+                          <MotivationalRankIcon tier={value} size={20} decorative />
+                        )}
+                        {key === "gender"
+                          ? (genderLabels[value] ?? value)
+                          : value}
+                      </button>
+                    ))
+                  }
+                </SelectionDropdown>
+              ))}
             </div>
           </section>
           <div className={s.grid}>

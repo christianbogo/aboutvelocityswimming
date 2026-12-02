@@ -31,7 +31,44 @@ test("owner management, stale edits, projections, partial imports and safe retri
 test("representative imports require verified Velocity identity and previews roll back every effect", () => {
   execFileSync(
     "docker",
-    ["exec", "-i", container, "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-q"],
-    { input: readFileSync("tests/fixtures/results/representative-import.sql"), stdio: ["pipe", "pipe", "pipe"] },
+    [
+      "exec",
+      "-i",
+      container,
+      "psql",
+      "-U",
+      "postgres",
+      "-d",
+      "postgres",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-q",
+    ],
+    {
+      input: readFileSync("tests/fixtures/results/representative-import.sql"),
+      stdio: ["pipe", "pipe", "pipe"],
+    },
+  );
+});
+test("owner record filters apply before pagination and compose across fields", () => {
+  execFileSync(
+    "docker",
+    [
+      "exec",
+      "-i",
+      container,
+      "psql",
+      "-U",
+      "postgres",
+      "-d",
+      "postgres",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-q",
+    ],
+    {
+      input: readFileSync("tests/fixtures/results/list-filters.sql"),
+      stdio: ["pipe", "pipe", "pipe"],
+    },
   );
 });

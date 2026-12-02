@@ -9,7 +9,6 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.spyOn(console, "info").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
-  vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -30,9 +29,8 @@ it("recovers a temporary results failure without requiring a second user action"
   await vi.advanceTimersByTimeAsync(1000);
   expect(await loaded).toEqual({ rows: [], expiresAt: 180000 });
   expect(fetchMock).toHaveBeenCalledTimes(2);
-  expect(JSON.stringify(vi.mocked(console.info).mock.calls)).not.toContain(
-    "private-search",
-  );
+  expect(console.info).not.toHaveBeenCalled();
+  expect(console.warn).not.toHaveBeenCalled();
   expect(fetchMock.mock.calls[0][1].headers["X-Request-ID"]).toMatch(
     /^[a-f0-9-]{36}$/,
   );

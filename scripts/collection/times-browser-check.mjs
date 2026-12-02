@@ -378,9 +378,8 @@ async function checkSharedSelections() {
     name: "Standard",
     exact: true,
   });
-  const tierPicker = standards.getByRole("slider", {
-    name: "Tier",
-    exact: true,
+  const tierPicker = standards.getByRole("button", {
+    name: /^Tier:/,
   });
   const standardDialog = standards.getByRole("dialog", { name: "Standard" });
   const standardOption = /^Browser verified standards · /;
@@ -390,8 +389,8 @@ async function checkSharedSelections() {
     .getByRole("button", { name: standardOption })
     .click();
   await page.reload();
-  assert.match(await standardPicker.innerText(), standardOption);
-  assert.equal(await tierPicker.getAttribute("aria-valuetext"), "A");
+  assert.match(await standardPicker.innerText(), /Browser verified standards · /);
+  assert.equal(await tierPicker.getAttribute("aria-label"), "Tier: A");
   const standardUrl = page.url();
   const standardParams = new URL(standardUrl).searchParams;
   assert.equal(standardParams.get("source"), "shared");
@@ -421,8 +420,8 @@ async function checkSharedSelections() {
   // A fresh document restores URL state without relying on mounted components.
   await page.goto(base + "/tools/times?source=shared#results");
   await page.goto(standardUrl);
-  assert.match(await standardPicker.innerText(), standardOption);
-  assert.equal(await tierPicker.getAttribute("aria-valuetext"), "A");
+  assert.match(await standardPicker.innerText(), /Browser verified standards · /);
+  assert.equal(await tierPicker.getAttribute("aria-label"), "Tier: A");
   await page.goBack();
   assert.equal(
     await page
@@ -431,8 +430,8 @@ async function checkSharedSelections() {
     "page",
   );
   await page.goForward();
-  assert.match(await standardPicker.innerText(), standardOption);
-  assert.equal(await tierPicker.getAttribute("aria-valuetext"), "A");
+  assert.match(await standardPicker.innerText(), /Browser verified standards · /);
+  assert.equal(await tierPicker.getAttribute("aria-label"), "Tier: A");
   await page.close();
 }
 

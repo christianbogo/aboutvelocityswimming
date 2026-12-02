@@ -62,6 +62,49 @@ it("checks same-origin and validates manual records before the database", async 
   ).toBe(400);
   expect(mocks.rpc).not.toHaveBeenCalled();
 });
+it("forwards validated kind-specific filters to the owner-only list RPC", async () => {
+  mocks.rpc.mockResolvedValue({
+    data: { rows: [], hasMore: false },
+    error: null,
+  });
+  const result = await GET(
+    new Request(
+      "https://example.test/api/times/manage?kind=swim&course=LCM&gender=F&distance=100&official=true&startDate=2026-01-01&endDate=2026-12-31&location=ignored&offset=50",
+    ),
+  );
+  expect(result.status).toBe(200);
+  expect(mocks.rpc).toHaveBeenCalledWith("manage_result_records", {
+    input: expect.objectContaining({
+      kind: "swim",
+      action: "list",
+      offset: 50,
+      filters: {
+        course: "LCM",
+        gender: "F",
+        distance: "100",
+        official: "true",
+        startDate: "2026-01-01",
+        endDate: "2026-12-31",
+      },
+    }),
+  });
+});
+it.each([
+  "kind=swim&course=invalid",
+  "kind=swim&distance=-1",
+  "kind=swim&official=yes",
+  "kind=meet&startDate=2026-02-30",
+  "kind=meet&startDate=2026-12-31&endDate=2026-01-01",
+  "kind=athlete&status=OK",
+  "kind=athlete&birthYear=abc",
+  "kind=standard&validity=past",
+])("rejects invalid filters before querying (%s)", async (query) => {
+  expect(
+    (await GET(new Request(`https://example.test/api/times/manage?${query}`)))
+      .status,
+  ).toBe(400);
+  expect(mocks.rpc).not.toHaveBeenCalled();
+});
 it("returns stale conflicts and invalidates caches only after a committed save", async () => {
   const body = {
     kind: "athlete",
@@ -129,25 +172,53 @@ it("forwards representative previews with source URLs and keeps caches unchanged
   const { rows } = await parseMeetFiles([individual()]);
   rows[0].source.url = "https://results.example.test/meet.zip";
   mocks.rpc.mockResolvedValue({
-    data: { saved: 0, wouldSave: 1, dryRun: true, outcomes: [{ status: "planned" }] },
+    data: {
+      saved: 0,
+      wouldSave: 1,
+      dryRun: true,
+      outcomes: [{ status: "planned" }],
+    },
     error: null,
   });
-  const response = await importFile(request({ rows, includeRepresentativeTeams: true, dryRun: true }));
+  const response = await importFile(
+    request({ rows, includeRepresentativeTeams: true, dryRun: true }),
+  );
   expect(response.status).toBe(200);
-  expect(await response.json()).toMatchObject({ saved: 0, wouldSave: 1, dryRun: true });
-  expect(mocks.rpc.mock.calls[0][1].input).toMatchObject({ rows, includeRepresentativeTeams: true, dryRun: true });
+  expect(await response.json()).toMatchObject({
+    saved: 0,
+    wouldSave: 1,
+    dryRun: true,
+  });
+  expect(mocks.rpc.mock.calls[0][1].input).toMatchObject({
+    rows,
+    includeRepresentativeTeams: true,
+    dryRun: true,
+  });
   expect(mocks.invalidateTimes).not.toHaveBeenCalled();
 });
-it.each(["true", 1, null])("rejects nonboolean import flags (%s) before the database", async (flag) => {
-  expect((await importFile(request({ rows: [], dryRun: flag }))).status).toBe(400);
-  expect(mocks.rpc).not.toHaveBeenCalled();
-});
-it.each(["file:///private/results.sd3", "https://", "https://example.test/has space", "https://example.test/" + "a".repeat(2048)])(
-  "rejects invalid source URL provenance (%s)", async (url) => {
-    const { rows } = await parseMeetFiles([individual()]);
-    rows[0].source.url = url;
-    const response = await importFile(request({ rows, dryRun: true }));
-    expect(await response.json()).toMatchObject({ saved: 0, wouldSave: 0, dryRun: true, outcomes: [{ status: "error" }] });
+it.each(["true", 1, null])(
+  "rejects nonboolean import flags (%s) before the database",
+  async (flag) => {
+    expect((await importFile(request({ rows: [], dryRun: flag }))).status).toBe(
+      400,
+    );
     expect(mocks.rpc).not.toHaveBeenCalled();
   },
 );
+it.each([
+  "file:///private/results.sd3",
+  "https://",
+  "https://example.test/has space",
+  "https://example.test/" + "a".repeat(2048),
+])("rejects invalid source URL provenance (%s)", async (url) => {
+  const { rows } = await parseMeetFiles([individual()]);
+  rows[0].source.url = url;
+  const response = await importFile(request({ rows, dryRun: true }));
+  expect(await response.json()).toMatchObject({
+    saved: 0,
+    wouldSave: 0,
+    dryRun: true,
+    outcomes: [{ status: "error" }],
+  });
+  expect(mocks.rpc).not.toHaveBeenCalled();
+});
