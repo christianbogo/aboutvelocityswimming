@@ -5,44 +5,36 @@ import { readFileSync } from "node:fs";
 import Module, { createRequire } from "node:module";
 import { join } from "node:path";
 import test from "node:test";
-import { gunzipSync } from "node:zlib";
+import { gzipSync } from "node:zlib";
 
-// Exercise Next's real unstable_cache implementation against deterministic
-// storage and time. Only the build-time server-only marker is stubbed.
+// Exercise Next's real cache with deterministic persistence and time; only the
+// backend transport and build-time server-only marker are stubbed.
 globalThis.AsyncLocalStorage = AsyncLocalStorage;
 const require = createRequire(import.meta.url);
 const { workAsyncStorage } = require("next/dist/server/app-render/work-async-storage.external");
 const serverPath = join(process.env.CALENDAR_MODULE_DIR, "calendar-server.js");
 const compiledService = readFileSync(serverPath, "utf8");
-function loadService(source) {
+function loadService(readCalendarMonth, source = compiledService) {
   const compiled = new Module(serverPath);
   compiled.filename = serverPath;
   const serverRequire = createRequire(serverPath);
-  compiled.require = name => name === "server-only" ? {} : serverRequire(name);
+  compiled.require = name => name === "server-only" ? {} : name === "./calendar-store" ? { readCalendarMonth } : serverRequire(name);
   compiled._compile(source, serverPath);
-  return compiled.exports.getMonthEvents;
+  return compiled.exports.getMonthCalendar;
 }
-const getMonthEvents = loadService(compiledService);
-
-function feed(title = "Practice", padding = "") {
-  return `BEGIN:VCALENDAR\r\nVERSION:2.0\r\n${padding ? `X-PADDING:${padding}\r\n` : ""}BEGIN:VEVENT\r\nUID:practice\r\nDTSTART;TZID=America/Los_Angeles:20261005T170000\r\nDTEND;TZID=America/Los_Angeles:20261005T180000\r\nRRULE:FREQ=WEEKLY;COUNT=12\r\nSUMMARY:${title}\r\nEND:VEVENT\r\nEND:VCALENDAR`;
-}
-
-function harness(t, initialFeed = feed()) {
+const syncedAt = "2026-12-02T12:00:00.000Z";
+const practice = { id: "practice", title: "Practice", start: "2026-12-03T01:00:00.000Z", end: "2026-12-03T02:00:00.000Z", startDay: "2026-12-02", endDay: "2026-12-02", allDay: false, location: "Pool", description: "" };
+const saved = (events = [practice]) => ({ events, compressed: null, revision: "revision", syncedAt });
+function harness(t, snapshot = saved()) {
   const entries = new Map();
   const stores = [];
-  let now = 0;
-  let requests = 0;
-  let upstream = async () => new Response(initialFeed);
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (url, options) => {
-    requests++;
-    assert.match(url, /calendar\.google\.com.*basic\.ics$/);
-    assert.equal(options.cache, "no-store");
-    assert.ok(options.signal instanceof AbortSignal);
-    return upstream();
-  };
-  t.after(() => { globalThis.fetch = originalFetch; });
+  let now = Date.parse(syncedAt);
+  let reads = 0;
+  let backend = async () => snapshot;
+  t.mock.method(Date, "now", () => now);
+  t.mock.method(globalThis, "fetch", async () => { assert.fail("Page reads must never contact Google."); });
+  const readStore = async month => { reads++; return backend(month); };
+  const readCalendar = loadService(readStore);
   const cache = {
     generateSimpleCacheKey: async key => createHash("sha256").update(key).digest("hex"),
     get: async key => {
@@ -50,19 +42,20 @@ function harness(t, initialFeed = feed()) {
       return entry && { value: entry.value, isStale: now >= entry.expiresAt };
     },
     set: async (key, value) => {
-      assert.ok(Buffer.byteLength(JSON.stringify(value)) < 2 * 1024 * 1024, "entry fits Next's Data Cache");
+      assert.ok(Buffer.byteLength(JSON.stringify(value)) < 2 * 1024 * 1024);
       entries.set(key, { value, expiresAt: now + value.revalidate * 1000 });
     },
   };
   return {
     entries,
-    get requests() { return requests; },
+    get reads() { return reads; },
     advance(ms) { now += ms; },
-    upstream(callback) { upstream = callback; },
-    read(month, readEvents = getMonthEvents) {
+    backend(callback) { backend = callback; },
+    alternateBundle() { return loadService(readStore, compiledService.replace(/\bsource\b/g, "renamedSource")); },
+    read(month = "2026-12", read = readCalendar) {
       const store = { incrementalCache: cache, route: "/schedule", isStaticGeneration: false };
       stores.push(store);
-      return workAsyncStorage.run(store, () => readEvents(month));
+      return workAsyncStorage.run(store, () => read(month));
     },
     async settle() {
       await Promise.all(stores.splice(0).flatMap(store => Object.values(store.pendingRevalidates ?? {})));
@@ -70,100 +63,76 @@ function harness(t, initialFeed = feed()) {
   };
 }
 
-test("different months share one feed download and warm month results", async t => {
+test("a cold page reads saved events; warm pages and API bundles reuse them without Google", async t => {
   const app = harness(t);
-  const october = await app.read("2026-10");
+  const first = await app.read();
   await app.settle();
-  const november = await app.read("2026-11");
+  assert.deepEqual(first, { events: [practice], syncedAt, stale: false });
+  assert.deepEqual(await app.read(), first);
+  assert.deepEqual(await app.read("2026-12", app.alternateBundle()), first);
   await app.settle();
-  assert.ok(october.some(event => event.startDay.startsWith("2026-10")));
-  assert.ok(november.some(event => event.startDay.startsWith("2026-11")));
-  assert.deepEqual(await app.read("2026-10"), october);
-  await app.settle();
-  assert.equal(app.requests, 1);
-  assert.equal(app.entries.size, 3, "feed and both month results persist independently");
+  assert.equal(app.reads, 1);
+  assert.equal(app.entries.size, 1);
 });
 
-test("page and API bundles share cache keys even when their callback source is renamed", async t => {
-  const app = harness(t);
-  const apiRead = loadService(compiledService.replace(/\bsource\b/g, "renamedSource"));
-  const initial = await app.read("2026-10");
+test("unprepared historical months expand the durable source and cache just the result", async t => {
+  const source = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:history\r\nDTSTART;TZID=America/Los_Angeles:20011005T170000\r\nDTEND;TZID=America/Los_Angeles:20011005T180000\r\nSUMMARY:Historical practice\r\nEND:VEVENT\r\nEND:VCALENDAR";
+  const app = harness(t, { ...saved(null), compressed: gzipSync(source).toString("base64") });
+  const result = await app.read("2001-10");
   await app.settle();
-  assert.deepEqual(await app.read("2026-10", apiRead), initial);
+  assert.equal(result.events[0].title, "Historical practice");
+  assert.equal(result.events[0].startDay, "2001-10-05");
+  assert.deepEqual(await app.read("2001-10"), result);
   await app.settle();
-  assert.equal(app.requests, 1, "the second bundle reuses the feed snapshot");
-  assert.equal(app.entries.size, 2, "the month cache is also shared across bundles");
+  assert.equal(app.reads, 1);
+  const cached = JSON.parse([...app.entries.values()][0].value.data.body);
+  assert.equal(cached.compressed, undefined);
 });
 
-test("a feed larger than 2 MB is compressed losslessly below the cache limit", async t => {
-  const source = feed("Practice", "calendar history ".repeat(180000));
-  assert.ok(Buffer.byteLength(source) > 2 * 1024 * 1024);
-  const app = harness(t, source);
-  assert.ok((await app.read("2026-10")).length > 0);
-  await app.settle();
-  const snapshot = [...app.entries.values()].map(entry => JSON.parse(entry.value.data.body)).find(value => value.compressed);
-  assert.equal(gunzipSync(Buffer.from(snapshot.compressed, "base64")).toString(), source);
-  assert.equal(snapshot.revision, createHash("sha256").update(source).digest("hex"));
-});
-
-test("stale events return while the feed refreshes, then all months use its new revision", async t => {
+test("slow database revalidation returns saved events and eventually picks up the sync", async t => {
   const app = harness(t);
-  await app.read("2026-10");
-  await app.read("2026-11");
+  await app.read();
   await app.settle();
-  app.advance(300001);
+  app.advance(60001);
   let release;
-  app.upstream(() => new Promise(resolve => { release = resolve; }));
-  const stale = await app.read("2026-10");
-  assert.equal(stale[0].title, "Practice", "the response does not await Google");
+  app.backend(() => new Promise(resolve => { release = resolve; }));
+  assert.equal((await app.read()).events[0].title, "Practice");
   assert.equal(typeof release, "function");
-  release(new Response(feed("Practice moved")));
+  release(saved([{ ...practice, title: "Practice moved" }]));
   await app.settle();
-  assert.equal((await app.read("2026-10"))[0].title, "Practice moved");
-  assert.equal((await app.read("2026-11"))[0].title, "Practice moved");
+  assert.equal((await app.read()).events[0].title, "Practice moved");
   await app.settle();
-  assert.equal(app.requests, 2);
 });
 
-test("failed and malformed refreshes preserve the last valid snapshot, including for a new month", async t => {
+test("database refresh failure preserves events while freshness continues aging", async t => {
   const app = harness(t);
-  await app.read("2026-10");
+  await app.read();
   await app.settle();
-  const originalError = console.error;
   const errors = [];
-  console.error = (...args) => errors.push(args);
-  t.after(() => { console.error = originalError; });
-  for (const callback of [
-    async () => new Response("Unavailable", { status: 503 }),
-    async () => new Response("<html>Sign in</html>"),
-    async () => new Response("BEGIN:VCALENDAR\r\nVERSION:2.0"),
-    async () => { throw new DOMException("Timed out", "TimeoutError"); },
-  ]) {
-    app.advance(300001);
-    app.upstream(callback);
-    assert.equal((await app.read("2026-10"))[0].title, "Practice");
-    await app.settle();
-    assert.equal((await app.read("2026-11"))[0].title, "Practice");
-    await app.settle();
-  }
-  assert.ok(errors.length >= 4, "Next reports failed background refreshes");
-  app.upstream(async () => new Response(feed("Recovered")));
-  await app.read("2026-10");
+  t.mock.method(console, "error", (...args) => errors.push(args));
+  app.backend(async () => { throw new Error("Database unavailable"); });
+  app.advance(31 * 60000);
+  const result = await app.read();
   await app.settle();
-  assert.equal((await app.read("2026-10"))[0].title, "Recovered");
+  assert.deepEqual(result.events, [practice]);
+  assert.equal(result.syncedAt, syncedAt);
+  assert.equal(result.stale, true);
+  assert.equal(errors.length, 1);
+  app.backend(async () => ({ ...saved([]), syncedAt: new Date(Date.now()).toISOString() }));
+  await app.read();
+  await app.settle();
+  assert.deepEqual((await app.read()).events, [], "a successful empty month replaces obsolete events");
+  assert.equal((await app.read()).stale, false);
   await app.settle();
 });
 
-test("an empty cache propagates upstream errors and does not cache failures", async t => {
-  const app = harness(t);
-  app.upstream(async () => new Response("Unavailable", { status: 503 }));
-  await assert.rejects(app.read("2026-10"), /Calendar returned 503/);
-  app.upstream(async () => new Response("BEGIN:VCALENDAR\r\nVERSION:2.0"));
-  await assert.rejects(app.read("2026-10"), /Invalid calendar response/);
-  app.upstream(async () => { throw new DOMException("Timed out", "TimeoutError"); });
-  await assert.rejects(app.read("2026-10"), /Timed out/);
+test("an unseeded or unavailable database fails without on-demand Google fallback or poisoned cache", async t => {
+  const app = harness(t, null);
+  await assert.rejects(app.read(), /first background sync/);
+  app.backend(async () => { throw new Error("Database unavailable"); });
+  await assert.rejects(app.read(), /Database unavailable/);
   assert.equal(app.entries.size, 0);
-  app.upstream(async () => new Response(feed()));
-  assert.ok((await app.read("2026-10")).length > 0);
+  app.backend(async () => saved([]));
+  assert.deepEqual((await app.read()).events, []);
   await app.settle();
 });

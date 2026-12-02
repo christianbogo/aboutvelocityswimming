@@ -13,6 +13,8 @@
 .filters input::placeholder { color: var(--text-muted); opacity: .8; }
 .filters input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .clear { flex-shrink: 0; background: transparent; color: var(--green); padding: .8rem .25rem; min-height: 46px; font-size: .85rem; }
+.freshness { padding: .8rem 2rem; background: color-mix(in srgb, var(--amber) 10%, var(--background)); color: var(--text-muted); font-size: .8rem; line-height: 1.6; }
+.freshness button, .freshness a { background: transparent; color: var(--green); text-decoration: underline; font: inherit; }
 .filterNote { padding: .8rem 2rem; background: var(--background-alt); color: var(--text-muted); font-size: .8rem; line-height: 1.6; }
 .filterNote button { display: inline; background: transparent; color: var(--green); text-decoration: underline; font: inherit; }
 .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 2rem; }
@@ -120,6 +122,6 @@
   .agendaDetails strong { font-size: .85rem; }
   .agendaDetails > span { font-size: .7rem; }
   .detailArrow { display: none; }
-  .footer, .filterNote { padding: 1.25rem; }
+  .footer, .filterNote, .freshness { padding: 1.25rem; }
   .dialog { padding: 1.5rem; }
 }

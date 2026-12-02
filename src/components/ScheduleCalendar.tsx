@@ -1,12 +1,29 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CALENDAR_TIME_ZONE, CALENDAR_URL, eventsOnDay, monthDays, type CalendarEvent } from "@/lib/calendar-shared";
 import styles from "./ScheduleCalendar.module.css";
 
 const timeFormatter = new Intl.DateTimeFormat("en-US", { timeZone: CALENDAR_TIME_ZONE, hour: "numeric", minute: "2-digit" });
 const dayFormatter = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
 const monthFormatter = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
+const REFRESH_INTERVAL = 5 * 60 * 1000;
+const MAX_CACHED_MONTHS = 9;
+const updatedFormatter = new Intl.DateTimeFormat("en-US", { timeZone: CALENDAR_TIME_ZONE, month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+type MonthResult = {
+  events?: CalendarEvent[];
+  syncedAt?: string;
+  stale?: boolean;
+  error?: string;
+  checkedAt: number;
+};
+
+function adjacentMonth(month: string, direction: number): string | null {
+  const [year, number] = month.split("-").map(Number);
+  const value = new Date(Date.UTC(year, number - 1 + direction, 1)).toISOString().slice(0, 7);
+  return value >= "1900-01" && value <= "2099-12" ? value : null;
+}
+
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function timeLabel(event: CalendarEvent) {
@@ -30,49 +47,113 @@ function groupByStart(events: CalendarEvent[]): CalendarEvent[][] {
   return [...groups.values()];
 }
 
-export default function ScheduleCalendar({ initialMonth, today, initialEvents, initialError }: {
+export default function ScheduleCalendar({ initialMonth, today, initialEvents, initialError, initialSyncedAt, initialStale }: {
   initialMonth: string;
   today: string;
   initialEvents: CalendarEvent[];
   initialError?: string;
+  initialSyncedAt?: string;
+  initialStale?: boolean;
 }) {
   const [month, setMonth] = useState(initialMonth);
   const [view, setView] = useState<"month" | "agenda">("month");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [result, setResult] = useState<{ month: string; events: CalendarEvent[]; error?: string } | null>(() => ({ month: initialMonth, events: initialEvents, error: initialError }));
-  const [attempt, setAttempt] = useState(0);
+  const [cache, setCache] = useState(() => new Map<string, MonthResult>([[initialMonth, {
+    events: initialError ? undefined : initialEvents,
+    syncedAt: initialSyncedAt,
+    stale: initialStale,
+    error: initialError,
+    checkedAt: Date.now(),
+  }]]));
+  const cacheRef = useRef(cache);
+  const requests = useRef(new Map<string, { controller: AbortController; promise: Promise<void> }>());
+  const activeMonth = useRef(initialMonth);
   const [selected, setSelected] = useState<CalendarEvent | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const hasRequested = useRef(false);
 
-  useEffect(() => {
-    // The initial month (including its error state) was already loaded by the
-    // server. Only navigation or an explicit retry needs a browser request.
-    if (month !== initialMonth || attempt > 0) hasRequested.current = true;
-    if (!hasRequested.current) return;
+  const loadMonth = useCallback((target: string, force = false): Promise<void> => {
+    const pending = requests.current.get(target);
+    if (pending) return pending.promise;
+    const previous = cacheRef.current.get(target);
+    if (!force && previous && Date.now() - previous.checkedAt < REFRESH_INTERVAL) return Promise.resolve();
     const controller = new AbortController();
-    async function load() {
+    const request = { controller, promise: Promise.resolve() };
+    let timedOut = false;
+    const timeout = window.setTimeout(() => {
+      if (!controller.signal.aborted) { timedOut = true; controller.abort(); }
+    }, 15000);
+    request.promise = (async () => {
+      let next: MonthResult;
       try {
-        const response = await fetch(`/api/calendar?month=${month}`, { signal: controller.signal });
+        const response = await fetch(`/api/calendar?month=${target}`, { signal: controller.signal });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Unable to load the calendar.");
-        if (!controller.signal.aborted) setResult({ month, events: data.events });
+        if (!Array.isArray(data.events) || typeof data.syncedAt !== "string" || !Number.isFinite(Date.parse(data.syncedAt))) {
+          throw new Error("Unable to load the calendar.");
+        }
+        next = { events: data.events, syncedAt: data.syncedAt, stale: data.stale === true, checkedAt: Date.now() };
       } catch (error) {
-        if (!controller.signal.aborted) setResult({ month, events: [], error: error instanceof Error ? error.message : "Unable to load the calendar." });
+        if (controller.signal.aborted && !timedOut) return;
+        // Retain even an empty successful month when a later refresh fails.
+        next = { ...previous, checkedAt: Date.now(), error: timedOut ? "Calendar refresh took too long. Please try again." : error instanceof Error ? error.message : "Unable to load the calendar." };
       }
+      if (controller.signal.aborted && !timedOut) return;
+      const updated = new Map(cacheRef.current);
+      updated.delete(target);
+      updated.set(target, next);
+      // Keep the displayed month while bounding memory during long browsing sessions.
+      for (const key of updated.keys()) {
+        if (updated.size <= MAX_CACHED_MONTHS) break;
+        if (key !== activeMonth.current) updated.delete(key);
+      }
+      cacheRef.current = updated;
+      setCache(updated);
+    })().finally(() => {
+      window.clearTimeout(timeout);
+      if (requests.current.get(target) === request) requests.current.delete(target);
+    });
+    requests.current.set(target, request);
+    return request.promise;
+  }, []);
+
+  useEffect(() => {
+    const inFlight = requests.current;
+    return () => {
+      for (const { controller } of inFlight.values()) controller.abort();
+      inFlight.clear();
+    };
+  }, []);
+
+  useEffect(() => {
+    activeMonth.current = month;
+    void loadMonth(month);
+    for (const direction of [-1, 1]) {
+      const neighbor = adjacentMonth(month, direction);
+      if (neighbor) void loadMonth(neighbor);
     }
-    void load();
-    return () => controller.abort();
-  }, [month, attempt, initialMonth]);
+    const refresh = () => {
+      if (document.visibilityState === "visible") void loadMonth(month);
+    };
+    const timer = window.setInterval(refresh, REFRESH_INTERVAL);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [month, loadMonth]);
 
   useEffect(() => {
     if (selected) dialog.current?.showModal();
     else dialog.current?.close();
   }, [selected]);
 
-  const loading = result?.month !== month;
-  const events = useMemo(() => result?.month === month ? result.events : [], [result, month]);
+  const result = cache.get(month);
+  const loading = !result;
+  const events = useMemo(() => result?.events ?? [], [result]);
+  const hasSavedEvents = result?.events !== undefined;
+  const freshnessNotice = hasSavedEvents && (result.stale || result.error);
+  const updatedLabel = result?.syncedAt ? updatedFormatter.format(new Date(result.syncedAt)) : undefined;
   const days = monthDays(month);
   const filtered = useMemo(() => events.filter(event =>
     (!search.trim() || `${event.title} ${event.location} ${event.description}`.toLowerCase().includes(search.trim().toLowerCase())),
@@ -85,8 +166,8 @@ export default function ScheduleCalendar({ initialMonth, today, initialEvents, i
   const monthLabel = monthFormatter.format(new Date(`${month}-01T12:00:00Z`));
 
   function moveMonth(direction: number) {
-    const [year, number] = month.split("-").map(Number);
-    setMonth(new Date(Date.UTC(year, number - 1 + direction, 1)).toISOString().slice(0, 7));
+    const next = adjacentMonth(month, direction);
+    if (next) setMonth(next);
     setSelectedDay(null);
   }
 
@@ -108,6 +189,7 @@ export default function ScheduleCalendar({ initialMonth, today, initialEvents, i
           <div className={styles.views} role="group" aria-label="Calendar view"><button type="button" aria-pressed={view === "month"} onClick={() => setView("month")}>Month</button><button type="button" aria-pressed={view === "agenda"} onClick={() => setView("agenda")}>Agenda</button></div>
         </div>
       </div>
+      {freshnessNotice ? <p className={styles.freshness} role="status">Showing the last saved schedule{updatedLabel ? <> from <time dateTime={result.syncedAt}>{updatedLabel}</time></> : null}. Updates are temporarily delayed. <button type="button" onClick={() => void loadMonth(month, true)}>Check again</button> <a href={CALENDAR_URL} target="_blank" rel="noopener noreferrer">Check Google Calendar ↗</a></p> : null}
       {hasFilters ? <p className={styles.filterNote}>Showing matching events only. <button type="button" onClick={clearFilters}>Show all events</button> to check team notices and schedule changes.</p> : null}
 
       {view === "month" ? <div className={styles.mobilePicker}>
@@ -126,8 +208,8 @@ export default function ScheduleCalendar({ initialMonth, today, initialEvents, i
         </div>
       </div> : null}
 
-      {loading ? <div className={styles.message} aria-busy="true"><span className={styles.loadingDot} />Finding your time in the water…</div> : result?.error ? (
-        <div className={styles.message} role="alert"><h3>We couldn’t load the calendar.</h3><p>{result.error}</p><button type="button" onClick={() => { setResult(null); setAttempt(value => value + 1); }}>Try again</button><a href={CALENDAR_URL} target="_blank" rel="noopener noreferrer">Open Google Calendar ↗</a></div>
+      {loading ? <div className={styles.message} aria-busy="true"><span className={styles.loadingDot} />Finding your time in the water…</div> : result?.error && !hasSavedEvents ? (
+        <div className={styles.message} role="alert"><h3>We couldn’t load the calendar.</h3><p>{result.error}</p><button type="button" onClick={() => void loadMonth(month, true)}>Try again</button><a href={CALENDAR_URL} target="_blank" rel="noopener noreferrer">Open Google Calendar ↗</a></div>
       ) : (
         <>
           {view === "month" ? <div className={styles.monthGrid}>
@@ -152,7 +234,7 @@ export default function ScheduleCalendar({ initialMonth, today, initialEvents, i
         </>
       )}
 
-      <div className={styles.footer}><div className={styles.legend}><span><i className={styles.practiceDot} />Practice &amp; team events</span><span><i className={styles.meetDot} />Meets</span><span><i className={styles.noticeDot} />Schedule notices</span></div><p>Updated from the team’s Google Calendar.</p></div>
+      <div className={styles.footer}><div className={styles.legend}><span><i className={styles.practiceDot} />Practice &amp; team events</span><span><i className={styles.meetDot} />Meets</span><span><i className={styles.noticeDot} />Schedule notices</span></div><p>{updatedLabel ? <>Updated <time dateTime={result?.syncedAt}>{updatedLabel}</time>.</> : "Updated from the team’s Google Calendar."}</p></div>
       <noscript><p className={styles.message}>Enable JavaScript to browse and filter events, or <a href={CALENDAR_URL}>view the team calendar in Google Calendar</a>.</p></noscript>
 
       <dialog ref={dialog} className={styles.dialog} onClose={() => setSelected(null)} aria-labelledby="event-title">

@@ -1,5 +1,5 @@
 import { CALENDAR_LOAD_ERROR } from "@/lib/calendar-shared";
-import { getMonthEvents } from "@/lib/calendar-server";
+import { getMonthCalendar } from "@/lib/calendar-server";
 
 export async function GET(request: Request) {
   const month = new URL(request.url).searchParams.get("month");
@@ -7,8 +7,8 @@ export async function GET(request: Request) {
     return Response.json({ error: "Choose a valid calendar month." }, { status: 400 });
   }
   try {
-    const events = await getMonthEvents(month);
-    return Response.json({ events }, { headers: { "Cache-Control": "public, max-age=60, s-maxage=300" } });
+    const calendar = await getMonthCalendar(month);
+    return Response.json(calendar, { headers: { "Cache-Control": "public, max-age=30, s-maxage=60" } });
   } catch (error) {
     console.error("Unable to load Velocity calendar", error);
     return Response.json({ error: CALENDAR_LOAD_ERROR }, { status: 502 });

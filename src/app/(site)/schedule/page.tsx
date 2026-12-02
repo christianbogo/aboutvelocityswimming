@@ -5,7 +5,7 @@ import Footer from "@/components/Footer";
 import styles from "@/components/ScheduleCalendar.module.css";
 import ScheduleCalendar from "@/components/ScheduleCalendar";
 import { CALENDAR_LOAD_ERROR, calendarDate, type CalendarEvent } from "@/lib/calendar-shared";
-import { getMonthEvents } from "@/lib/calendar-server";
+import { getMonthCalendar } from "@/lib/calendar-server";
 
 export const metadata: Metadata = {
   title: "Schedule | Velocity Swimming",
@@ -32,11 +32,16 @@ async function InitialCalendar() {
   const initialMonth = today.slice(0, 7);
   let events: CalendarEvent[] = [];
   let error: string | undefined;
+  let syncedAt: string | undefined;
+  let stale = false;
   try {
-    events = await getMonthEvents(initialMonth);
+    const calendar = await getMonthCalendar(initialMonth);
+    events = calendar.events;
+    syncedAt = calendar.syncedAt;
+    stale = calendar.stale;
   } catch (cause) {
     console.error("Unable to load Velocity calendar", cause);
     error = CALENDAR_LOAD_ERROR;
   }
-  return <ScheduleCalendar initialMonth={initialMonth} today={today} initialEvents={events} initialError={error} />;
+  return <ScheduleCalendar initialMonth={initialMonth} today={today} initialEvents={events} initialError={error} initialSyncedAt={syncedAt} initialStale={stale} />;
 }
