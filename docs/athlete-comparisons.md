@@ -9,7 +9,7 @@ An athlete's Highlights page shows up to five swimmers with comparable performan
 3. Break ties, including events with no achieved standard, by standing among all published athletes in that event, course, gender and age group. Sort by (1 + number faster) / (1 + number in group), lowest first. This gives first of 100 more weight than first of two. Remaining ties use distance, event code and course.
 4. Keep up to three event/course pairs. The card lists the actual selections. Historical peer standing can break ties differently from the team rank shown on the Highlights event cards.
 
-Only eligible individual times from public athletes and visible teams enter the calculation. DQs, other non-finishes, ordinary relay legs, splits, 25-distance events, future swims, flagged results and swims from flagged parent relays are excluded. Eligible relay leadoffs can supply an individual best. Age and gender come from published swims. An athlete with conflicting genders across eligible swims is excluded until the records are reconciled.
+Only eligible individual times from public athletes and visible teams enter the calculation. DQs, other non-finishes, ordinary relay legs, splits, 25-distance events, future swims, flagged results and swims from flagged parent relays are excluded. Eligible relay leadoffs can supply an individual best. Age and gender come from published swims. For swimmers with F and X records, only F-coded swims count. For swimmers with M and X records, only M-coded swims count. Swimmers with only X records can match each other. An athlete with both F and M records is excluded until the conflicting records are reconciled.
 
 ## Ranking the rivals
 

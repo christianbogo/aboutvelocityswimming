@@ -286,3 +286,29 @@ test("without applicable cuts, event strength uses all-time standing within each
     FROM jsonb_array_elements(public.athlete_comparisons('comparison-a')->'topEvents') WITH ORDINALITY)
     = array['100_BK','100_FR','100_FL'],'cohort standings are 1/5, 1/4, 1/2 and 3/4');
 `));
+
+test("mixed-coded swims preserve F and M profiles while X-only swimmers match one another", () => check(`
+  DELETE FROM public.public_swims;
+  SELECT pg_temp.athlete(id) FROM (VALUES ('f-x'),('f-only'),('m-x'),('m-only'),
+    ('x-only-1'),('x-only-2'),('ambiguous')) athletes(id);
+  SELECT pg_temp.swim(id || '-' || gender,id,'100_FR',ms,'comparison-one',jsonb_build_object('gender',gender))
+    FROM (VALUES ('f-x','F',60000),('f-x','X',50000),('f-only','F',60000),
+                 ('m-x','M',59000),('m-x','X',50000),('m-only','M',59000),
+                 ('x-only-1','X',50000),('x-only-2','X',50000),
+                 ('ambiguous','F',60000),('ambiguous','M',59000)) races(id,gender,ms);
+  SELECT pg_temp.refresh_all();
+
+  -- The faster X-coded races would change the score or opponent if included.
+  SELECT pg_temp.check_ok(
+    result->>'status'='ready' AND jsonb_array_length(result->'nemeses')=1
+      AND result#>>'{nemeses,0,athleteId}'=opponent
+      AND (result#>>'{nemeses,0,qualityScore}')::numeric=100
+      AND (result#>>'{nemeses,0,closestEvent,yourTime}')::integer=expected_time,
+    id || ' must have only its same-category opponent and best time')
+  FROM (VALUES ('f-x','f-only',60000),('m-x','m-only',59000),('x-only-1','x-only-2',50000))
+    expected(id,opponent,expected_time)
+  CROSS JOIN LATERAL public.athlete_comparisons(id,'SCY') result;
+
+  SELECT pg_temp.check_ok(public.athlete_comparisons('ambiguous','SCY')->'topEvents'='[]'::jsonb,
+    'both F and M records still require reconciliation');
+`));
