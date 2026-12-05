@@ -172,4 +172,19 @@ describe("Coach report text", () => {
     expect(text).toMatch(/official/i);
     expect(text).not.toContain("private-result-id");
   });
+  it("copies the actual Boise bonus event time rather than its alternate-distance comparison", () => {
+    const boise = coachMeets.find((item): item is MeetDefinition => item.id === "wz-scy-seniors-boise-2027" && item.state !== "scheduled")!;
+    const result = rows([
+      swim("50_FR_SCY", 26090, { id: "qualifier" }),
+      swim("100_FL_SCY", 62000, { id: "comparison" }),
+      swim("50_FL_SCM", 40000, { id: "entry", officialAssumed: true }),
+    ], boise);
+    const bonusText = formatGroupReport(boise, result, "bonuses", options);
+    expect(bonusText).toContain("50 fly: 40.00 SCM; verify time");
+    expect(bonusText).not.toContain("50 fly: 1:02.00");
+    expect(formatGroupReport(boise, result, "close", options)).toContain("50 fly: 1:02.00 SCY (100y fly); cut 1:01.09 SCY");
+    for (const text of [bonusText, formatTeamReport(boise, result, options), formatEventReport(boise, result, "50-fly", options), formatAthleteReport(boise, result[0], options)]) {
+      expect(text).toContain(boise.reportNotice);
+    }
+  });
 });

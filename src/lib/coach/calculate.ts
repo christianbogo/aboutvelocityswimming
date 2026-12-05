@@ -44,7 +44,7 @@ function assess(event: MeetEvent, athlete: CoachAthlete, swims: CoachSwim[], rul
   if (cuts === "unknown" || !athlete.athleteId || !athlete.gender) return { ...empty, status: "unknown" };
 
   const maximum = rules.qualificationMode === "maximum";
-  const entrySwim = maximum ? swims.filter(swim => swim.gender === athlete.gender && event.entryEventCodes?.includes(swim.eventCode))
+  const entrySwim = event.entryEventCodes ? swims.filter(swim => swim.gender === athlete.gender && event.entryEventCodes?.includes(swim.eventCode))
     .sort((a, b) => coursePriority(a) - coursePriority(b) || a.timeMs - b.timeMs || b.date.localeCompare(a.date))[0] ?? null : null;
   const candidates = cuts.flatMap(cut => swims.filter(swim => swim.eventCode === cut.eventCode && swim.gender === cut.gender)
     .map(swim => ({ cut, swim, gapMs: swim.timeMs - cut.timeMs, gapPercent: (swim.timeMs - cut.timeMs) / cut.timeMs * 100 })));
@@ -61,8 +61,9 @@ function assess(event: MeetEvent, athlete: CoachAthlete, swims: CoachSwim[], rul
     if (!selected) return { ...empty, cut: defaultCut, entrySwim, status: "eligible" };
     return { ...empty, ...selected, entrySwim, status: selected.gapPercent <= rules.closePercent ? "close" : "eligible" };
   }
-  if (!selected) return { ...empty, cut: defaultCut, status: cuts.length ? "no-time" : "outside" };
-  return { ...empty, ...selected, status: hits.length ? "qualified" : selected.gapPercent <= rules.closePercent ? "close" : "outside" };
+  const entry = event.entryEventCodes ? { entrySwim } : {};
+  if (!selected) return { ...empty, ...entry, cut: defaultCut, status: cuts.length ? "no-time" : "outside" };
+  return { ...empty, ...entry, ...selected, status: hits.length ? "qualified" : selected.gapPercent <= rules.closePercent ? "close" : "outside" };
 }
 
 export function buildMeetReport(meet: MeetDefinition, snapshot: CoachSnapshot, today = coachToday()): MeetReport {
@@ -83,9 +84,11 @@ export function buildMeetReport(meet: MeetDefinition, snapshot: CoachSnapshot, t
     const bonusLimit = qualifiedCount >= meet.rules.bonusRequiresQualified ? meet.rules.bonusLimit : 0;
     for (let index = 0; index < events.length; index++) {
       const event = events[index];
+      // An alternate-distance qualifier can open an event without providing its bonus seed time.
+      const bonusSwim = meet.events[index].entryEventCodes ? event.entrySwim : event.swim;
       event.bonusEligible = bonusLimit > 0 && meet.events[index].bonusAllowed && event.cut !== null &&
         event.status !== "qualified" && event.status !== "unknown" &&
-        (event.swim !== null || (event.status === "no-time" && meet.rules.bonusNoTime));
+        (bonusSwim != null || (event.status === "no-time" && meet.rules.bonusNoTime));
     }
     const issues: string[] = [];
     if (!athlete.athleteId) issues.push("No linked results profile.");

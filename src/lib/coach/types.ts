@@ -16,6 +16,7 @@ export interface MeetDefinition {
     qualificationMode?: "minimum" | "maximum"; estimatedEntryTimes?: boolean;
     dailyIndividualLimits?: Record<string, number>; meetIndividualLimit?: number;
   };
+  reportNotice?: string;
   notes: string[]; events: MeetEvent[];
 }
 export interface ScheduledMeet extends Pick<MeetDefinition, "id" | "name" | "shortName" | "startDate" | "endDate" | "location" | "source" | "notes"> {

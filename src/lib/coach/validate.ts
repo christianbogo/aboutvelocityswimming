@@ -29,6 +29,7 @@ export function validateMeet(value: unknown): asserts value is CoachMeet {
     return;
   }
   if (meet.state !== undefined && meet.state !== "reviewed") fail("invalid meet state");
+  if (meet.reportNotice !== undefined && !text(meet.reportNotice)) fail("reportNotice must be a nonempty string");
   if (typeof meet.entryDeadline !== "string" || !/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(meet.entryDeadline) || !Number.isFinite(Date.parse(meet.entryDeadline))) fail("entryDeadline must include a timezone");
   for (const key of ["qualificationStart", "qualificationEnd"]) if (meet[key] !== null && !date(meet[key])) fail(`${key} must be a date or null`);
   if (meet.qualificationStart && meet.qualificationEnd && (meet.qualificationStart as string) > (meet.qualificationEnd as string)) fail("qualifying window is reversed");
@@ -55,7 +56,7 @@ export function validateMeet(value: unknown): asserts value is CoachMeet {
     seen.add(entry.id as string);
     if ((entry.day as string) < (meet.startDate as string) || (entry.day as string) > (meet.endDate as string)) fail(`event ${entry.id} is outside meet dates`);
     if (!validAgeRange(entry)) fail(`invalid event age range in ${entry.id}`);
-    if (maximum && (!Array.isArray(entry.entryEventCodes) || !entry.entryEventCodes.length ||
+    if ((maximum || entry.entryEventCodes !== undefined) && (!Array.isArray(entry.entryEventCodes) || !entry.entryEventCodes.length ||
       !entry.entryEventCodes.every(eventCode) || new Set(entry.entryEventCodes).size !== entry.entryEventCodes.length)) fail(`event ${entry.id} needs valid entry event codes`);
     if (!Array.isArray(entry.cuts) || (!maximum && !entry.cuts.length)) fail(`event ${entry.id} needs cuts`);
     const cutKeys = new Set<string>();

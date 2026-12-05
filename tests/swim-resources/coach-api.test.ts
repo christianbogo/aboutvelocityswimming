@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn() }));
 vi.mock("server-only", () => ({}));
@@ -8,9 +8,11 @@ import { coachMeets } from "@/lib/coach/meets";
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
   mocks.getUser.mockResolvedValue({ data: { user: { email: "coach@velocity-swimming.com", email_confirmed_at: "2026-12-01" } }, error: null });
   mocks.rpc.mockResolvedValue({ data: { athletes: [], swims: [], latestSwimDate: null }, error: null });
 });
+afterEach(() => vi.restoreAllMocks());
 
 describe("Coach API defense in depth", () => {
   it("requires verified allowed identity even without the proxy", async () => {
@@ -50,10 +52,14 @@ describe("Coach API defense in depth", () => {
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
   it("fails closed with no stale report on a database or identity failure", async () => {
-    mocks.rpc.mockResolvedValue({ data: null, error: { message: "private schema detail" } });
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "57014", message: "private schema detail" } });
     let response = await GET(new Request("https://velocity.test/api/coach"));
     expect(response.status).toBe(503);
     expect(await response.text()).not.toContain("private schema detail");
+    expect(console.error).toHaveBeenCalledWith("[velocity:coach] report failed", {
+      code: "57014", durationMs: expect.any(Number),
+    });
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("private schema detail");
     mocks.getUser.mockRejectedValue(new Error("Auth unavailable"));
     response = await GET(new Request("https://velocity.test/api/coach"));
     expect(response.status).toBe(503);

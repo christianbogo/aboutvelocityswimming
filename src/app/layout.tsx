@@ -26,6 +26,7 @@ const bebas = Bebas_Neue({
   subsets: ["latin"],
   variable: "--font-bebas",
   display: "swap",
+  preload: false,
 });
 
 export const viewport: Viewport = {

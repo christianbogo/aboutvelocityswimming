@@ -67,7 +67,8 @@ function details(meet: MeetDefinition, definition: MeetEvent, event: EventAssess
   const parts: string[] = [];
   const comparison = event.swim;
   if (kind === "bonuses") {
-    parts.push(comparison ? swimText(comparison, definition) : meet.rules.bonusNoTime ? "NT (no time)" : "no recorded time");
+    const bonusSwim = definition.entryEventCodes ? event.entrySwim : comparison;
+    parts.push(bonusSwim ? swimText(bonusSwim, definition) : meet.rules.bonusNoTime ? "NT (no time)" : "no recorded time");
   } else if (maximum(meet) && kind === "qualified") {
     parts.push(event.entrySwim ? `entry ${swimText(event.entrySwim, definition)}` : "estimated entry time needed");
     if (comparison && comparison.id !== event.entrySwim?.id) parts.push(`comparison ${swimText(comparison, definition)}`);
@@ -87,7 +88,7 @@ function header(meet: MeetDefinition, label: string, options: ReportTextOptions)
   const asOf = Number.isFinite(stamp.getTime()) ? stamp.toLocaleString("en-US", {
     timeZone: "America/Los_Angeles", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
   }) + " Pacific" : "time unavailable";
-  return [clean(meet.name), label, `${date(meet.startDate)} - ${date(meet.endDate)}`, `Report as of ${asOf}. Latest recorded swim: ${options.latestSwimDate ? date(options.latestSwimDate) : "unavailable"}.`].join("\n");
+  return [clean(meet.name), label, `${date(meet.startDate)} - ${date(meet.endDate)}`, `Report as of ${asOf}. Latest recorded swim: ${options.latestSwimDate ? date(options.latestSwimDate) : "unavailable"}.`, meet.reportNotice ? clean(meet.reportNotice) : ""].filter(Boolean).join("\n");
 }
 function entryLimits(meet: MeetDefinition) {
   const daily = meet.rules.dailyIndividualLimits

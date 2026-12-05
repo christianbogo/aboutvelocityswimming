@@ -50,6 +50,23 @@ do $$ declare report jsonb; begin
   report := public.coach_snapshot('2027-01-14','2026-01-01','2026-01-01');
   assert exists(select 1 from jsonb_array_elements(report->'swims') s where s->>'id'='recent' and (s->>'officialAssumed')::boolean and s->>'sourceUrl'='https://example.com/result');
 end $$;
+-- Multiple roster links must not multiply history, and unrelated archive rows
+-- must not change bests, age evidence, or the latest eligible swim date.
+reset role;
+insert into public.workshare_athletes values ('second-link','Same swimmer','active','Juniors','swimmer',false);
+insert into private.velocity_rankable_swims
+select 'unrelated-'||n, 'unrelated-'||n, '50_FR_SCY', 'SCY', 10000, 'F', '2026-06-01',
+  '{"ageAtSwim":99,"meet":{"id":"jan"}}'::jsonb
+from generate_series(1,20000) n;
+analyze private.velocity_rankable_swims;
+set role authenticated;
+do $$ declare report jsonb; begin
+  report := public.coach_snapshot('2027-01-14');
+  assert jsonb_array_length(report->'athletes') = 4, 'Keep separate active roster entries';
+  assert jsonb_array_length(report->'swims') = 4, 'Read each linked history once without unrelated swimmers';
+  assert report->>'latestSwimDate' = '2026-01-01', 'Unrelated newer results do not change report freshness';
+  assert exists(select 1 from jsonb_array_elements(report->'athletes') a where a->>'id'='roster6' and a->>'ageMin'='11' and a->>'ageMax'='12');
+end $$;
 -- Changed database rows change the next report, with no precomputed report cache.
 reset role;
 update private.velocity_rankable_swims set time_ms=24000 where id='recent';

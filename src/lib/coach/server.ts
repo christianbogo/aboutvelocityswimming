@@ -1,6 +1,7 @@
 import "server-only";
 import { serverClient } from "@/lib/supabase/server";
 import { isCoach } from "@/lib/tools-access";
+import { diagnosticCode } from "@/lib/request-diagnostics";
 import type { CoachSnapshot, MeetDefinition } from "./types";
 
 export function coachResponse(body: unknown, status = 200) {
@@ -29,6 +30,8 @@ export async function readCoachSnapshot(client: Awaited<ReturnType<typeof server
     qualification_start: meet.qualificationStart,
     qualification_end: meet.qualificationEnd,
   });
-  if (error || !data) throw new Error("Coach results are unavailable. Please try again.");
+  if (error || !data) throw Object.assign(new Error("Coach results are unavailable. Please try again."), {
+    code: error ? diagnosticCode(error) : "EMPTY_SNAPSHOT",
+  });
   return data;
 }

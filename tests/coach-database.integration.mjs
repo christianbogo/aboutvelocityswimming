@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { localDatabaseContainer } from "../scripts/local-supabase.mjs";
 
 test("Coach database authorization and live snapshot", () => {
@@ -15,8 +15,12 @@ test("Coach database authorization and live snapshot", () => {
     const setup = readFileSync(new URL("./coach-database.setup.sql", import.meta.url), "utf8");
     const migration = readFileSync(new URL("../supabase/migrations/20261201192759_coach_meet_reports.sql", import.meta.url), "utf8");
     const ageMigration = readFileSync(new URL("../supabase/migrations/20261201224916_coach_snapshot_meet_ages_and_scm.sql", import.meta.url), "utf8");
+    const migrationDirectory = new URL("../supabase/migrations/", import.meta.url);
+    const rosterMigrationName = readdirSync(migrationDirectory).find(name => name.endsWith("_coach_snapshot_roster_scans.sql"));
+    assert.ok(rosterMigrationName, "The Coach roster-scan migration must be included in database tests.");
+    const rosterMigration = readFileSync(new URL(rosterMigrationName, migrationDirectory), "utf8");
     const assertions = readFileSync(new URL("./coach-database.integration.sql", import.meta.url), "utf8");
-    assert.match(query(database, setup + "\n" + migration + "\n" + ageMigration + "\n" + assertions), /Coach database passed/);
+    assert.match(query(database, [setup, migration, ageMigration, rosterMigration, assertions].join("\n")), /Coach database passed/);
   } finally {
     query("postgres", `drop database ${database};`);
   }

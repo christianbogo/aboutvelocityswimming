@@ -174,3 +174,63 @@ describe("2027 IES Junior Championships source review", () => {
     });
   });
 });
+
+describe("2027 Boise Senior Zones source review", () => {
+  const boise = coachMeets.find((candidate): candidate is MeetDefinition => candidate.state !== "scheduled" && candidate.id === "wz-scy-seniors-boise-2027")!;
+
+  it("offers the 16 scheduled events with SCY, SCM and LCM standards", () => {
+    expect(boise.events).toHaveLength(16);
+    expect(boise.events.some(item => item.id === "1000-free")).toBe(false);
+    expect(boise.events.flatMap(item => item.cuts)).toHaveLength(120);
+    expect(event([swim("200_IM_SCM", 150790)], "200-im", boise).status).toBe("qualified");
+    expect(event([swim("200_IM_SCM", 150800)], "200-im", boise).status).toBe("close");
+    expect(event([swim("200_IM_SCM", 136990, { gender: "M" })], "200-im", boise, { ...athlete, gender: "M" }).status).toBe("qualified");
+    expect(event([swim("800_FR_LCM", 605990)], "1650-free", boise).status).toBe("qualified");
+    expect(event([swim("1000_FR_SCY", 684190)], "1650-free", boise).status).toBe("qualified");
+  });
+
+  it("accepts corresponding 100-stroke qualifiers for the 50s", () => {
+    for (const [id, stroke, time] of [["50-back", "BK", 61390], ["50-breast", "BR", 70590], ["50-fly", "FL", 61090]] as const) {
+      expect(event([swim(`100_${stroke}_SCY`, time)], id, boise)).toMatchObject({ status: "qualified", entrySwim: null });
+    }
+  });
+
+  it("requires an actual event time for a bonus and retains it separately from an alternate-distance comparison", () => {
+    const swims = [swim("50_FR_SCY", 26090), swim("100_FL_SCY", 62000)];
+    expect(event(swims, "50-fly", boise)).toMatchObject({ status: "close", bonusEligible: false, entrySwim: null });
+    const entry = swim("50_FL_SCM", 40000, { officialAssumed: true });
+    expect(event([...swims, entry], "50-fly", boise)).toMatchObject({
+      status: "close", bonusEligible: true, swim: { eventCode: "100_FL_SCY" }, entrySwim: entry,
+    });
+    expect(report([...swims, entry], boise).athletes[0].issues).toContain("Some displayed swims have assumed official status; verify their source before entry.");
+    expect(report(swims, boise).athletes[0].bonusLimit).toBe(2);
+    expect(event(swims, "100-back", boise).bonusEligible).toBe(false);
+    expect(event([...swims, swim("400_IM_SCY", 400000)], "400-im", boise).bonusEligible).toBe(false);
+    expect(report([swim("50_FL_SCM", 40000)], boise).athletes[0].bonusLimit).toBe(0);
+  });
+
+  it("enforces age on opening day, including inferred ranges at the upper boundary", () => {
+    const swims = [swim("50_FR_SCY", 26090)];
+    expect(event(swims, "50-free", boise, { ...athlete, age: 19 }).status).toBe("qualified");
+    expect(event(swims, "50-free", boise, { ...athlete, age: 20 }).status).toBe("age-ineligible");
+    expect(event(swims, "50-free", boise, { ...athlete, age: null, ageMin: 18, ageMax: 19 }).status).toBe("qualified");
+    expect(event(swims, "50-free", boise, { ...athlete, age: null, ageMin: 19, ageMax: 20 }).status).toBe("unknown");
+    expect(event(swims, "50-free", boise, { ...athlete, age: null }).status).toBe("unknown");
+  });
+
+  it("uses the regular window and explicitly directs late first-time qualifiers to manual review", () => {
+    const statusOn = (date: string) => buildMeetReport(boise, {
+      athletes: [athlete], swims: [swim("50_FR_SCY", 26090, { date })], latestSwimDate: date,
+    }, "2027-03-31").athletes[0].events.find(item => item.eventId === "50-free")?.status;
+    for (const date of ["2025-10-01", "2027-03-22"]) expect(statusOn(date)).toBe("qualified");
+    for (const date of ["2025-09-30", "2027-03-23"]) expect(statusOn(date)).toBe("no-time");
+    expect(boise.notes[0]).toMatch(/First-time event qualifiers achieved March 23–28/);
+    expect(boise.notes[0]).toMatch(/not included in this report/);
+  });
+
+  it("validates explicit bonus entry event codes in minimum-time meets", () => {
+    const target = boise.events.find(item => item.id === "50-fly")!;
+    expect(() => validateMeet({ ...boise, events: [{ ...target, entryEventCodes: [] }] })).toThrow();
+    expect(() => validateMeet({ ...boise, events: [{ ...target, entryEventCodes: ["50_FL_CONVERTED"] }] })).toThrow();
+  });
+});
