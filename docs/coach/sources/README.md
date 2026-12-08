@@ -1,5 +1,15 @@
 # Coach meet sources
 
+## 2027 Mountain West Age Group Championships
+
+`2027 Mountain West Age Group Championships - MA.pdf` was retrieved December 8, 2026 from the [official host packet](https://icac-events.com/data/2027%20Mountain%20West%20Age%20Group%20Championships%20-%20MA.pdf), linked by the [host's 2027 meet page](https://icac-events.com/mwagc). Original filename and bytes are retained. SHA-256: `c9619c446725d3d8cbc1ca4d4159d2a202c6f94ae0c238c80c84e95a74f6be35`.
+
+Pages 1–2, 5 and 7–9 were visually reviewed for dates, entry rules, ages, event schedule and all 258 individual age/category/course cuts (132 SCY, 126 LCM). The table's merged cells and blank cells were checked explicitly. Relays remain in the source but are not calculated.
+
+`MWAGC Standards.pdf` is the [host's standalone standards sheet](https://icac-events.com/data/MWAGC%20Standards.pdf), retrieved the same day. SHA-256: `69e1b5383d2f265910573f329cfbd73568c32ccaaf5727f73751b14563e6c437`. Its single page agrees with packet page 9, including the 11–12 200 fly values that conflict with the Snake River copy. The report uses the host packet and discloses that discrepancy, absent SCM standards, and manual altitude review. See [Coach meet documentation](../../coach-meets.md) for the complete source interpretation and bonus policy.
+
+`2027-mountain-west-age-group-championships-qt-s---copy_062339.pdf` preserves the conflicting [Snake River standards copy](https://www.gomotionapp.com/wzsrslsc/UserFiles/File/SRS/2027%20Time%20Standards/2027-mountain-west-age-group-championships-qt-s---copy_062339.pdf), retrieved December 8, 2026. SHA-256: `e9224ce7db2a7b35dfa64bbc4f2af7ebc81d366e62d77d96ead7872b4877fa67`. The four differing cells are documented in the meet notes; the report does not substitute these values for the host packet.
+
 ## Washington Open
 
 `wa-open-27-announcement.pdf` is the six-page 2027 PN VAST 50th Annual Washington Open announcement, retrieved December 1, 2026 from the [Spokane Waves event-document mirror](https://www.gomotionapp.com/ieswat/__eventform__/1606327_47bef2a5-4e55-47be-a885-6b637bf4a0a6.pdf).

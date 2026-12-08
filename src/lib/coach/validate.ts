@@ -43,6 +43,14 @@ export function validateMeet(value: unknown): asserts value is CoachMeet {
   const maximum = rules.qualificationMode === "maximum";
   if (standardsOnly && (maximum || rules.bonusLimit !== 0 || rules.bonusNoTime !== false)) fail("published standards cannot establish bonus or maximum-time eligibility");
   if (maximum && (rules.bonusLimit !== 0 || typeof rules.estimatedEntryTimes !== "boolean")) fail("maximum-time meets need explicit estimate rules and no bonuses");
+  if (rules.bonusByQualifiedCount !== undefined) {
+    if (standardsOnly || maximum || !record(rules.bonusByQualifiedCount)) fail("invalid tiered bonus rules");
+    const tiers = Object.entries(rules.bonusByQualifiedCount as Record<string, unknown>);
+    if (!tiers.length || tiers.some(([count, limit]) => !/^[1-9]\d*$/.test(count) || !Number.isSafeInteger(Number(count)) ||
+      Number(count) < (rules.bonusRequiresQualified as number) || !integer(limit, 1) || limit > (rules.bonusLimit as number))) fail("invalid tiered bonus counts or limits");
+    if (Math.min(...tiers.map(([count]) => Number(count))) !== rules.bonusRequiresQualified ||
+      Math.max(...tiers.map(([, limit]) => limit as number)) !== rules.bonusLimit) fail("tiered bonus rules must match the minimum qualifiers and maximum bonus limit");
+  }
   if (rules.meetIndividualLimit !== undefined && !integer(rules.meetIndividualLimit, 1)) fail("invalid individual meet limit");
   if (rules.dailyIndividualLimits !== undefined) {
     if (!record(rules.dailyIndividualLimits)) fail("invalid daily individual limits");

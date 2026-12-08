@@ -99,10 +99,17 @@ export function entryLimits(meet: MeetDefinition) {
     : `${meet.rules.dailyIndividualLimit} individual events per day`;
   return `${daily}${meet.rules.meetIndividualLimit ? `; ${meet.rules.meetIndividualLimit} individual events total` : ""}.`;
 }
+export function bonusPolicy(meet: MeetDefinition) {
+  if (!meet.rules.bonusByQualifiedCount) return `Up to ${meet.rules.bonusLimit} bonuses with ${meet.rules.bonusRequiresQualified} qualifying event${meet.rules.bonusRequiresQualified === 1 ? "" : "s"}.`;
+  const tiers = Object.entries(meet.rules.bonusByQualifiedCount).sort(([a], [b]) => Number(a) - Number(b))
+    .map(([count, limit]) => `${count} qualifying event${count === "1" ? "" : "s"}: up to ${limit} bonus${limit === 1 ? "" : "es"}`);
+  return `${tiers.join("; ")}. No bonuses for other qualifying-event counts. Counts use recorded qualifying events; entry selections are not tracked.`;
+}
 function bonusNote(meet: MeetDefinition) {
   if (standardsOnly(meet)) return `Bonus rules pending; bonus eligibility is not assessed. ${entryLimits(meet)}`;
   if (meet.rules.bonusLimit === 0) return "This meet has no bonus events.";
-  return `Bonus options, not entries: up to ${meet.rules.bonusLimit} per swimmer with ${meet.rules.bonusRequiresQualified} qualifying event${meet.rules.bonusRequiresQualified === 1 ? "" : "s"}. ${entryLimits(meet)}${meet.rules.bonusNoTime ? " NT is allowed for eligible bonus events." : " A recorded time is required for bonus events."}`;
+  const policy = meet.rules.bonusByQualifiedCount ? bonusPolicy(meet) : `up to ${meet.rules.bonusLimit} per swimmer with ${meet.rules.bonusRequiresQualified} qualifying event${meet.rules.bonusRequiresQualified === 1 ? "" : "s"}.`;
+  return `Bonus options, not entries: ${policy} ${entryLimits(meet)}${meet.rules.bonusNoTime ? " NT is allowed for eligible bonus events." : " A recorded time is required for bonus events."}`;
 }
 function footer() {
   return "Based on team records; confirm times and meet eligibility before entry.";

@@ -18,6 +18,8 @@ export interface MeetDefinition {
   };
   rules: {
     bonusLimit: number; bonusRequiresQualified: number; dailyIndividualLimit: number | null; bonusNoTime: boolean; closePercent: number;
+    /** Exact recorded qualifier counts; omitted counts receive no bonuses. */
+    bonusByQualifiedCount?: Record<string, number>;
     qualificationMode?: "minimum" | "maximum"; estimatedEntryTimes?: boolean;
     dailyIndividualLimits?: Record<string, number>; meetIndividualLimit?: number;
   };

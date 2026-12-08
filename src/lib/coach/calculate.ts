@@ -113,7 +113,9 @@ export function buildMeetReport(meet: MeetDefinition, snapshot: CoachSnapshot, t
     const maximum = meet.rules.qualificationMode === "maximum";
     const qualifiedCount = events.filter(event => event.status === "qualified" || event.status === "eligible" || (maximum && event.status === "close")).length;
     const dequalifiedCount = events.filter(event => event.status === "dequalified").length;
-    const bonusLimit = qualifiedCount >= meet.rules.bonusRequiresQualified ? meet.rules.bonusLimit : 0;
+    const bonusLimit = meet.rules.bonusByQualifiedCount
+      ? meet.rules.bonusByQualifiedCount[String(qualifiedCount)] ?? 0
+      : qualifiedCount >= meet.rules.bonusRequiresQualified ? meet.rules.bonusLimit : 0;
     for (let index = 0; index < events.length; index++) {
       const event = events[index];
       // An alternate-distance qualifier can open an event without providing its bonus seed time.

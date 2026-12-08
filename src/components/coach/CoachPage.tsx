@@ -9,7 +9,7 @@ import adminStyles from "@/features/workshare/components/admin/Accounts.module.c
 import { Input } from "@/components/shared/Input";
 import { Button } from "@/components/shared/Button";
 import CopyReportButton from "./CopyReportButton";
-import { entryLimits, formatAthleteReport, formatEventReport, formatGroupReport, formatTeamReport, type ReportTextOptions } from "@/lib/coach/report-text";
+import { bonusPolicy, entryLimits, formatAthleteReport, formatEventReport, formatGroupReport, formatTeamReport, type ReportTextOptions } from "@/lib/coach/report-text";
 import { getVerificationItems, type VerificationItem } from "@/lib/coach/verification";
 
 type View = "qualified" | "close" | "dequalified" | "excluded" | "bonuses" | "review" | "all";
@@ -243,7 +243,7 @@ function CoachWorkspace({ owner, meets }: { owner: string; meets: CoachMeet[] })
       <Button type="button" onClick={() => void refresh()} disabled={pending}>{pending ? "Generating…" : "Generate Report"}</Button>
     </section> : <>
 
-      <div className={styles.meetHeading}><div><h2>{meet.name}</h2><p>{date(meet.startDate)} – {date(meet.endDate)} · {meet.location}</p></div><details className={styles.rules}><summary>{standardsOnly ? "Standards and pending rules" : "Meet rules"}</summary><div>{meet.entryDeadline ? <p>Entries close {date(meet.entryDeadline)}, {new Date(meet.entryDeadline).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" })} Pacific.</p> : <p>Meet entry deadline pending.</p>}{meet.rules.bonusLimit > 0 && <p>{meet.rules.bonusLimit} bonuses with {meet.rules.bonusRequiresQualified} qualifying event.</p>}
+      <div className={styles.meetHeading}><div><h2>{meet.name}</h2><p>{date(meet.startDate)} – {date(meet.endDate)} · {meet.location}</p></div><details className={styles.rules}><summary>{standardsOnly ? "Standards and pending rules" : "Meet rules"}</summary><div>{meet.entryDeadline ? <p>Entries close {date(meet.entryDeadline)}, {new Date(meet.entryDeadline).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" })} Pacific.</p> : <p>Meet entry deadline pending.</p>}{meet.rules.bonusLimit > 0 && <p>{bonusPolicy(meet)}</p>}
         <p>{entryLimits(meet)}</p><p>{meet.qualificationStart ? `Times from ${date(meet.qualificationStart)}` : "No qualifying start date stated"}{meet.qualificationEnd ? ` through ${date(meet.qualificationEnd)}.` : "."}</p>{meet.notes.map(note => <p key={note}>{note}</p>)}<p>{meet.source.url ? <a href={meet.source.url} target="_blank" rel="noreferrer">{standardsOnly ? "Published standards" : "Announcement"}</a> : meet.source.filename} · pages {meet.source.pages}</p></div></details></div>
       {meet.reportNotice ? <p className={styles.footnote}>{meet.reportNotice}</p> : null}
       {maximum && <p className={styles.footnote}>Close swimmers are still eligible for Juniors. The gap shows how much faster they need to swim to reach the dequalifying cut.</p>}
