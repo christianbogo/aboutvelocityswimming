@@ -101,7 +101,7 @@
 .eventChips { display: flex; flex: 1; flex-wrap: wrap; gap: 0.375rem; min-width: 0; }
 .badge { display: inline-block; padding: 0.125rem 0.55rem; border-radius: 1rem; font-size: 0.7rem; font-weight: 600; line-height: 1.5; background: var(--background-alt); color: var(--text-muted); white-space: nowrap; }
 .badge[data-status=Eligible], .badge[data-status=Qualified], .badge[data-status="Meets standard"] { color: var(--success-text); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
-.badge[data-status=Dequalified] { color: var(--error-text); background: var(--error-bg); }
+.badge[data-status=Dequalified], .badge[data-status=Ineligible] { color: var(--error-text); background: var(--error-bg); }
 .badge[data-status=Close] { color: #895a10; background: #fff5de; }
 .badge[data-status=Bonus] { color: #345c87; background: #edf4fc; }
 .badge[data-status="Bonus eligible"] { color: #345c87; background: #edf4fc; }

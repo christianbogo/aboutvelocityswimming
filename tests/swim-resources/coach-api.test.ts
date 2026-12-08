@@ -5,6 +5,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ serverClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc }) }));
 import { GET } from "@/app/api/coach/route";
 import { coachMeets } from "@/lib/coach/meets";
+import { readCoachSnapshot } from "@/lib/coach/server";
+import type { MeetDefinition } from "@/lib/coach/types";
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -15,6 +17,25 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("Coach API defense in depth", () => {
+  it("reads separate best-time snapshots when exclusion and entry windows differ", async () => {
+    const base = coachMeets.find((item): item is MeetDefinition => item.state !== "scheduled")!;
+    const meet: MeetDefinition = { ...base, qualificationStart: "2026-10-01", exclusion: {
+      label: "Sectional standard", minAge: 15, qualificationStart: null, qualificationEnd: null, source: base.source,
+      cuts: [{ gender: "F", eventCode: "50_FR_SCY", timeMs: 24000 }],
+    } };
+    const main = { athletes: [], swims: [{ id: "in-window-best" }], latestSwimDate: "2026-11-01" };
+    const exclusion = { athletes: [], swims: [{ id: "all-history-best" }], latestSwimDate: "2026-11-01" };
+    mocks.rpc.mockResolvedValueOnce({ data: main, error: null }).mockResolvedValueOnce({ data: exclusion, error: null });
+    const client = { rpc: mocks.rpc } as unknown as Parameters<typeof readCoachSnapshot>[0];
+    expect(await readCoachSnapshot(client, meet)).toEqual({ ...main, exclusionSwims: exclusion.swims });
+    expect(mocks.rpc).toHaveBeenNthCalledWith(1, "coach_snapshot", { meet_date: meet.startDate, qualification_start: "2026-10-01", qualification_end: null });
+    expect(mocks.rpc).toHaveBeenNthCalledWith(2, "coach_snapshot", { meet_date: meet.startDate, qualification_start: null, qualification_end: null });
+    mocks.rpc.mockReset().mockResolvedValue({ data: main, error: null });
+    await readCoachSnapshot(client, { ...meet, qualificationStart: null });
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    mocks.rpc.mockReset().mockResolvedValueOnce({ data: main, error: null }).mockResolvedValueOnce({ data: null, error: { code: "57014" } });
+    await expect(readCoachSnapshot(client, meet)).rejects.toThrow("Coach results are unavailable");
+  });
   it("requires verified allowed identity even without the proxy", async () => {
     for (const user of [null, { email: "admin@example.com", email_confirmed_at: "2026-12-01" }, { email: "coach@velocity-swimming.com" }, { email: "coach@velocity-swimming.com", email_confirmed_at: "2026-12-01", is_anonymous: true }]) {
       mocks.getUser.mockResolvedValue({ data: { user }, error: null });

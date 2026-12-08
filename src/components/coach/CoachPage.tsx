@@ -12,10 +12,11 @@ import CopyReportButton from "./CopyReportButton";
 import { entryLimits, formatAthleteReport, formatEventReport, formatGroupReport, formatTeamReport, type ReportTextOptions } from "@/lib/coach/report-text";
 import { getVerificationItems, type VerificationItem } from "@/lib/coach/verification";
 
-type View = "qualified" | "close" | "dequalified" | "bonuses" | "review" | "all";
-function reportViews(maximum: boolean, bonus: boolean, standardsOnly: boolean): [View, string][] {
+type View = "qualified" | "close" | "dequalified" | "excluded" | "bonuses" | "review" | "all";
+function reportViews(maximum: boolean, bonus: boolean, standardsOnly: boolean, hasExclusion: boolean): [View, string][] {
   const views: [View, string][] = [["qualified", standardsOnly ? "Meets standard" : maximum ? "Eligible" : "Qualified"]];
   if (maximum) views.push(["dequalified", "Dequalified"]);
+  if (hasExclusion) views.push(["excluded", "Ineligible"]);
   views.push(["close", "Close"]);
   if (bonus) views.push(["bonuses", "Bonuses"]);
   return [...views, ["review", "Verify"], ["all", "All athletes"]];
@@ -30,8 +31,9 @@ export function time(ms: number | null | undefined) {
   return `${seconds >= 60 ? `${Math.floor(seconds / 60)}:` : ""}${String(seconds % 60).padStart(seconds >= 60 ? 2 : 1, "0")}.${String(hundredths % 100).padStart(2, "0")}`;
 }
 function date(value: string) { return new Date(value.length === 10 ? `${value}T12:00:00Z` : value).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Los_Angeles" }); }
-function isClose(event: EventAssessment, percent: number) { return event.gapPercent != null && event.gapPercent > 0 && event.gapPercent <= percent; }
+function isClose(event: EventAssessment, percent: number) { return !["unknown", "age-ineligible", "meet-ineligible", "dequalified"].includes(event.status) && event.gapPercent != null && event.gapPercent > 0 && event.gapPercent <= percent; }
 function eventState(event: EventAssessment, percent: number, maximum: boolean, standardsOnly = false) {
+  if (event.status === "meet-ineligible") return "Ineligible";
   if (event.status === "qualified") return standardsOnly ? "Meets standard" : "Qualified";
   if (event.status === "dequalified") return "Dequalified";
   if (isClose(event, percent)) return "Close";
@@ -86,6 +88,15 @@ function AthleteDetail({ row, rows, meet, percent, copyOptions, review }: { row:
     return assessment && assessment.status !== "age-ineligible" ? [{ event, assessment }] : [];
   }).sort((a, b) => priority(a.assessment) - priority(b.assessment));
   return <div className={styles.detail}>
+    {row.meetExclusion && <section className={styles.notice} aria-label="Meet eligibility">
+      <h3>{row.meetExclusion.status === "excluded" ? "Ineligible for this meet" : "Verify meet eligibility"}</h3>
+      <p>{row.meetExclusion.reason}</p>
+      <ul className={styles.verificationList}>{row.meetExclusion.matches.map(({ swim, cut }) => {
+        const url = sourceLink(swim.sourceUrl);
+        return <li key={`${swim.id}:${cut.eventCode}`}><p>{swim.eventCode.replaceAll("_", " ")} · {time(swim.timeMs)} · exclusion cut {time(cut.timeMs)} {cut.eventCode.split("_").at(-1)}</p><p>{date(swim.date)} · {swim.meetName}</p>{swim.officialAssumed && <p>Verify official status: assumed during import.</p>}{url && <a href={url} target="_blank" rel="noreferrer">Result source</a>}</li>;
+      })}</ul>
+      {meet.exclusion?.source.url && <a href={meet.exclusion.source.url} target="_blank" rel="noreferrer">Exclusion standards</a>}
+    </section>}
     {verification.length > 0 && (review ? <section aria-label="Verification details"><h3>Verify</h3><VerificationDetails items={verification} /></section> : <details className={styles.verification}>
       <summary>{verification.length} {verification.length === 1 ? "check" : "checks"} to verify</summary><VerificationDetails items={verification} />
     </details>)}
@@ -170,13 +181,14 @@ function CoachWorkspace({ owner, meets }: { owner: string; meets: CoachMeet[] })
   const meet = selectedMeet?.state === "scheduled" ? undefined : selectedMeet;
   const maximum = meet?.rules.qualificationMode === "maximum";
   const standardsOnly = meet?.state === "standards-published";
-  const views = reportViews(maximum, Boolean(meet?.rules.bonusLimit), standardsOnly);
+  const views = reportViews(maximum, Boolean(meet?.rules.bonusLimit), standardsOnly, Boolean(meet?.exclusion));
   const rows = data?.report?.athletes ?? [];
   const copyOptions: ReportTextOptions = { closePercent: percent, refreshedAt: data?.refreshedAt ?? "", latestSwimDate: data?.report?.latestSwimDate ?? null };
   const verification = new Map(rows.map(row => [row.athlete.id, meet ? getVerificationItems(meet, row) : []]));
   const relevantChecks = (row: AthleteAssessment) => (verification.get(row.athlete.id) ?? []).filter(item => !eventId || item.eventIds.includes(eventId));
   const relevant = (row: AthleteAssessment) => eventId ? row.events.filter(e => e.eventId === eventId) : row.events;
   const matchesEvent = (event: EventAssessment, tab: View) => {
+    if (tab === "excluded") return event.status === "meet-ineligible";
     if (tab === "close") return isClose(event, percent);
     if (tab === "dequalified") return event.status === "dequalified";
     if (tab === "bonuses") return event.bonusEligible;
@@ -185,6 +197,8 @@ function CoachWorkspace({ owner, meets }: { owner: string; meets: CoachMeet[] })
   const matches = (row: AthleteAssessment, tab: View) => {
     if (tab === "all") return true;
     if (tab === "review") return relevantChecks(row).length > 0;
+    if (tab === "excluded") return row.meetExclusion?.status === "excluded";
+    if (row.meetExclusion) return false;
     return relevant(row).some(event => matchesEvent(event, tab));
   };
   function selectMeet(next: CoachMeet) {
@@ -202,15 +216,16 @@ function CoachWorkspace({ owner, meets }: { owner: string; meets: CoachMeet[] })
   const columnLabel: Record<View, string> = {
     qualified: standardsOnly ? "Meets standard" : maximum ? "Eligible events" : "Qualified events",
     dequalified: "Dequalified events",
+    excluded: "Meet eligibility",
     close: standardsOnly ? "Close to standard" : maximum ? "Close to dequalifying" : "Close to qualifying",
     bonuses: "Bonus options",
     review: "Verification",
     all: "Events",
   };
   const base = rows.filter(row => row.athlete.name.toLowerCase().includes(search.toLowerCase()) && (!group || row.athlete.group === group));
-  const chipCount = (row: AthleteAssessment) => view === "review" ? relevantChecks(row).length : relevant(row).filter(event => matchesEvent(event, view)).length;
+  const chipCount = (row: AthleteAssessment) => view === "excluded" ? row.meetExclusion?.matches.length ?? 0 : view === "review" ? relevantChecks(row).length : relevant(row).filter(event => matchesEvent(event, view)).length;
   const filtered = base.filter(row => matches(row, view)).sort((a, b) => chipCount(b) - chipCount(a) || a.athlete.name.localeCompare(b.athlete.name));
-  const copyLabel = (id: View) => id === "qualified" && standardsOnly ? "Copy all meets standard" : id === "review" ? "Copy all verify" : id === "all" ? "Copy all athletes" : id === "qualified" && maximum ? "Copy all eligible" : `Copy all ${id}`;
+  const copyLabel = (id: View) => id === "excluded" ? "Copy all ineligible" : id === "qualified" && standardsOnly ? "Copy all meets standard" : id === "review" ? "Copy all verify" : id === "all" ? "Copy all athletes" : id === "qualified" && maximum ? "Copy all eligible" : `Copy all ${id}`;
   return <main className={`${adminStyles.workspace} ${styles.page}`}>
     <h1 className="sr-only">Coach</h1>
     <header className={styles.header}>
@@ -245,10 +260,10 @@ function CoachWorkspace({ owner, meets }: { owner: string; meets: CoachMeet[] })
         const events = relevant(row).filter(e => matchesEvent(e, view));
         return <section className={styles.athlete} key={row.athlete.id}><div className={styles.athleteRow} data-expanded={expanded === row.athlete.id}>
           <CopyReportButton iconOnly label={`Copy athlete ${row.athlete.name}`} getText={() => formatAthleteReport(meet, row, copyOptions)} title={`Copy ${row.athlete.name}’s complete breakdown`} />
-          <button type="button" className={styles.athleteButton} aria-expanded={expanded === row.athlete.id} onClick={() => setExpanded(expanded === row.athlete.id ? null : row.athlete.id)}><span className={styles.identity}><strong>{row.athlete.name}</strong><small>{row.athlete.group}{(maximum || standardsOnly) && <> · {standardsOnly ? "Provisional age" : "Meet age"} {meetAge(row.athlete)}</>}</small></span><span className={styles.eventChips}>{view === "review" ? relevantChecks(row).map(item => <span className={styles.badge} data-status="Verify" key={item.id}>{item.label}</span>) : events.map(e => {
+          <button type="button" className={styles.athleteButton} aria-expanded={expanded === row.athlete.id} onClick={() => setExpanded(expanded === row.athlete.id ? null : row.athlete.id)}><span className={styles.identity}><strong>{row.athlete.name}</strong><small>{row.athlete.group}{(maximum || standardsOnly) && <> · {standardsOnly ? "Provisional age" : "Meet age"} {meetAge(row.athlete)}</>}</small></span><span className={styles.eventChips}>{row.meetExclusion && view !== "review" ? <span className={styles.badge} data-status={row.meetExclusion.status === "excluded" ? "Ineligible" : "Verify"}>{row.meetExclusion.status === "excluded" ? "Ineligible for this meet" : "Verify meet eligibility"}</span> : view === "review" ? relevantChecks(row).map(item => <span className={styles.badge} data-status="Verify" key={item.id}>{item.label}</span>) : events.map(e => {
           const definition = meet.events.find(event => event.id === e.eventId);
           return <span className={styles.badge} data-status={view === "bonuses" ? "Bonus" : eventState(e, percent, maximum, standardsOnly)} key={e.eventId}>{definition?.label}{view === "close" && closeGap(e, definition)}</span>;
-        })}{events.length === 0 && view !== "review" && <span className={styles.muted}>{!row.athlete.athleteId ? "No linked results" : standardsOnly ? "No recorded standards met" : maximum ? "No eligible events shown" : "No qualifying times"}</span>}</span><span className={styles.openLabel}>{expanded === row.athlete.id ? "Close" : "Details"}</span></button></div>{expanded === row.athlete.id && <AthleteDetail row={row} rows={rows} meet={meet} percent={percent} copyOptions={copyOptions} review={view === "review"} />}</section>;
+        })}{events.length === 0 && view !== "review" && !row.meetExclusion && <span className={styles.muted}>{!row.athlete.athleteId ? "No linked results" : standardsOnly ? "No recorded standards met" : maximum ? "No eligible events shown" : "No qualifying times"}</span>}</span><span className={styles.openLabel}>{expanded === row.athlete.id ? "Close" : "Details"}</span></button></div>{expanded === row.athlete.id && <AthleteDetail row={row} rows={rows} meet={meet} percent={percent} copyOptions={copyOptions} review={view === "review"} />}</section>;
       })}{filtered.length === 0 && <p className={styles.empty}>No athletes match these filters.</p>}</div>
       <footer className={styles.footer}><span>{rows.length} roster athletes · Latest swim {data.report.latestSwimDate ? date(data.report.latestSwimDate) : "not available"}</span><span>Updated {new Date(data.refreshedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} · Refreshes every minute</span></footer>
     </>}

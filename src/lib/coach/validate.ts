@@ -50,6 +50,23 @@ export function validateMeet(value: unknown): asserts value is CoachMeet {
       if (!date(day) || day < (meet.startDate as string) || day > (meet.endDate as string) || !integer(limit, 1)) fail("invalid daily individual limit");
     }
   }
+  if (meet.exclusion !== undefined) {
+    if (!record(meet.exclusion)) fail("invalid meet exclusion");
+    const exclusion = meet.exclusion as Record<string, unknown>;
+    if (!text(exclusion.label) || !integer(exclusion.minAge, 1)) fail("exclusion label and minimum age are required");
+    for (const key of ["qualificationStart", "qualificationEnd"]) if (exclusion[key] !== null && !date(exclusion[key])) fail(`invalid exclusion ${key}`);
+    if (exclusion.qualificationStart && exclusion.qualificationEnd && (exclusion.qualificationStart as string) > (exclusion.qualificationEnd as string)) fail("exclusion window is reversed");
+    if (!record(exclusion.source) || !text(exclusion.source.filename) || !text(exclusion.source.pages) || typeof exclusion.source.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(exclusion.source.sha256) || (exclusion.source.url !== undefined && (typeof exclusion.source.url !== "string" || !/^https:\/\//.test(exclusion.source.url)))) fail("exclusion source is required");
+    if (!Array.isArray(exclusion.cuts) || !exclusion.cuts.length) fail("exclusion cuts are required");
+    const keys = new Set<string>();
+    for (const cut of exclusion.cuts as unknown[]) {
+      if (!record(cut) || !["F", "M"].includes(cut.gender as string) || !eventCode(cut.eventCode) || !integer(cut.timeMs, 1) || cut.minAge !== undefined || cut.maxAge !== undefined) fail("invalid exclusion cut");
+      const standard = cut as Record<string, unknown>;
+      const key = `${standard.gender}:${standard.eventCode}`;
+      if (keys.has(key)) fail("duplicate exclusion cut");
+      keys.add(key);
+    }
+  }
   if (!Array.isArray(meet.events) || !meet.events.length) fail("events are required");
   const seen = new Set<string>();
   for (const event of meet.events as unknown[]) {

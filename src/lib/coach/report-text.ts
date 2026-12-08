@@ -6,8 +6,8 @@ export interface ReportTextOptions {
   refreshedAt: string;
   latestSwimDate: string | null;
 }
-export type ReportGroup = "qualified" | "close" | "bonuses" | "dequalified" | "review" | "all";
-type Section = Exclude<ReportGroup, "review" | "all">;
+export type ReportGroup = "qualified" | "close" | "bonuses" | "dequalified" | "excluded" | "review" | "all";
+type Section = Exclude<ReportGroup, "review" | "all" | "excluded">;
 
 const strokes: Record<string, string> = { FR: "free", BK: "back", BR: "breast", FL: "fly", IM: "IM" };
 const clean = (value: string) => value.replace(/[\s\u0000-\u001f]+/g, " ").trim();
@@ -34,13 +34,13 @@ function eligible(event: EventAssessment, meet: MeetDefinition) {
 }
 function close(event: EventAssessment, percent: number) {
   return event.gapPercent !== null && event.gapPercent > 0 && event.gapPercent <= percent &&
-    !["unknown", "age-ineligible", "dequalified"].includes(event.status);
+    !["unknown", "age-ineligible", "dequalified", "meet-ineligible"].includes(event.status);
 }
 function matches(event: EventAssessment, meet: MeetDefinition, kind: Section, options: ReportTextOptions) {
   if (kind === "qualified") return eligible(event, meet);
   if (kind === "close") return close(event, options.closePercent);
   if (kind === "dequalified") return event.status === "dequalified";
-  return event.bonusEligible && !eligible(event, meet) && !["unknown", "age-ineligible", "dequalified"].includes(event.status);
+  return event.bonusEligible && !eligible(event, meet) && !["unknown", "age-ineligible", "dequalified", "meet-ineligible"].includes(event.status);
 }
 function title(meet: MeetDefinition, kind: Section, options: ReportTextOptions) {
   if (kind === "qualified") return standardsOnly(meet) ? "Meets standard" : maximum(meet) ? "Eligible events" : "Qualified events";
@@ -52,6 +52,7 @@ function person(row: AthleteAssessment) {
   return `${clean(row.athlete.name)} (${category})`;
 }
 function ordered(meet: MeetDefinition, row: AthleteAssessment, kind: Section, options: ReportTextOptions) {
+  if (row.meetExclusion) return [];
   return meet.events.flatMap(definition => {
     const event = row.events.find(item => item.eventId === definition.id);
     return event && matches(event, meet, kind, options) ? [{ definition, event }] : [];
@@ -121,7 +122,24 @@ function empty(meet: MeetDefinition, kind: Section) {
 }
 function join(parts: string[]) { return parts.filter(Boolean).join("\n\n"); }
 
+function exclusionText(meet: MeetDefinition, row: AthleteAssessment) {
+  const exclusion = row.meetExclusion;
+  if (!exclusion) return "";
+  const lines = [`${exclusion.status === "excluded" ? "Ineligible" : "Verify meet eligibility"}: ${clean(exclusion.reason)}`];
+  for (const { swim, cut } of exclusion.matches) {
+    let source = "";
+    try {
+      const url = new URL(swim.sourceUrl ?? "");
+      if (["https:", "http:"].includes(url.protocol) && !url.username && !url.password) source = `; source ${url.href}`;
+    } catch { /* A result source may be unavailable. */ }
+    lines.push(`- ${swimEvent(swim.eventCode)}: ${time(swim.timeMs)} ${course(swim.eventCode)}; exclusion cut ${time(cut.timeMs)} ${course(cut.eventCode)}; ${date(swim.date)}; ${clean(swim.meetName)}${swim.officialAssumed ? "; verify official status" : ""}${source}`);
+  }
+  if (meet.exclusion?.source.url) lines.push(`Exclusion standards: ${meet.exclusion.source.url}`);
+  return lines.join("\n");
+}
+
 function athleteSections(meet: MeetDefinition, row: AthleteAssessment, options: ReportTextOptions) {
+  if (row.meetExclusion) return [exclusionText(meet, row)];
   const sections: Section[] = standardsOnly(meet) ? ["qualified", "close"] : maximum(meet) ? ["qualified", "close", "dequalified"] : ["qualified", "close", "bonuses"];
   return sections.map(kind => {
     const events = ordered(meet, row, kind, options);
@@ -190,11 +208,13 @@ export function formatEventReport(meet: MeetDefinition, rows: AthleteAssessment[
   for (const kind of sections) {
     const lines = sorted.flatMap(row => {
       const event = row.events.find(item => item.eventId === eventId);
-      return event && matches(event, meet, kind, options)
+      return !row.meetExclusion && event && matches(event, meet, kind, options)
         ? [`- ${person(row)}: ${details(meet, definition, event, kind)}${kind === "bonuses" ? `; choose up to ${row.bonusLimit} bonuses total` : ""}`] : [];
     });
     output.push(`${title(meet, kind, options)}\n${lines.length ? lines.join("\n") : empty(meet, kind)}`);
   }
+  const excluded = sorted.filter(row => row.meetExclusion?.status === "excluded");
+  if (excluded.length) output.push(`Ineligible for this meet\n${excluded.map(row => `${person(row)}\n${exclusionText(meet, row)}`).join("\n\n")}`);
   output.push(unknownNote(rows, eventId));
   output.push(maximum(meet) ? `Close swimmers remain eligible until they reach a dequalifying cut. ${entryLimits(meet)}` : bonusNote(meet), footer());
   return join(output);
@@ -204,6 +224,10 @@ export function formatEventReport(meet: MeetDefinition, rows: AthleteAssessment[
 export function formatGroupReport(meet: MeetDefinition, rows: AthleteAssessment[], kind: ReportGroup, options: ReportTextOptions): string {
   if (kind === "all") return formatTeamReport(meet, rows, options);
   if (kind === "review") return formatReviewReport(meet, rows, options);
+  if (kind === "excluded") {
+    const excluded = rows.filter(row => row.meetExclusion?.status === "excluded").sort((a, b) => a.athlete.name.localeCompare(b.athlete.name));
+    return join([header(meet, `Ineligible - ${excluded.length} swimmer${excluded.length === 1 ? "" : "s"}`, options), ...excluded.map(row => `${person(row)}\n${exclusionText(meet, row)}`), excluded.length ? "" : "No meet-wide exclusions found in recorded results.", footer()]);
+  }
   const groups = rows.map(row => ({ row, events: ordered(meet, row, kind, options) }))
     .sort((a, b) => b.events.length - a.events.length || a.row.athlete.name.localeCompare(b.row.athlete.name))
     .flatMap(({ row, events }) => {

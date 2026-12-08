@@ -3277,7 +3277,7 @@
       "bonusNoTime": false,
       "closePercent": 3
     },
-    "reportNotice": "Published time standards comparison only. The host excludes swimmers age 15 and older who have achieved one or more Senior Sectional standards; that exclusion is not evaluated here. Final entry eligibility is provisional. The 2027 meet announcement has not been verified. Ages are provisionally calculated on March 18, 2027 and all recorded eligible times are considered; the qualifying window, entry deadline and bonus rules remain unconfirmed.",
+    "reportNotice": "Swimmers age 15+ with a recorded 2027 Spring Senior Sectional cut are excluded from this meet. The exclusion checks all available recorded history because the host gives no lookback window; the applicable seasonal cuts and window await the complete announcement. Published Regional standards comparison only: final entry eligibility remains provisional. Ages use March 18, 2027 provisionally; the qualifying window, entry deadline and bonus rules remain unconfirmed.",
     "notes": [
       "The official Pacific Northwest Swimming standards page identifies the retained three-page chart as the 2027 NW Age Group Regional Standards: https://www.pns.org/page/fast-times/time-standards. Pages 1, 2 and 3 show SCY, LCM and SCM respectively; the chart itself contains no qualifying window, deadline, event schedule, bonus rules or eligibility text.",
       "The official PNS calendar confirms March 18–21, 2027: https://www.pns.org/page/events. Velocity's event listing confirms Weyerhaeuser King County Aquatic Center, 650 SW Campus Drive, Federal Way, Washington: https://www.gomotionapp.com/team/ievs/page/practice-calendar/upcoming-events#/team-events/upcoming/1804284.",
@@ -3285,10 +3285,12 @@
       "Ages are provisionally evaluated on March 18, 2027, the first meet day. Confirm the age determination rule and qualifying-time window in the sanctioned meet announcement before relying on a swimmer's entry eligibility.",
       "Time comparisons use actual SCY, SCM or LCM results against the corresponding published course standard; no conversion is performed. For freestyle, 500Y corresponds to the published 400m cuts and 1650Y to the published 1500m cuts.",
       "The published individual standards cover 10 & under, 11, 12, 13, 14 and 15–18. The 1650/1500 free, 200 back, 200 breast, 200 fly and 400 IM have a shared 11–12 standard and no 10 & under standard. The 100 IM has standards only for ages 12 and under in SCY and SCM.",
-      "The current KING host listing states that swimmers age 15 and older who have achieved one or more Senior Sectional time standards are not eligible. This report does not evaluate that exclusion; a swimmer meeting a Regional standard may still be ineligible. The applicable Sectional standard and qualifying window must be confirmed in the complete meet announcement. The host listing says complete meet information will be available once the PDF is published: https://www.gomotionapp.com/team/king/page/legacy?url=%2FEventShow.jsp%3FreturnPage%3D%252FEventsCurrent.jsp%253Fteam%253Dking%26id%3D1783075%26team%3Dking.",
+      "The KING host listing excludes swimmers age 15 and older who have achieved one or more Senior Sectional time standards. The report applies the published 2027 Spring Western Region Senior Sectional individual cuts for the March championship to all available recorded history; any matching actual course/distance closes the whole meet, including events with a Regional standard. Excluded swimmers remain visible with evidence in Ineligible and full-team reports. The host does not specify the seasonal table or lookback window, so this basis remains provisional until the complete PDF is published: https://www.gomotionapp.com/team/king/page/legacy?url=%2FEventShow.jsp%3FreturnPage%3D%252FEventsCurrent.jsp%253Fteam%253Dking%26id%3D1783075%26team%3Dking.",
       "No bonus eligibility or entry allowances are calculated until the meet announcement is verified. Daily limits, meet totals, event dates, registration eligibility, out-of-LSC eligibility and other entry restrictions require review.",
       "The source chart's printed times are preserved exactly, including girls 15–18 SCM 50 fly at 30.19, girls 15–18 SCY 100 breast at 1:12.19 (slower than the age-14 1:11.59), and boys 15–18 LCM 100/200 breast at 1:14.89/2:44.59 (slower than age-14 1:14.09/2:43.09). Relay standards are published but relay composition and qualification are not calculated in this individual report.",
-      "Close means within 3% above a standard by default; this is a coaching filter, not a meet eligibility rule."
+      "Close means within 3% above a standard by default; this is a coaching filter, not a meet eligibility rule.",
+      "The Sectional exclusion contains 84 individual cuts from the Spring table at the top of page 1 (14 events, two competition categories, SCY/SCM/LCM). All match page 4 of the sanctioned Kona packet. Summer, relay and bonus-entry rows do not trigger this exclusion. Sectional cuts: https://www.pns.org/pnws2/UserFiles/Image/QuickUpload/2027-western-region-sectional-time-standards-002592_044132.pdf. Corroborating packet: https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/sanctioned-2027-nw-speedo-sectionals---kona_062909.pdf.",
+      "Kona Sectionals uses a December 1, 2025–March 10, 2027 regular qualifying window, with March 11–14 first-time qualifiers. Those entry rules are not treated as the unconfirmed Regionals exclusion window. Para classification and alternative Sectional standards require separate review."
     ],
     "events": [
       {
@@ -7174,6 +7176,440 @@
           }
         ]
       }
-    ]
+    ],
+    "exclusion": {
+      "label": "2027 Spring Senior Sectional cuts",
+      "minAge": 15,
+      "qualificationStart": null,
+      "qualificationEnd": null,
+      "source": {
+        "filename": "2027-western-region-sectional-time-standards-002592_044132.pdf",
+        "sha256": "2951ee418dbb534477df8805e51edbe2033d5377a542a3563cf079f4e2984496",
+        "pages": "1 (Spring table, top half)",
+        "url": "https://www.pns.org/pnws2/UserFiles/Image/QuickUpload/2027-western-region-sectional-time-standards-002592_044132.pdf"
+      },
+      "cuts": [
+        {
+          "gender": "F",
+          "eventCode": "50_FR_SCY",
+          "timeMs": 24990
+        },
+        {
+          "gender": "F",
+          "eventCode": "50_FR_SCM",
+          "timeMs": 27760
+        },
+        {
+          "gender": "F",
+          "eventCode": "50_FR_LCM",
+          "timeMs": 28440
+        },
+        {
+          "gender": "M",
+          "eventCode": "50_FR_SCY",
+          "timeMs": 22410
+        },
+        {
+          "gender": "M",
+          "eventCode": "50_FR_SCM",
+          "timeMs": 24720
+        },
+        {
+          "gender": "M",
+          "eventCode": "50_FR_LCM",
+          "timeMs": 25790
+        },
+        {
+          "gender": "F",
+          "eventCode": "100_FR_SCY",
+          "timeMs": 53710
+        },
+        {
+          "gender": "F",
+          "eventCode": "100_FR_SCM",
+          "timeMs": 59040
+        },
+        {
+          "gender": "F",
+          "eventCode": "100_FR_LCM",
+          "timeMs": 61260
+        },
+        {
+          "gender": "M",
+          "eventCode": "100_FR_SCY",
+          "timeMs": 48460
+        },
+        {
+          "gender": "M",
+          "eventCode": "100_FR_SCM",
+          "timeMs": 53270
+        },
+        {
+          "gender": "M",
+          "eventCode": "100_FR_LCM",
+          "timeMs": 55890
+        },
+        {
+          "gender": "F",
+          "eventCode": "200_FR_SCY",
+          "timeMs": 116220
+        },
+        {
+          "gender": "F",
+          "eventCode": "200_FR_SCM",
+          "timeMs": 127920
+        },
+        {
+          "gender": "F",
+          "eventCode": "200_FR_LCM",
+          "timeMs": 132750
+        },
+        {
+          "gender": "M",
+          "eventCode": "200_FR_SCY",
+          "timeMs": 105840
+        },
+        {
+          "gender": "M",
+          "eventCode": "200_FR_SCM",
+          "timeMs": 116480
+        },
+        {
+          "gender": "M",
+          "eventCode": "200_FR_LCM",
+          "timeMs": 122200
+        },
+        {
+          "gender": "F",
+          "eventCode": "500_FR_SCY",
+          "timeMs": 313170
+        },
+        {
+          "gender": "F",
+          "eventCode": "400_FR_SCM",
+          "timeMs": 269340
+        },
+        {
+          "gender": "F",
+          "eventCode": "400_FR_LCM",
+          "timeMs": 283210
+        },
+        {
+          "gender": "M",
+          "eventCode": "500_FR_SCY",
+          "timeMs": 289980
+        },
+        {
+          "gender": "M",
+          "eventCode": "400_FR_SCM",
+          "timeMs": 250180
+        },
+        {
+          "gender": "M",
+          "eventCode": "400_FR_LCM",
+          "timeMs": 263210
+        },
+        {
+          "gender": "F",
+          "eventCode": "1000_FR_SCY",
+          "timeMs": 652090
+        },
+        {
+          "gender": "F",
+          "eventCode": "800_FR_SCM",
+          "timeMs": 567350
+        },
+        {
+          "gender": "F",
+          "eventCode": "800_FR_LCM",
+          "timeMs": 588190
+        },
+        {
+          "gender": "M",
+          "eventCode": "1000_FR_SCY",
+          "timeMs": 610580
+        },
+        {
+          "gender": "M",
+          "eventCode": "800_FR_SCM",
+          "timeMs": 533740
+        },
+        {
+          "gender": "M",
+          "eventCode": "800_FR_LCM",
+          "timeMs": 559510
+        },
+        {
+          "gender": "F",
+          "eventCode": "1650_FR_SCY",
+          "timeMs": 1099780
+        },
+        {
+          "gender": "F",
+          "eventCode": "1500_FR_SCM",
+          "timeMs": 1087110
+        },
+        {
+          "gender": "F",
+          "eventCode": "1500_FR_LCM",
+          "timeMs": 1134490
+        },
+        {
+          "gender": "M",
+          "eventCode": "1650_FR_SCY",
+          "timeMs": 1033160
+        },
+        {
+          "gender": "M",
+          "eventCode": "1500_FR_SCM",
+          "timeMs": 1013430
+        },
+        {
+          "gender": "M",
+          "eventCode": "1500_FR_LCM",
+          "timeMs": 1065590
+        },
+        {
+          "gender": "F",
+          "eventCode": "100_BK_SCY",
+          "timeMs": 59500
+        },
+        {
+          "gender": "F",
+          "eventCode": "100_BK_SCM",
+          "timeMs": 66330
+        },
+        {
+          "gender": "F",
+          "eventCode": "100_BK_LCM",
+          "timeMs": 69540
+        },
+        {
+          "gender": "M",
+          "eventCode": "100_BK_SCY",
+          "timeMs": 54420
+        },
+        {
+          "gender": "M",
+          "eventCode": "100_BK_SCM",
+          "timeMs": 60660
+        },
+        {
+          "gender": "M",
+          "eventCode": "100_BK_LCM",
+          "timeMs": 64260
+        },
+        {
+          "gender": "F",
+          "eventCode": "200_BK_SCY",
+          "timeMs": 127800
+        },
+        {
+          "gender": "F",
+          "eventCode": "200_BK_SCM",
+          "timeMs": 142780
+        },
+        {
+          "gender": "F",
+          "eventCode": "200_BK_LCM",
+          "timeMs": 149200
+        },
+        {
+          "gender": "M",
+          "eventCode": "200_BK_SCY",
+          "timeMs": 118450
+        },
+        {
+          "gender": "M",
+          "eventCode": "200_BK_SCM",
+          "timeMs": 132650
+        },
+        {
+          "gender": "M",
+          "eventCode": "200_BK_LCM",
+          "timeMs": 140400
+        },
+        {
+          "gender": "F",
+          "eventCode": "100_BR_SCY",
+          "timeMs": 68460
+        },
+        {
+          "gender": "F",
+          "eventCode": "100_BR_SCM",
+          "timeMs": 75150
+        },
+        {
+          "gender": "F",
+          "eventCode": "100_BR_LCM",
+          "timeMs": 80460
+        },
+        {
+          "gender": "M",
+          "eventCode": "100_BR_SCY",
+          "timeMs": 61530
+        },
+        {
+          "gender": "M",
+          "eventCode": "100_BR_SCM",
+          "timeMs": 67350
+        },
+        {
+          "gender": "M",
+          "eventCode": "100_BR_LCM",
+          "timeMs": 73700
+        },
+        {
+          "gender": "F",
+          "eventCode": "200_BR_SCY",
+          "timeMs": 149070
+        },
+        {
+          "gender": "F",
+          "eventCode": "200_BR_SCM",
+          "timeMs": 163680
+        },
+        {
+          "gender": "F",
+          "eventCode": "200_BR_LCM",
+          "timeMs": 174860
+        },
+        {
+          "gender": "M",
+          "eventCode": "200_BR_SCY",
+          "timeMs": 135190
+        },
+        {
+          "gender": "M",
+          "eventCode": "200_BR_SCM",
+          "timeMs": 147800
+        },
+        {
+          "gender": "M",
+          "eventCode": "200_BR_LCM",
+          "timeMs": 160880
+        },
+        {
+          "gender": "F",
+          "eventCode": "100_FL_SCY",
+          "timeMs": 58860
+        },
+        {
+          "gender": "F",
+          "eventCode": "100_FL_SCM",
+          "timeMs": 64550
+        },
+        {
+          "gender": "F",
+          "eventCode": "100_FL_LCM",
+          "timeMs": 66870
+        },
+        {
+          "gender": "M",
+          "eventCode": "100_FL_SCY",
+          "timeMs": 53460
+        },
+        {
+          "gender": "M",
+          "eventCode": "100_FL_SCM",
+          "timeMs": 59430
+        },
+        {
+          "gender": "M",
+          "eventCode": "100_FL_LCM",
+          "timeMs": 60970
+        },
+        {
+          "gender": "F",
+          "eventCode": "200_FL_SCY",
+          "timeMs": 132260
+        },
+        {
+          "gender": "F",
+          "eventCode": "200_FL_SCM",
+          "timeMs": 146430
+        },
+        {
+          "gender": "F",
+          "eventCode": "200_FL_LCM",
+          "timeMs": 152740
+        },
+        {
+          "gender": "M",
+          "eventCode": "200_FL_SCY",
+          "timeMs": 120940
+        },
+        {
+          "gender": "M",
+          "eventCode": "200_FL_SCM",
+          "timeMs": 134370
+        },
+        {
+          "gender": "M",
+          "eventCode": "200_FL_LCM",
+          "timeMs": 140250
+        },
+        {
+          "gender": "F",
+          "eventCode": "200_IM_SCY",
+          "timeMs": 131810
+        },
+        {
+          "gender": "F",
+          "eventCode": "200_IM_SCM",
+          "timeMs": 145850
+        },
+        {
+          "gender": "F",
+          "eventCode": "200_IM_LCM",
+          "timeMs": 152190
+        },
+        {
+          "gender": "M",
+          "eventCode": "200_IM_SCY",
+          "timeMs": 119850
+        },
+        {
+          "gender": "M",
+          "eventCode": "200_IM_SCM",
+          "timeMs": 132300
+        },
+        {
+          "gender": "M",
+          "eventCode": "200_IM_LCM",
+          "timeMs": 139280
+        },
+        {
+          "gender": "F",
+          "eventCode": "400_IM_SCY",
+          "timeMs": 279340
+        },
+        {
+          "gender": "F",
+          "eventCode": "400_IM_SCM",
+          "timeMs": 307750
+        },
+        {
+          "gender": "F",
+          "eventCode": "400_IM_LCM",
+          "timeMs": 321680
+        },
+        {
+          "gender": "M",
+          "eventCode": "400_IM_SCY",
+          "timeMs": 258370
+        },
+        {
+          "gender": "M",
+          "eventCode": "400_IM_SCM",
+          "timeMs": 285760
+        },
+        {
+          "gender": "M",
+          "eventCode": "400_IM_LCM",
+          "timeMs": 300190
+        }
+      ]
+    }
   }
 ]

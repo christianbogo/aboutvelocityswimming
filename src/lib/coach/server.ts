@@ -25,13 +25,23 @@ export async function readCoachSnapshot(client: Awaited<ReturnType<typeof server
   const rpc = client.rpc.bind(client) as unknown as (
     name: "coach_snapshot", args: { meet_date: string; qualification_start: string | null; qualification_end: string | null },
   ) => Promise<{ data: CoachSnapshot | null; error: { message: string } | null }>;
-  const { data, error } = await rpc("coach_snapshot", {
-    meet_date: meet.startDate,
-    qualification_start: meet.qualificationStart,
-    qualification_end: meet.qualificationEnd,
-  });
-  if (error || !data) throw Object.assign(new Error("Coach results are unavailable. Please try again."), {
-    code: error ? diagnosticCode(error) : "EMPTY_SNAPSHOT",
-  });
-  return data;
+  const read = async (start: string | null, end: string | null) => {
+    const { data, error } = await rpc("coach_snapshot", {
+      meet_date: meet.startDate, qualification_start: start, qualification_end: end,
+    });
+    if (error || !data) throw Object.assign(new Error("Coach results are unavailable. Please try again."), {
+      code: error ? diagnosticCode(error) : "EMPTY_SNAPSHOT",
+    });
+    return data;
+  };
+  const rule = meet.exclusion;
+  if (!rule || (rule.qualificationStart === meet.qualificationStart && rule.qualificationEnd === meet.qualificationEnd)) {
+    return read(meet.qualificationStart, meet.qualificationEnd);
+  }
+  // Each RPC selects best swims after filtering its own window. A union-window
+  // best could otherwise conceal an eligible, slower in-window swim.
+  const [snapshot, exclusionSnapshot] = await Promise.all([
+    read(meet.qualificationStart, meet.qualificationEnd), read(rule.qualificationStart, rule.qualificationEnd),
+  ]);
+  return { ...snapshot, exclusionSwims: exclusionSnapshot.swims };
 }

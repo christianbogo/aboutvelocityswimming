@@ -2,7 +2,7 @@ import type { AthleteAssessment, CoachSwim, MeetDefinition } from "./types";
 
 export interface VerificationItem {
   id: string;
-  kind: "profile" | "category" | "age" | "results" | "official";
+  kind: "profile" | "category" | "age" | "results" | "official" | "eligibility";
   label: string;
   reason: string;
   action: string;
@@ -26,6 +26,12 @@ function hasSource(swim: CoachSwim) {
 export function getVerificationItems(meet: MeetDefinition, row: AthleteAssessment): VerificationItem[] {
   const items: VerificationItem[] = [];
   const unknown = row.events.filter(event => event.status === "unknown").map(event => event.eventId);
+  if (row.meetExclusion?.status === "unknown") items.push({
+    id: "eligibility", kind: "eligibility", label: "Meet eligibility",
+    reason: row.meetExclusion.reason,
+    action: "Confirm the athlete's age, competition category and exclusion evidence before treating any event as eligible for entry.",
+    eventIds: meet.events.map(event => event.id), swims: row.meetExclusion.matches.map(match => match.swim),
+  });
   if (!row.athlete.athleteId) items.push({
     id: "profile", kind: "profile", label: "Results profile",
     reason: "This roster athlete is not linked to a results profile, so their times cannot be matched reliably.",
@@ -74,6 +80,21 @@ export function getVerificationItems(meet: MeetDefinition, row: AthleteAssessmen
         eventIds: [definition.id], swims: [swim],
       });
     }
+  }
+  for (const { swim } of row.meetExclusion?.matches ?? []) {
+    if (!swim.officialAssumed) continue;
+    const eventIds = meet.events.map(event => event.id);
+    const existing = races.get(swim.id);
+    if (existing) {
+      existing.eventIds = [...new Set([...existing.eventIds, ...eventIds])];
+      continue;
+    }
+    races.set(swim.id, {
+      id: `official:${swim.id}`, kind: "official", label: raceLabel(swim),
+      reason: "Official status was assumed during import; this time is used for the meet-wide exclusion and needs source confirmation.",
+      action: `${hasSource(swim) ? "Open Result source" : "Find the official results for the meet shown here"} and confirm the swimmer, event, time, course and date before relying on the exclusion.`,
+      eventIds, swims: [swim],
+    });
   }
   return [...items, ...races.values()];
 }

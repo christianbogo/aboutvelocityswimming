@@ -11,6 +11,11 @@ export interface MeetDefinition {
   entryDeadline: string | null; location: string;
   qualificationStart: string | null; qualificationEnd: string | null;
   source: { filename: string; sha256: string; pages: string; url?: string };
+  exclusion?: {
+    label: string; minAge: number;
+    qualificationStart: string | null; qualificationEnd: string | null;
+    source: MeetDefinition["source"]; cuts: MeetCut[];
+  };
   rules: {
     bonusLimit: number; bonusRequiresQualified: number; dailyIndividualLimit: number | null; bonusNoTime: boolean; closePercent: number;
     qualificationMode?: "minimum" | "maximum"; estimatedEntryTimes?: boolean;
@@ -28,8 +33,8 @@ export interface CoachAthlete {
   ageMin?: number | null; ageMax?: number | null;
 }
 export interface CoachSwim { id: string; athleteId: string; eventCode: string; gender: Gender; timeMs: number; date: string; meetName: string; officialAssumed: boolean; sourceUrl: string | null }
-export interface CoachSnapshot { athletes: CoachAthlete[]; swims: CoachSwim[]; latestSwimDate: string | null }
-export type EventStatus = "qualified" | "eligible" | "dequalified" | "age-ineligible" | "close" | "outside" | "no-time" | "unknown";
+export interface CoachSnapshot { athletes: CoachAthlete[]; swims: CoachSwim[]; exclusionSwims?: CoachSwim[]; latestSwimDate: string | null }
+export type EventStatus = "qualified" | "eligible" | "dequalified" | "age-ineligible" | "meet-ineligible" | "close" | "outside" | "no-time" | "unknown";
 export interface EventAssessment {
   eventId: string; status: EventStatus; swim: CoachSwim | null; cut: MeetCut | null;
   gapMs: number | null; gapPercent: number | null; bonusEligible: boolean;
@@ -38,6 +43,7 @@ export interface EventAssessment {
 export interface AthleteAssessment {
   athlete: CoachAthlete; events: EventAssessment[]; qualifiedCount: number; closeCount: number;
   dequalifiedCount: number; bonusLimit: number; issues: string[];
+  meetExclusion?: { status: "excluded" | "unknown"; reason: string; matches: { swim: CoachSwim; cut: MeetCut }[] };
 }
 export interface MeetReport {
   meetId: string; athletes: AthleteAssessment[]; latestSwimDate: string | null;

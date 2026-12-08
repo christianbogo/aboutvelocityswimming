@@ -37,6 +37,31 @@ function coursePriority(swim: CoachSwim) {
   return 2;
 }
 
+function validSwim(swim: CoachSwim, today: string, start: string | null, end: string | null) {
+  return Number.isFinite(swim.timeMs) && swim.timeMs > 0 && /^\d{4}-\d{2}-\d{2}$/.test(swim.date) &&
+    Number.isFinite(Date.parse(`${swim.date}T12:00:00Z`)) && new Date(`${swim.date}T12:00:00Z`).toISOString().slice(0, 10) === swim.date &&
+    swim.date <= today && (!start || swim.date >= start) && (!end || swim.date <= end);
+}
+
+function assessMeetExclusion(meet: MeetDefinition, athlete: CoachAthlete, swims: CoachSwim[], complete: boolean): AthleteAssessment["meetExclusion"] {
+  const rule = meet.exclusion;
+  if (!rule) return undefined;
+  const youngest = athlete.age ?? athlete.ageMin;
+  const oldest = athlete.age ?? athlete.ageMax;
+  if (oldest != null && oldest < rule.minAge) return undefined;
+  const unknown = (reason: string, matches: { swim: CoachSwim; cut: MeetCut }[] = []): AthleteAssessment["meetExclusion"] => ({ status: "unknown", reason, matches });
+  if (!complete) return unknown(`Results for the ${rule.label} exclusion window are unavailable; verify meet eligibility.`);
+  if (!athlete.athleteId || !athlete.gender) return unknown(`Verify identity and competition category before checking ${rule.label}.`);
+  const matches = rule.cuts.filter(cut => cut.gender === athlete.gender).flatMap(cut =>
+    swims.filter(swim => swim.athleteId === athlete.athleteId && swim.gender === cut.gender && swim.eventCode === cut.eventCode && swim.timeMs <= cut.timeMs)
+      .map(swim => ({ swim, cut })));
+  if (!matches.length) return undefined;
+  if (youngest == null || oldest == null || youngest > oldest || youngest < rule.minAge) {
+    return unknown(`${rule.label} found; confirm whether the swimmer is age ${rule.minAge} or older on the meet age date.`, matches);
+  }
+  return { status: "excluded", reason: `Age ${rule.minAge}+ with ${rule.label}; ineligible for this meet.`, matches };
+}
+
 function assess(event: MeetEvent, athlete: CoachAthlete, swims: CoachSwim[], rules: MeetDefinition["rules"]): EventAssessment {
   const empty = { eventId: event.id, swim: null, cut: null, gapMs: null, gapPercent: null, bonusEligible: false };
   const cuts = applicableCuts(event, athlete);
@@ -69,15 +94,22 @@ function assess(event: MeetEvent, athlete: CoachAthlete, swims: CoachSwim[], rul
 export function buildMeetReport(meet: MeetDefinition, snapshot: CoachSnapshot, today = coachToday()): MeetReport {
   const byAthlete = new Map<string, CoachSwim[]>();
   for (const swim of snapshot.swims) {
-    if (!Number.isFinite(swim.timeMs) || swim.timeMs <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(swim.date) || !Number.isFinite(Date.parse(`${swim.date}T12:00:00Z`)) || new Date(`${swim.date}T12:00:00Z`).toISOString().slice(0, 10) !== swim.date || swim.date > today ||
-      (meet.qualificationStart && swim.date < meet.qualificationStart) || (meet.qualificationEnd && swim.date > meet.qualificationEnd)) continue;
+    if (!validSwim(swim, today, meet.qualificationStart, meet.qualificationEnd)) continue;
     const items = byAthlete.get(swim.athleteId) ?? [];
     items.push(swim);
     byAthlete.set(swim.athleteId, items);
   }
+  const exclusionSwims = meet.exclusion ? (snapshot.exclusionSwims ?? snapshot.swims).filter(swim =>
+    validSwim(swim, today, meet.exclusion!.qualificationStart, meet.exclusion!.qualificationEnd)) : [];
+  const exclusionDataAvailable = !meet.exclusion || snapshot.exclusionSwims !== undefined ||
+    (meet.exclusion.qualificationStart === meet.qualificationStart && meet.exclusion.qualificationEnd === meet.qualificationEnd);
   const athletes: AthleteAssessment[] = snapshot.athletes.map(athlete => {
     const swims = athlete.athleteId ? byAthlete.get(athlete.athleteId) ?? [] : [];
     const events = meet.events.map(event => assess(event, athlete, swims, meet.rules));
+    const meetExclusion = assessMeetExclusion(meet, athlete, exclusionSwims, exclusionDataAvailable);
+    if (meetExclusion) for (const event of events) {
+      if (event.status !== "age-ineligible") event.status = meetExclusion.status === "excluded" ? "meet-ineligible" : "unknown";
+    }
     const maximum = meet.rules.qualificationMode === "maximum";
     const qualifiedCount = events.filter(event => event.status === "qualified" || event.status === "eligible" || (maximum && event.status === "close")).length;
     const dequalifiedCount = events.filter(event => event.status === "dequalified").length;
@@ -94,9 +126,10 @@ export function buildMeetReport(meet: MeetDefinition, snapshot: CoachSnapshot, t
     if (!athlete.athleteId) issues.push("No linked results profile.");
     else if (!swims.length) issues.push(meet.state === "standards-published" ? "No usable recorded results." : "No eligible results in the qualifying window.");
     if (!athlete.gender) issues.push("Competition category is missing or conflicting.");
+    if (meetExclusion?.status === "unknown") issues.push(meetExclusion.reason);
     if (events.some(event => event.status === "unknown") && athlete.age === null && athlete.gender && athlete.athleteId) issues.push("Age is needed to assess these standards.");
-    if (events.some(event => event.swim?.officialAssumed || event.entrySwim?.officialAssumed)) issues.push("Some displayed swims have assumed official status; verify their source before entry.");
-    return { athlete, events, qualifiedCount, dequalifiedCount, closeCount: events.filter(event => event.status === "close").length, bonusLimit, issues };
+    if (events.some(event => event.swim?.officialAssumed || event.entrySwim?.officialAssumed) || meetExclusion?.matches.some(match => match.swim.officialAssumed)) issues.push("Some displayed swims have assumed official status; verify their source before entry.");
+    return { athlete, events, qualifiedCount, dequalifiedCount, closeCount: events.filter(event => event.status === "close").length, bonusLimit, issues, ...(meetExclusion ? { meetExclusion } : {}) };
   }).sort((a, b) => a.athlete.name.localeCompare(b.athlete.name));
   return {
     meetId: meet.id, athletes, latestSwimDate: snapshot.latestSwimDate,
