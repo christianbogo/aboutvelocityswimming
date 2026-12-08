@@ -92,7 +92,7 @@ export function buildMeetReport(meet: MeetDefinition, snapshot: CoachSnapshot, t
     }
     const issues: string[] = [];
     if (!athlete.athleteId) issues.push("No linked results profile.");
-    else if (!swims.length) issues.push("No eligible results in the qualifying window.");
+    else if (!swims.length) issues.push(meet.state === "standards-published" ? "No usable recorded results." : "No eligible results in the qualifying window.");
     if (!athlete.gender) issues.push("Competition category is missing or conflicting.");
     if (events.some(event => event.status === "unknown") && athlete.age === null && athlete.gender && athlete.athleteId) issues.push("Age is needed to assess these standards.");
     if (events.some(event => event.swim?.officialAssumed || event.entrySwim?.officialAssumed)) issues.push("Some displayed swims have assumed official status; verify their source before entry.");

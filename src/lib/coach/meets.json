@@ -3252,5 +3252,3928 @@
         ]
       }
     ]
+  },
+  {
+    "state": "standards-published",
+    "id": "pn-age-group-regionals-2027",
+    "name": "2027 PN Age Group Regionals",
+    "shortName": "PN Regionals 2027",
+    "startDate": "2027-03-18",
+    "endDate": "2027-03-21",
+    "entryDeadline": null,
+    "location": "Weyerhaeuser King County Aquatic Center · Federal Way",
+    "qualificationStart": null,
+    "qualificationEnd": null,
+    "source": {
+      "filename": "2027-age-group-regionals-standards-11-17_044443.pdf",
+      "sha256": "af47e96d217278354acad0663d644b71afbd4bb96444d46b1288f1024b36c2d7",
+      "pages": "1–3",
+      "url": "https://www.pns.org/pnws2/UserFiles/Image/QuickUpload/2027-age-group-regionals-standards-11-17_044443.pdf"
+    },
+    "rules": {
+      "bonusLimit": 0,
+      "bonusRequiresQualified": 1,
+      "dailyIndividualLimit": null,
+      "bonusNoTime": false,
+      "closePercent": 3
+    },
+    "reportNotice": "Published time standards comparison only. The host excludes swimmers age 15 and older who have achieved one or more Senior Sectional standards; that exclusion is not evaluated here. Final entry eligibility is provisional. The 2027 meet announcement has not been verified. Ages are provisionally calculated on March 18, 2027 and all recorded eligible times are considered; the qualifying window, entry deadline and bonus rules remain unconfirmed.",
+    "notes": [
+      "The official Pacific Northwest Swimming standards page identifies the retained three-page chart as the 2027 NW Age Group Regional Standards: https://www.pns.org/page/fast-times/time-standards. Pages 1, 2 and 3 show SCY, LCM and SCM respectively; the chart itself contains no qualifying window, deadline, event schedule, bonus rules or eligibility text.",
+      "The official PNS calendar confirms March 18–21, 2027: https://www.pns.org/page/events. Velocity's event listing confirms Weyerhaeuser King County Aquatic Center, 650 SW Campus Drive, Federal Way, Washington: https://www.gomotionapp.com/team/ievs/page/practice-calendar/upcoming-events#/team-events/upcoming/1804284.",
+      "Velocity's listing displays a team registration deadline of March 5, 2027 without a time. This is not treated as the official meet entry deadline or qualifying-period end.",
+      "Ages are provisionally evaluated on March 18, 2027, the first meet day. Confirm the age determination rule and qualifying-time window in the sanctioned meet announcement before relying on a swimmer's entry eligibility.",
+      "Time comparisons use actual SCY, SCM or LCM results against the corresponding published course standard; no conversion is performed. For freestyle, 500Y corresponds to the published 400m cuts and 1650Y to the published 1500m cuts.",
+      "The published individual standards cover 10 & under, 11, 12, 13, 14 and 15–18. The 1650/1500 free, 200 back, 200 breast, 200 fly and 400 IM have a shared 11–12 standard and no 10 & under standard. The 100 IM has standards only for ages 12 and under in SCY and SCM.",
+      "The current KING host listing states that swimmers age 15 and older who have achieved one or more Senior Sectional time standards are not eligible. This report does not evaluate that exclusion; a swimmer meeting a Regional standard may still be ineligible. The applicable Sectional standard and qualifying window must be confirmed in the complete meet announcement. The host listing says complete meet information will be available once the PDF is published: https://www.gomotionapp.com/team/king/page/legacy?url=%2FEventShow.jsp%3FreturnPage%3D%252FEventsCurrent.jsp%253Fteam%253Dking%26id%3D1783075%26team%3Dking.",
+      "No bonus eligibility or entry allowances are calculated until the meet announcement is verified. Daily limits, meet totals, event dates, registration eligibility, out-of-LSC eligibility and other entry restrictions require review.",
+      "The source chart's printed times are preserved exactly, including girls 15–18 SCM 50 fly at 30.19, girls 15–18 SCY 100 breast at 1:12.19 (slower than the age-14 1:11.59), and boys 15–18 LCM 100/200 breast at 1:14.89/2:44.59 (slower than age-14 1:14.09/2:43.09). Relay standards are published but relay composition and qualification are not calculated in this individual report.",
+      "Close means within 3% above a standard by default; this is a coaching filter, not a meet eligibility rule."
+    ],
+    "events": [
+      {
+        "id": "50-free",
+        "label": "50 free",
+        "day": null,
+        "distance": 50,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 18,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "50_FR_SCY",
+            "timeMs": 30390,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_SCY",
+            "timeMs": 28590,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_SCY",
+            "timeMs": 27090,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_SCY",
+            "timeMs": 26290,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_SCY",
+            "timeMs": 25690,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_SCY",
+            "timeMs": 25590,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_SCY",
+            "timeMs": 31090,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_SCY",
+            "timeMs": 28990,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_SCY",
+            "timeMs": 26390,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_SCY",
+            "timeMs": 24990,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_SCY",
+            "timeMs": 23690,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_SCY",
+            "timeMs": 22890,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_LCM",
+            "timeMs": 34590,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_LCM",
+            "timeMs": 32590,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_LCM",
+            "timeMs": 30890,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_LCM",
+            "timeMs": 29990,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_LCM",
+            "timeMs": 29390,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_LCM",
+            "timeMs": 29290,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_LCM",
+            "timeMs": 35390,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_LCM",
+            "timeMs": 32990,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_LCM",
+            "timeMs": 30090,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_LCM",
+            "timeMs": 28590,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_LCM",
+            "timeMs": 27190,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_LCM",
+            "timeMs": 26290,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_SCM",
+            "timeMs": 34590,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_SCM",
+            "timeMs": 31790,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_SCM",
+            "timeMs": 30090,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_SCM",
+            "timeMs": 29190,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_SCM",
+            "timeMs": 28590,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FR_SCM",
+            "timeMs": 28490,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_SCM",
+            "timeMs": 35390,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_SCM",
+            "timeMs": 32190,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_SCM",
+            "timeMs": 29290,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_SCM",
+            "timeMs": 27790,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_SCM",
+            "timeMs": 26390,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FR_SCM",
+            "timeMs": 25490,
+            "minAge": 15,
+            "maxAge": 18
+          }
+        ]
+      },
+      {
+        "id": "100-free",
+        "label": "100 free",
+        "day": null,
+        "distance": 100,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 18,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "100_FR_SCY",
+            "timeMs": 67990,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_SCY",
+            "timeMs": 62990,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_SCY",
+            "timeMs": 59090,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_SCY",
+            "timeMs": 57190,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_SCY",
+            "timeMs": 55990,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_SCY",
+            "timeMs": 55190,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_SCY",
+            "timeMs": 70090,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_SCY",
+            "timeMs": 63790,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_SCY",
+            "timeMs": 57990,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_SCY",
+            "timeMs": 54790,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_SCY",
+            "timeMs": 51490,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_SCY",
+            "timeMs": 49790,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_LCM",
+            "timeMs": 77090,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_LCM",
+            "timeMs": 71590,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_LCM",
+            "timeMs": 67190,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_LCM",
+            "timeMs": 65090,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_LCM",
+            "timeMs": 63790,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_LCM",
+            "timeMs": 62890,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_LCM",
+            "timeMs": 79390,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_LCM",
+            "timeMs": 72490,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_LCM",
+            "timeMs": 65990,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_LCM",
+            "timeMs": 62490,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_LCM",
+            "timeMs": 58790,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_LCM",
+            "timeMs": 56890,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_SCM",
+            "timeMs": 77090,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_SCM",
+            "timeMs": 69990,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_SCM",
+            "timeMs": 65590,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_SCM",
+            "timeMs": 63490,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_SCM",
+            "timeMs": 62190,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FR_SCM",
+            "timeMs": 61290,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_SCM",
+            "timeMs": 79390,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_SCM",
+            "timeMs": 70890,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_SCM",
+            "timeMs": 64390,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_SCM",
+            "timeMs": 60890,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_SCM",
+            "timeMs": 57190,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FR_SCM",
+            "timeMs": 55290,
+            "minAge": 15,
+            "maxAge": 18
+          }
+        ]
+      },
+      {
+        "id": "200-free",
+        "label": "200 free",
+        "day": null,
+        "distance": 200,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 18,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "200_FR_SCY",
+            "timeMs": 148890,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_SCY",
+            "timeMs": 139490,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_SCY",
+            "timeMs": 130790,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_SCY",
+            "timeMs": 125690,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_SCY",
+            "timeMs": 122490,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_SCY",
+            "timeMs": 120190,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_SCY",
+            "timeMs": 154090,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_SCY",
+            "timeMs": 141290,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_SCY",
+            "timeMs": 128990,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_SCY",
+            "timeMs": 119690,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_SCY",
+            "timeMs": 113890,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_SCY",
+            "timeMs": 109190,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_LCM",
+            "timeMs": 174290,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_LCM",
+            "timeMs": 158090,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_LCM",
+            "timeMs": 148390,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_LCM",
+            "timeMs": 142790,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_LCM",
+            "timeMs": 139190,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_LCM",
+            "timeMs": 136690,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_LCM",
+            "timeMs": 174290,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_LCM",
+            "timeMs": 160090,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_LCM",
+            "timeMs": 146390,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_LCM",
+            "timeMs": 136090,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_LCM",
+            "timeMs": 129690,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_LCM",
+            "timeMs": 124490,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_SCM",
+            "timeMs": 168490,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_SCM",
+            "timeMs": 154890,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_SCM",
+            "timeMs": 145190,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_SCM",
+            "timeMs": 139590,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_SCM",
+            "timeMs": 135990,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FR_SCM",
+            "timeMs": 133490,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_SCM",
+            "timeMs": 174290,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_SCM",
+            "timeMs": 156890,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_SCM",
+            "timeMs": 143190,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_SCM",
+            "timeMs": 132890,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_SCM",
+            "timeMs": 126490,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FR_SCM",
+            "timeMs": 121290,
+            "minAge": 15,
+            "maxAge": 18
+          }
+        ]
+      },
+      {
+        "id": "500-free",
+        "label": "500 free",
+        "day": null,
+        "distance": 500,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 18,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "500_FR_SCY",
+            "timeMs": 408590,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "500_FR_SCY",
+            "timeMs": 373890,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "500_FR_SCY",
+            "timeMs": 353890,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "500_FR_SCY",
+            "timeMs": 340090,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "500_FR_SCY",
+            "timeMs": 332690,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "500_FR_SCY",
+            "timeMs": 328190,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "500_FR_SCY",
+            "timeMs": 408590,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "500_FR_SCY",
+            "timeMs": 379590,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "500_FR_SCY",
+            "timeMs": 348290,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "500_FR_SCY",
+            "timeMs": 329590,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "500_FR_SCY",
+            "timeMs": 312890,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "500_FR_SCY",
+            "timeMs": 302690,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_FR_LCM",
+            "timeMs": 364690,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_FR_LCM",
+            "timeMs": 333790,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_FR_LCM",
+            "timeMs": 315890,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_FR_LCM",
+            "timeMs": 303590,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_FR_LCM",
+            "timeMs": 296990,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_FR_LCM",
+            "timeMs": 292990,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_FR_LCM",
+            "timeMs": 379690,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_FR_LCM",
+            "timeMs": 338790,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_FR_LCM",
+            "timeMs": 310890,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_FR_LCM",
+            "timeMs": 294190,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_FR_LCM",
+            "timeMs": 279290,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_FR_LCM",
+            "timeMs": 275390,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_FR_SCM",
+            "timeMs": 358290,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_FR_SCM",
+            "timeMs": 327190,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_FR_SCM",
+            "timeMs": 309690,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_FR_SCM",
+            "timeMs": 297590,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_FR_SCM",
+            "timeMs": 291190,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_FR_SCM",
+            "timeMs": 287190,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_FR_SCM",
+            "timeMs": 373290,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_FR_SCM",
+            "timeMs": 332190,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_FR_SCM",
+            "timeMs": 304790,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_FR_SCM",
+            "timeMs": 288390,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_FR_SCM",
+            "timeMs": 273790,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_FR_SCM",
+            "timeMs": 264890,
+            "minAge": 15,
+            "maxAge": 18
+          }
+        ]
+      },
+      {
+        "id": "1650-free",
+        "label": "1650 free",
+        "day": null,
+        "distance": 1650,
+        "bonusAllowed": false,
+        "minAge": 11,
+        "maxAge": 18,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "1650_FR_SCY",
+            "timeMs": 1271690,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "1650_FR_SCY",
+            "timeMs": 1226290,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "1650_FR_SCY",
+            "timeMs": 1206590,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "1650_FR_SCY",
+            "timeMs": 1174390,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "1650_FR_SCY",
+            "timeMs": 1257790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "1650_FR_SCY",
+            "timeMs": 1203790,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "1650_FR_SCY",
+            "timeMs": 1143790,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "1650_FR_SCY",
+            "timeMs": 1105990,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "1500_FR_LCM",
+            "timeMs": 1297190,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "1500_FR_LCM",
+            "timeMs": 1250890,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "1500_FR_LCM",
+            "timeMs": 1230790,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "1500_FR_LCM",
+            "timeMs": 1198390,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "1500_FR_LCM",
+            "timeMs": 1282990,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "1500_FR_LCM",
+            "timeMs": 1227890,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "1500_FR_LCM",
+            "timeMs": 1166690,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "1500_FR_LCM",
+            "timeMs": 1128190,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "1500_FR_SCM",
+            "timeMs": 1267890,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "1500_FR_SCM",
+            "timeMs": 1222690,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "1500_FR_SCM",
+            "timeMs": 1202990,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "1500_FR_SCM",
+            "timeMs": 1170890,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "1500_FR_SCM",
+            "timeMs": 1254090,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "1500_FR_SCM",
+            "timeMs": 1200190,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "1500_FR_SCM",
+            "timeMs": 1140390,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "1500_FR_SCM",
+            "timeMs": 1102690,
+            "minAge": 15,
+            "maxAge": 18
+          }
+        ]
+      },
+      {
+        "id": "50-back",
+        "label": "50 back",
+        "day": null,
+        "distance": 50,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 18,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "50_BK_SCY",
+            "timeMs": 35490,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_SCY",
+            "timeMs": 33190,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_SCY",
+            "timeMs": 31290,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_SCY",
+            "timeMs": 30890,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_SCY",
+            "timeMs": 30190,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_SCY",
+            "timeMs": 29290,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_SCY",
+            "timeMs": 36190,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_SCY",
+            "timeMs": 33790,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_SCY",
+            "timeMs": 30790,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_SCY",
+            "timeMs": 29590,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_SCY",
+            "timeMs": 27990,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_SCY",
+            "timeMs": 26190,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_LCM",
+            "timeMs": 39990,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_LCM",
+            "timeMs": 37490,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_LCM",
+            "timeMs": 35390,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_LCM",
+            "timeMs": 34890,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_LCM",
+            "timeMs": 34190,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_LCM",
+            "timeMs": 33390,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_LCM",
+            "timeMs": 40790,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_LCM",
+            "timeMs": 38190,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_LCM",
+            "timeMs": 34790,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_LCM",
+            "timeMs": 33490,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_LCM",
+            "timeMs": 31690,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_LCM",
+            "timeMs": 29690,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_SCM",
+            "timeMs": 40090,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_SCM",
+            "timeMs": 36890,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_SCM",
+            "timeMs": 34790,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_SCM",
+            "timeMs": 34290,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_SCM",
+            "timeMs": 33590,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BK_SCM",
+            "timeMs": 32590,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_SCM",
+            "timeMs": 40790,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_SCM",
+            "timeMs": 37590,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_SCM",
+            "timeMs": 34190,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_SCM",
+            "timeMs": 32890,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_SCM",
+            "timeMs": 31090,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BK_SCM",
+            "timeMs": 29090,
+            "minAge": 15,
+            "maxAge": 18
+          }
+        ]
+      },
+      {
+        "id": "100-back",
+        "label": "100 back",
+        "day": null,
+        "distance": 100,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 18,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 76690,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 71690,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 66990,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 65390,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 63990,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 62190,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 78790,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 73090,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 66390,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 62190,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 58790,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCY",
+            "timeMs": 56790,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 82690,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 80790,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 75590,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 73790,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 72290,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 70290,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 88690,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 82390,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 74890,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 70290,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 66490,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_LCM",
+            "timeMs": 66090,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCM",
+            "timeMs": 82690,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCM",
+            "timeMs": 79590,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCM",
+            "timeMs": 74390,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCM",
+            "timeMs": 72590,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCM",
+            "timeMs": 71090,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BK_SCM",
+            "timeMs": 69090,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCM",
+            "timeMs": 88690,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCM",
+            "timeMs": 81190,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCM",
+            "timeMs": 73690,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCM",
+            "timeMs": 69090,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCM",
+            "timeMs": 65290,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BK_SCM",
+            "timeMs": 63090,
+            "minAge": 15,
+            "maxAge": 18
+          }
+        ]
+      },
+      {
+        "id": "200-back",
+        "label": "200 back",
+        "day": null,
+        "distance": 200,
+        "bonusAllowed": false,
+        "minAge": 11,
+        "maxAge": 18,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "200_BK_SCY",
+            "timeMs": 145490,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BK_SCY",
+            "timeMs": 140590,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BK_SCY",
+            "timeMs": 139490,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BK_SCY",
+            "timeMs": 135590,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_SCY",
+            "timeMs": 144790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_SCY",
+            "timeMs": 134590,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_SCY",
+            "timeMs": 128390,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_SCY",
+            "timeMs": 126090,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BK_LCM",
+            "timeMs": 171290,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BK_LCM",
+            "timeMs": 158490,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BK_LCM",
+            "timeMs": 157290,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BK_LCM",
+            "timeMs": 152990,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_LCM",
+            "timeMs": 163190,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_LCM",
+            "timeMs": 151790,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_LCM",
+            "timeMs": 144990,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_LCM",
+            "timeMs": 142390,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BK_SCM",
+            "timeMs": 168890,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BK_SCM",
+            "timeMs": 156090,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BK_SCM",
+            "timeMs": 154890,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BK_SCM",
+            "timeMs": 150590,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_SCM",
+            "timeMs": 160790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_SCM",
+            "timeMs": 149390,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_SCM",
+            "timeMs": 142590,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BK_SCM",
+            "timeMs": 139990,
+            "minAge": 15,
+            "maxAge": 18
+          }
+        ]
+      },
+      {
+        "id": "50-breast",
+        "label": "50 breast",
+        "day": null,
+        "distance": 50,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 18,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "50_BR_SCY",
+            "timeMs": 40490,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_SCY",
+            "timeMs": 37590,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_SCY",
+            "timeMs": 35590,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_SCY",
+            "timeMs": 35090,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_SCY",
+            "timeMs": 34990,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_SCY",
+            "timeMs": 33090,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_SCY",
+            "timeMs": 41190,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_SCY",
+            "timeMs": 38390,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_SCY",
+            "timeMs": 34190,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_SCY",
+            "timeMs": 33290,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_SCY",
+            "timeMs": 31590,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_SCY",
+            "timeMs": 29590,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_LCM",
+            "timeMs": 45990,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_LCM",
+            "timeMs": 42790,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_LCM",
+            "timeMs": 40590,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_LCM",
+            "timeMs": 39990,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_LCM",
+            "timeMs": 39890,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_LCM",
+            "timeMs": 37790,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_LCM",
+            "timeMs": 46790,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_LCM",
+            "timeMs": 43690,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_LCM",
+            "timeMs": 38990,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_LCM",
+            "timeMs": 37990,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_LCM",
+            "timeMs": 36090,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_LCM",
+            "timeMs": 33890,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_SCM",
+            "timeMs": 45990,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_SCM",
+            "timeMs": 41790,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_SCM",
+            "timeMs": 39590,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_SCM",
+            "timeMs": 38990,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_SCM",
+            "timeMs": 38890,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_BR_SCM",
+            "timeMs": 36790,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_SCM",
+            "timeMs": 45990,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_SCM",
+            "timeMs": 42690,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_SCM",
+            "timeMs": 37990,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_SCM",
+            "timeMs": 36990,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_SCM",
+            "timeMs": 35090,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_BR_SCM",
+            "timeMs": 32890,
+            "minAge": 15,
+            "maxAge": 18
+          }
+        ]
+      },
+      {
+        "id": "100-breast",
+        "label": "100 breast",
+        "day": null,
+        "distance": 100,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 18,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 88490,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 82290,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 77390,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 73490,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 71590,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 72190,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 90290,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 80190,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 75390,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 69390,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 64890,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCY",
+            "timeMs": 64290,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 100290,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 93390,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 87990,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 83590,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 81490,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 82290,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 102290,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 91090,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 85690,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 79090,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 74090,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_LCM",
+            "timeMs": 74890,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCM",
+            "timeMs": 100290,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCM",
+            "timeMs": 91390,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCM",
+            "timeMs": 85990,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCM",
+            "timeMs": 81590,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCM",
+            "timeMs": 79490,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_BR_SCM",
+            "timeMs": 80190,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCM",
+            "timeMs": 102290,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCM",
+            "timeMs": 89090,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCM",
+            "timeMs": 83690,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCM",
+            "timeMs": 77090,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCM",
+            "timeMs": 72090,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_BR_SCM",
+            "timeMs": 71390,
+            "minAge": 15,
+            "maxAge": 18
+          }
+        ]
+      },
+      {
+        "id": "200-breast",
+        "label": "200 breast",
+        "day": null,
+        "distance": 200,
+        "bonusAllowed": false,
+        "minAge": 11,
+        "maxAge": 18,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "200_BR_SCY",
+            "timeMs": 166790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BR_SCY",
+            "timeMs": 160590,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BR_SCY",
+            "timeMs": 155890,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BR_SCY",
+            "timeMs": 155590,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_SCY",
+            "timeMs": 163890,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_SCY",
+            "timeMs": 151890,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_SCY",
+            "timeMs": 143290,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_SCY",
+            "timeMs": 140090,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BR_LCM",
+            "timeMs": 189190,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BR_LCM",
+            "timeMs": 182290,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BR_LCM",
+            "timeMs": 177090,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BR_LCM",
+            "timeMs": 176790,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_LCM",
+            "timeMs": 185990,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_LCM",
+            "timeMs": 172690,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_LCM",
+            "timeMs": 163090,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_LCM",
+            "timeMs": 164590,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BR_SCM",
+            "timeMs": 185190,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BR_SCM",
+            "timeMs": 178290,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BR_SCM",
+            "timeMs": 173090,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_BR_SCM",
+            "timeMs": 172790,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_SCM",
+            "timeMs": 181990,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_SCM",
+            "timeMs": 168690,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_SCM",
+            "timeMs": 159090,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_BR_SCM",
+            "timeMs": 155590,
+            "minAge": 15,
+            "maxAge": 18
+          }
+        ]
+      },
+      {
+        "id": "50-fly",
+        "label": "50 fly",
+        "day": null,
+        "distance": 50,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 18,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "50_FL_SCY",
+            "timeMs": 33790,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_SCY",
+            "timeMs": 31690,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_SCY",
+            "timeMs": 29790,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_SCY",
+            "timeMs": 29390,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_SCY",
+            "timeMs": 28890,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_SCY",
+            "timeMs": 27990,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_SCY",
+            "timeMs": 34890,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_SCY",
+            "timeMs": 31890,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_SCY",
+            "timeMs": 29390,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_SCY",
+            "timeMs": 28290,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_SCY",
+            "timeMs": 26790,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_SCY",
+            "timeMs": 24990,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_LCM",
+            "timeMs": 38290,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_LCM",
+            "timeMs": 35890,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_LCM",
+            "timeMs": 33790,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_LCM",
+            "timeMs": 33390,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_LCM",
+            "timeMs": 32790,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_LCM",
+            "timeMs": 31790,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_LCM",
+            "timeMs": 38690,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_LCM",
+            "timeMs": 36190,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_LCM",
+            "timeMs": 33390,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_LCM",
+            "timeMs": 32190,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_LCM",
+            "timeMs": 30490,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_LCM",
+            "timeMs": 28490,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_SCM",
+            "timeMs": 38290,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_SCM",
+            "timeMs": 35190,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_SCM",
+            "timeMs": 33090,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_SCM",
+            "timeMs": 32690,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_SCM",
+            "timeMs": 32090,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "50_FL_SCM",
+            "timeMs": 30190,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_SCM",
+            "timeMs": 38690,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_SCM",
+            "timeMs": 35490,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_SCM",
+            "timeMs": 32690,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_SCM",
+            "timeMs": 31490,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_SCM",
+            "timeMs": 29790,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "50_FL_SCM",
+            "timeMs": 27790,
+            "minAge": 15,
+            "maxAge": 18
+          }
+        ]
+      },
+      {
+        "id": "100-fly",
+        "label": "100 fly",
+        "day": null,
+        "distance": 100,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 18,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 79190,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 72790,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 67290,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 63690,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 62190,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 62190,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 82790,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 74090,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 66290,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 60790,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 57390,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCY",
+            "timeMs": 55190,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 89390,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 82290,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 76090,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 72190,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 70490,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 70490,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 93390,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 83690,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 74990,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 68890,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 65190,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_LCM",
+            "timeMs": 62690,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCM",
+            "timeMs": 89390,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCM",
+            "timeMs": 80890,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCM",
+            "timeMs": 74690,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCM",
+            "timeMs": 70790,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCM",
+            "timeMs": 69090,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_FL_SCM",
+            "timeMs": 69090,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCM",
+            "timeMs": 93390,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCM",
+            "timeMs": 82290,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCM",
+            "timeMs": 73590,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCM",
+            "timeMs": 67490,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCM",
+            "timeMs": 63790,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_FL_SCM",
+            "timeMs": 61290,
+            "minAge": 15,
+            "maxAge": 18
+          }
+        ]
+      },
+      {
+        "id": "200-fly",
+        "label": "200 fly",
+        "day": null,
+        "distance": 200,
+        "bonusAllowed": false,
+        "minAge": 11,
+        "maxAge": 18,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "200_FL_SCY",
+            "timeMs": 155890,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FL_SCY",
+            "timeMs": 147790,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FL_SCY",
+            "timeMs": 143690,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FL_SCY",
+            "timeMs": 141690,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_SCY",
+            "timeMs": 154390,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_SCY",
+            "timeMs": 141690,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_SCY",
+            "timeMs": 133890,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_SCY",
+            "timeMs": 130190,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FL_LCM",
+            "timeMs": 175890,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FL_LCM",
+            "timeMs": 166890,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FL_LCM",
+            "timeMs": 162390,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FL_LCM",
+            "timeMs": 160090,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_LCM",
+            "timeMs": 174190,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_LCM",
+            "timeMs": 160090,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_LCM",
+            "timeMs": 151490,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_LCM",
+            "timeMs": 147390,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FL_SCM",
+            "timeMs": 173090,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FL_SCM",
+            "timeMs": 164090,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FL_SCM",
+            "timeMs": 159590,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_FL_SCM",
+            "timeMs": 157290,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_SCM",
+            "timeMs": 171390,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_SCM",
+            "timeMs": 157290,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_SCM",
+            "timeMs": 148690,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_FL_SCM",
+            "timeMs": 144590,
+            "minAge": 15,
+            "maxAge": 18
+          }
+        ]
+      },
+      {
+        "id": "100-im",
+        "label": "100 IM",
+        "day": null,
+        "distance": 100,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 12,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "100_IM_SCY",
+            "timeMs": 77090,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_IM_SCY",
+            "timeMs": 72490,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_IM_SCY",
+            "timeMs": 68590,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_IM_SCY",
+            "timeMs": 78990,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_IM_SCY",
+            "timeMs": 73290,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_IM_SCY",
+            "timeMs": 67390,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_IM_SCM",
+            "timeMs": 85590,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_IM_SCM",
+            "timeMs": 80490,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "100_IM_SCM",
+            "timeMs": 76190,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_IM_SCM",
+            "timeMs": 87690,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_IM_SCM",
+            "timeMs": 81490,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "100_IM_SCM",
+            "timeMs": 74890,
+            "minAge": 12,
+            "maxAge": 12
+          }
+        ]
+      },
+      {
+        "id": "200-im",
+        "label": "200 IM",
+        "day": null,
+        "distance": 200,
+        "bonusAllowed": false,
+        "minAge": 0,
+        "maxAge": 18,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "200_IM_SCY",
+            "timeMs": 167790,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_SCY",
+            "timeMs": 155390,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_SCY",
+            "timeMs": 147390,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_SCY",
+            "timeMs": 141490,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_SCY",
+            "timeMs": 138590,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_SCY",
+            "timeMs": 135990,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_SCY",
+            "timeMs": 172490,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_SCY",
+            "timeMs": 157490,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_SCY",
+            "timeMs": 143890,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_SCY",
+            "timeMs": 134290,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_SCY",
+            "timeMs": 127090,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_SCY",
+            "timeMs": 124190,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_LCM",
+            "timeMs": 189490,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_LCM",
+            "timeMs": 175690,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_LCM",
+            "timeMs": 166890,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_LCM",
+            "timeMs": 160290,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_LCM",
+            "timeMs": 157090,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_LCM",
+            "timeMs": 154190,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_LCM",
+            "timeMs": 194690,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_LCM",
+            "timeMs": 178090,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_LCM",
+            "timeMs": 162990,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_LCM",
+            "timeMs": 152290,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_LCM",
+            "timeMs": 144290,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_LCM",
+            "timeMs": 141090,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_SCM",
+            "timeMs": 189490,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_SCM",
+            "timeMs": 172490,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_SCM",
+            "timeMs": 163690,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_SCM",
+            "timeMs": 157090,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_SCM",
+            "timeMs": 153890,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "200_IM_SCM",
+            "timeMs": 150990,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_SCM",
+            "timeMs": 194690,
+            "minAge": 0,
+            "maxAge": 10
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_SCM",
+            "timeMs": 174890,
+            "minAge": 11,
+            "maxAge": 11
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_SCM",
+            "timeMs": 159790,
+            "minAge": 12,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_SCM",
+            "timeMs": 149090,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_SCM",
+            "timeMs": 141090,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "200_IM_SCM",
+            "timeMs": 137890,
+            "minAge": 15,
+            "maxAge": 18
+          }
+        ]
+      },
+      {
+        "id": "400-im",
+        "label": "400 IM",
+        "day": null,
+        "distance": 400,
+        "bonusAllowed": false,
+        "minAge": 11,
+        "maxAge": 18,
+        "cuts": [
+          {
+            "gender": "F",
+            "eventCode": "400_IM_SCY",
+            "timeMs": 314190,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_IM_SCY",
+            "timeMs": 306090,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_IM_SCY",
+            "timeMs": 297990,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_IM_SCY",
+            "timeMs": 291290,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_IM_SCY",
+            "timeMs": 311490,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_IM_SCY",
+            "timeMs": 289590,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_IM_SCY",
+            "timeMs": 276990,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_IM_SCY",
+            "timeMs": 272290,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_IM_LCM",
+            "timeMs": 355190,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_IM_LCM",
+            "timeMs": 346190,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_IM_LCM",
+            "timeMs": 337190,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_IM_LCM",
+            "timeMs": 329790,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_IM_LCM",
+            "timeMs": 352190,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_IM_LCM",
+            "timeMs": 327890,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_IM_LCM",
+            "timeMs": 313890,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_IM_LCM",
+            "timeMs": 308690,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_IM_SCM",
+            "timeMs": 348790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_IM_SCM",
+            "timeMs": 339790,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_IM_SCM",
+            "timeMs": 330790,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "F",
+            "eventCode": "400_IM_SCM",
+            "timeMs": 323390,
+            "minAge": 15,
+            "maxAge": 18
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_IM_SCM",
+            "timeMs": 345790,
+            "minAge": 11,
+            "maxAge": 12
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_IM_SCM",
+            "timeMs": 321490,
+            "minAge": 13,
+            "maxAge": 13
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_IM_SCM",
+            "timeMs": 307490,
+            "minAge": 14,
+            "maxAge": 14
+          },
+          {
+            "gender": "M",
+            "eventCode": "400_IM_SCM",
+            "timeMs": 302290,
+            "minAge": 15,
+            "maxAge": 18
+          }
+        ]
+      }
+    ]
   }
 ]

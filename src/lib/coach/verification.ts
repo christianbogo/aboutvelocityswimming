@@ -49,9 +49,9 @@ export function getVerificationItems(meet: MeetDefinition, row: AthleteAssessmen
       eventIds: unknown, swims: [],
     });
   }
-  if (row.issues.includes("No eligible results in the qualifying window.")) items.push({
+  if (row.issues.includes("No eligible results in the qualifying window.") || row.issues.includes("No usable recorded results.")) items.push({
     id: "results", kind: "results", label: "Results missing",
-    reason: "No usable results were returned for this athlete within this meet's qualifying window.",
+    reason: meet.state === "standards-published" ? "No usable recorded results were returned for this athlete. The meet's qualifying window is not yet confirmed." : "No usable results were returned for this athlete within this meet's qualifying window.",
     action: "Check the linked results profile and official meet results for missing swims. If a result is missing or incorrect, correct the source record before relying on this report.",
     eventIds: row.events.filter(event => event.status !== "age-ineligible").map(event => event.eventId), swims: [],
   });

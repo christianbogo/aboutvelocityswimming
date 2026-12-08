@@ -28,17 +28,20 @@ export function validateMeet(value: unknown): asserts value is CoachMeet {
     if (Object.keys(meet).some(key => !keys.includes(key))) fail("scheduled meets cannot include entry rules or events");
     return;
   }
-  if (meet.state !== undefined && meet.state !== "reviewed") fail("invalid meet state");
+  if (meet.state !== undefined && meet.state !== "reviewed" && meet.state !== "standards-published") fail("invalid meet state");
+  const standardsOnly = meet.state === "standards-published";
+  if (standardsOnly && !text(meet.reportNotice)) fail("published standards need a report notice explaining pending entry rules");
   if (meet.reportNotice !== undefined && !text(meet.reportNotice)) fail("reportNotice must be a nonempty string");
-  if (typeof meet.entryDeadline !== "string" || !/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(meet.entryDeadline) || !Number.isFinite(Date.parse(meet.entryDeadline))) fail("entryDeadline must include a timezone");
+  if (!(standardsOnly && meet.entryDeadline === null) && (typeof meet.entryDeadline !== "string" || !/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(meet.entryDeadline) || !Number.isFinite(Date.parse(meet.entryDeadline)))) fail("entryDeadline must include a timezone");
   for (const key of ["qualificationStart", "qualificationEnd"]) if (meet[key] !== null && !date(meet[key])) fail(`${key} must be a date or null`);
   if (meet.qualificationStart && meet.qualificationEnd && (meet.qualificationStart as string) > (meet.qualificationEnd as string)) fail("qualifying window is reversed");
   if (!record(meet.rules)) fail("rules are required");
   const rules = meet.rules as Record<string, unknown>;
-  for (const key of ["bonusLimit", "bonusRequiresQualified", "dailyIndividualLimit"]) if (!integer(rules[key], key === "bonusLimit" ? 0 : 1)) fail(`invalid ${key}`);
+  for (const key of ["bonusLimit", "bonusRequiresQualified", "dailyIndividualLimit"]) if (!(standardsOnly && key === "dailyIndividualLimit" && rules[key] === null) && !integer(rules[key], key === "bonusLimit" ? 0 : 1)) fail(`invalid ${key}`);
   if (typeof rules.bonusNoTime !== "boolean" || typeof rules.closePercent !== "number" || !Number.isFinite(rules.closePercent) || rules.closePercent < 0 || rules.closePercent > 100) fail("invalid bonus/close rules");
   if (rules.qualificationMode !== undefined && !["maximum", "minimum"].includes(rules.qualificationMode as string)) fail("invalid qualification mode");
   const maximum = rules.qualificationMode === "maximum";
+  if (standardsOnly && (maximum || rules.bonusLimit !== 0 || rules.bonusNoTime !== false)) fail("published standards cannot establish bonus or maximum-time eligibility");
   if (maximum && (rules.bonusLimit !== 0 || typeof rules.estimatedEntryTimes !== "boolean")) fail("maximum-time meets need explicit estimate rules and no bonuses");
   if (rules.meetIndividualLimit !== undefined && !integer(rules.meetIndividualLimit, 1)) fail("invalid individual meet limit");
   if (rules.dailyIndividualLimits !== undefined) {
@@ -50,11 +53,12 @@ export function validateMeet(value: unknown): asserts value is CoachMeet {
   if (!Array.isArray(meet.events) || !meet.events.length) fail("events are required");
   const seen = new Set<string>();
   for (const event of meet.events as unknown[]) {
-    if (!record(event) || !text(event.id) || !text(event.label) || !date(event.day) || !integer(event.distance, 1) || typeof event.bonusAllowed !== "boolean") fail("invalid event");
+    if (!record(event) || !text(event.id) || !text(event.label) || (!(standardsOnly && event.day === null) && !date(event.day)) || !integer(event.distance, 1) || typeof event.bonusAllowed !== "boolean") fail("invalid event");
     const entry = event as Record<string, unknown>;
     if (seen.has(entry.id as string)) fail(`duplicate event ${entry.id}`);
     seen.add(entry.id as string);
-    if ((entry.day as string) < (meet.startDate as string) || (entry.day as string) > (meet.endDate as string)) fail(`event ${entry.id} is outside meet dates`);
+    if (entry.day !== null && ((entry.day as string) < (meet.startDate as string) || (entry.day as string) > (meet.endDate as string))) fail(`event ${entry.id} is outside meet dates`);
+    if (standardsOnly && entry.bonusAllowed) fail("published standards cannot establish event bonus eligibility");
     if (!validAgeRange(entry)) fail(`invalid event age range in ${entry.id}`);
     if ((maximum || entry.entryEventCodes !== undefined) && (!Array.isArray(entry.entryEventCodes) || !entry.entryEventCodes.length ||
       !entry.entryEventCodes.every(eventCode) || new Set(entry.entryEventCodes).size !== entry.entryEventCodes.length)) fail(`event ${entry.id} needs valid entry event codes`);

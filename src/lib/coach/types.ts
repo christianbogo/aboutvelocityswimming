@@ -2,17 +2,17 @@ export type Gender = "F" | "M";
 export type Course = "SCY" | "SCM" | "LCM";
 export interface MeetCut { gender: Gender; eventCode: string; timeMs: number; minAge?: number; maxAge?: number }
 export interface MeetEvent {
-  id: string; label: string; day: string; distance: number; bonusAllowed: boolean; cuts: MeetCut[];
+  id: string; label: string; day: string | null; distance: number; bonusAllowed: boolean; cuts: MeetCut[];
   minAge?: number; maxAge?: number; entryEventCodes?: string[];
 }
 export interface MeetDefinition {
-  state?: "reviewed";
+  state?: "reviewed" | "standards-published";
   id: string; name: string; shortName: string; startDate: string; endDate: string;
-  entryDeadline: string; location: string;
+  entryDeadline: string | null; location: string;
   qualificationStart: string | null; qualificationEnd: string | null;
   source: { filename: string; sha256: string; pages: string; url?: string };
   rules: {
-    bonusLimit: number; bonusRequiresQualified: number; dailyIndividualLimit: number; bonusNoTime: boolean; closePercent: number;
+    bonusLimit: number; bonusRequiresQualified: number; dailyIndividualLimit: number | null; bonusNoTime: boolean; closePercent: number;
     qualificationMode?: "minimum" | "maximum"; estimatedEntryTimes?: boolean;
     dailyIndividualLimits?: Record<string, number>; meetIndividualLimit?: number;
   };
