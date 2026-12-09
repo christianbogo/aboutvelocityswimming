@@ -179,9 +179,9 @@ try {
   await form.getByRole("button", { name: "Add athlete", exact: true }).click();
   await form.getByLabel("Athlete full name", { exact: true }).fill("Rostercheck Fullname");
   await form.getByRole("combobox", { name: "Training group", exact: true }).selectOption("Juniors");
-  await form.getByLabel("Search Times database", { exact: true }).fill("Rostercheck");
+  await form.getByLabel("Search Club database", { exact: true }).fill("Rostercheck");
   await form.getByRole("button").filter({ hasText: "Rostercheck Testswimmer" }).click();
-  assert.equal(await form.getByLabel("Search Times database", { exact: true }).count(), 0);
+  assert.equal(await form.getByLabel("Search Club database", { exact: true }).count(), 0);
   assert.equal(await form.getByPlaceholder("Change Times link…").count(), 0);
   let account = await waitForAccount({
     generalHoursRequired: 0,
@@ -202,7 +202,7 @@ try {
   let row = page.getByRole("row").filter({ has: page.getByText(prefix, { exact: true }) });
   let cells = row.getByRole("cell");
   assert.equal(await cells.count(), 6);
-  assert.equal(await cells.nth(1).getByRole("img", { name: "Linked to Times", exact: true }).count(), 1);
+  assert.equal(await cells.nth(1).getByRole("img", { name: "Linked to Club profile", exact: true }).count(), 1);
   assert.equal(/Times linked|Times unlinked/.test(await cells.nth(1).textContent()), false);
   assert.equal(await cells.nth(1).textContent().then((value) => value.includes(athleteId)), false);
   assert.equal((await cells.nth(2).textContent()).replace(/\s/g, ""), "0/0");
@@ -231,18 +231,18 @@ try {
   const edit = page.getByRole("form", { name: `Edit ${prefix}`, exact: true });
   await edit.waitFor();
   assert.equal(await edit.getByRole("button", { name: "Cancel", exact: true }).count(), 0);
-  assert.equal(await edit.getByLabel("Search Times database", { exact: true }).count(), 0);
-  await edit.getByRole("button", { name: "Unlink", exact: true }).click();
-  await edit.getByLabel("Search Times database", { exact: true }).waitFor();
+  assert.equal(await edit.getByLabel("Search Club database", { exact: true }).count(), 0);
+  await edit.getByRole("button", { name: "Unlink Club profile", exact: true }).click();
+  await edit.getByLabel("Search Club database", { exact: true }).waitFor();
   await waitForAccount({}, { timesAthleteId: null });
   await edit.getByRole("button", { name: "Done", exact: true }).click();
   await edit.waitFor({ state: "detached" });
   row = page.getByRole("row").filter({ has: page.getByText(prefix, { exact: true }) });
   cells = row.getByRole("cell");
-  assert.equal(await cells.nth(1).getByRole("img", { name: "Linked to Times", exact: true }).count(), 0);
+  assert.equal(await cells.nth(1).getByRole("img", { name: "Linked to Club profile", exact: true }).count(), 0);
   assert.equal(/Times linked|Times unlinked/.test(await cells.nth(1).textContent()), false);
   await cells.nth(1).click();
-  await edit.getByLabel("Search Times database", { exact: true }).fill("Rostercheck");
+  await edit.getByLabel("Search Club database", { exact: true }).fill("Rostercheck");
   await edit.getByRole("button").filter({ hasText: "Rostercheck Testswimmer" }).click();
   await waitForAccount({}, { timesAthleteId: athleteId });
 
@@ -286,7 +286,7 @@ try {
       return { top: bounds.top, width: bounds.width, gap: bounds.top - text.bottom };
     };
     const archive = (name) => labels.find((label) => label.textContent.trim() === name).getBoundingClientRect().top;
-    const timesLabel = [...form.querySelectorAll("p,span")].find((element) => element.textContent === "Times database linkage");
+    const timesLabel = [...form.querySelectorAll("p,span")].find((element) => element.textContent === "Club profile");
     const timesControl = timesLabel.nextElementSibling.getBoundingClientRect();
     return {
       account: field("Account full name"), emails: field("Account / athlete emails"),

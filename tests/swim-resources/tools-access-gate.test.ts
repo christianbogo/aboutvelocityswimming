@@ -39,6 +39,8 @@ describe("already-loaded tool access", () => {
       emailVerified: true,
     };
     expect(render()).toBe("Protected tool content");
+    mocks.pathname = "/tools/masters";
+    expect(render()).toBe("Protected tool content");
     mocks.pathname = "/tools/data";
     expect(render()).not.toContain("Protected tool content");
   });

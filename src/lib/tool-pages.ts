@@ -18,6 +18,7 @@ export function getToolPages(tool: ToolId): ToolPage[] {
     case "my-times":
     case "rankings":
     case "records":
+    case "masters":
     case "standards":
     case "admin":
     case "coach":

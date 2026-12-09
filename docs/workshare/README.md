@@ -22,6 +22,14 @@ Other. Other has a divider above it. Groups have no assigned coach and cannot be
 created, renamed, removed, or reordered. All athletes, Unassigned, and Archived
 are navigation filters; Unassigned appears when it contains athletes.
 
+Each athlete's settings has separate **Club profile** and **Masters profile**
+searches. Link either career or both to the same roster athlete; each can be
+unlinked independently. Club results remain in Times/Records and Masters results
+remain in Masters. These links do not combine result histories or age groups.
+The stored `timesAthleteId` remains the club identity and `mastersAthleteId`
+references the independent USMS identity. Older account clients that omit
+`mastersAthleteId` preserve an existing link; explicit `null` unlinks it.
+
 `workshare_groups.sort_order` is the shared, ascending display order, independent
 of names. Both `GET /api/workshare/athletes` and `?groupsOnly=1` return groups in
 that order (with ID as a deterministic tiebreaker). The Athletes sidebar, move

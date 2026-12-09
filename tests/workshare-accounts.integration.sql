@@ -10,6 +10,9 @@ insert into auth.users (id,email,email_confirmed_at,raw_app_meta_data,raw_user_m
 values ('11111111-1111-4111-8111-111111111111','workshare-staff@example.test',now(),'{}','{}'),
        ('22222222-2222-4222-8222-222222222222','workshare-family@example.test',now(),'{}','{}');
 insert into public.administrators(user_id) values('11111111-1111-4111-8111-111111111111');
+insert into public.people(id,data) values('masters-link-test-person','{"name":"Dual Career"}');
+insert into public.athletes(id,data,person_id) values('masters-link-test-club','{}','masters-link-test-person');
+insert into public.masters_athletes(id,usms_id,name) values('usms-LINKTEST','LINKTEST','Dual Career');
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}',true);
 do $$
@@ -35,6 +38,34 @@ begin
   exception when sqlstate 'PZ001' then null;
   end;
   assert (select count(*) from public.workshare_accounts) = 0, 'Import test fixture cleaned';
+end;
+$$;
+-- Both careers may be linked to one roster athlete without combining race data.
+do $$
+declare a jsonb; b jsonb; member jsonb;
+begin
+  a := public.save_workshare_account('{"fullName":"Dual career account","emails":[],"athletes":[{"fullName":"Dual Career","trainingGroup":"Other","timesAthleteId":"masters-link-test-club","mastersAthleteId":"usms-LINKTEST","isArchived":false}],"isArchived":false}');
+  member := a->'athletes'->0;
+  assert member->>'timesAthleteId' = 'masters-link-test-club' and member->>'mastersAthleteId' = 'usms-LINKTEST', 'Both careers persisted';
+  b := public.save_workshare_account(a || jsonb_build_object('athletes',jsonb_build_array(member - 'mastersAthleteId')));
+  assert b->'athletes'->0->>'mastersAthleteId' = 'usms-LINKTEST', 'Older clients preserve omitted Masters links';
+  begin
+    perform public.save_workshare_account(a || jsonb_build_object('athletes',jsonb_build_array(member || '{"mastersAthleteId":null}')));
+    raise exception 'Expected stale career update failure';
+  exception when serialization_failure then null;
+  end;
+  member := b->'athletes'->0;
+  begin
+    perform public.save_workshare_account(b || jsonb_build_object('athletes',jsonb_build_array(member || '{"mastersAthleteId":"missing-masters-profile"}')));
+    raise exception 'Expected missing Masters profile failure';
+  exception when foreign_key_violation then null;
+  end;
+  assert private.workshare_account_snapshot(b->>'id') = b, 'Invalid career link rolls back complete account save';
+  b := public.save_workshare_account(b || jsonb_build_object('athletes',jsonb_build_array(member || '{"timesAthleteId":null}')));
+  assert b->'athletes'->0->'timesAthleteId' = 'null'::jsonb and b->'athletes'->0->>'mastersAthleteId' = 'usms-LINKTEST', 'Club unlink keeps Masters career';
+  b := public.save_workshare_account(b || jsonb_build_object('athletes',jsonb_build_array((b->'athletes'->0) || '{"timesAthleteId":"masters-link-test-club","mastersAthleteId":null}')));
+  assert b->'athletes'->0->>'timesAthleteId' = 'masters-link-test-club' and b->'athletes'->0->'mastersAthleteId' = 'null'::jsonb, 'Masters unlink keeps club career';
+  delete from public.workshare_accounts where id = b->>'id';
 end;
 $$;
 select public.save_workshare_account('{"fullName":"Test Account","emails":["PARENT@example.test"],"athletes":[{"fullName":"Test Athlete","trainingGroup":"Juniors","timesAthleteId":null,"isArchived":false}],"currentSeason":null,"generalHoursRequired":null,"starlightHoursRequired":0,"appleCapitalHoursRequired":1.25,"isArchived":false}') as account \gset created_

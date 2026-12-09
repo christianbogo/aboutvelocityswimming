@@ -3,6 +3,7 @@ export interface WorkshareAthleteInput {
   fullName: string;
   trainingGroup: string;
   timesAthleteId: string | null;
+  mastersAthleteId?: string | null;
   isArchived: boolean;
 }
 
@@ -71,13 +72,17 @@ function hours(value: unknown, label: string): number | null {
 function parseAthlete(value: unknown, index: number): WorkshareAthleteInput {
   const label = `Athlete ${index + 1}`;
   const athlete = record(value, label);
-  knownFields(athlete, ["id", "fullName", "trainingGroup", "timesAthleteId", "isArchived"], label);
+  knownFields(athlete, ["id", "fullName", "trainingGroup", "timesAthleteId", "mastersAthleteId", "isArchived"], label);
   return {
     ...(athlete.id === undefined ? {} : { id: identifier(athlete.id, `${label} ID`) }),
     fullName: text(athlete.fullName, `${label} full name`, 200, true),
     trainingGroup: text(athlete.trainingGroup, `${label} training group`, 100),
     timesAthleteId: athlete.timesAthleteId === null
       ? null : identifier(athlete.timesAthleteId, `${label} Times athlete ID`),
+    ...(athlete.mastersAthleteId === undefined ? {} : {
+      mastersAthleteId: athlete.mastersAthleteId === null
+        ? null : identifier(athlete.mastersAthleteId, `${label} Masters athlete ID`),
+    }),
     isArchived: archived(athlete.isArchived, `${label} archived status`),
   };
 }

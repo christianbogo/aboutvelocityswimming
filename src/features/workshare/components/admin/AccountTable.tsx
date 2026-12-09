@@ -188,13 +188,18 @@ export function AccountTableRow({
                     {athlete.timesAthleteId && (
                       <span
                         role="img"
-                        aria-label="Linked to Times"
-                        title="Linked to Times"
+                        aria-label="Linked to Club profile"
+                        title="Linked to Club profile"
                       >
                         <Link2
                           className="size-3.5 text-accent"
                           aria-hidden="true"
                         />
+                      </span>
+                    )}
+                    {athlete.mastersAthleteId && (
+                      <span className="text-xs text-text-secondary" title={`Masters ID: ${athlete.mastersAthleteId}`}>
+                        Masters linked
                       </span>
                     )}
                     {athlete.isArchived && (

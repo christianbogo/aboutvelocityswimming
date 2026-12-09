@@ -66,6 +66,16 @@ describe("Workshare account writes", () => {
       .toMatchObject({ isArchived: true, athletes: [{ isArchived: false }] });
   });
 
+  it("keeps club and Masters identities independent and preserves omission for older clients", () => {
+    const parsed = parseAccount(account({ athletes: [{
+      ...athlete, timesAthleteId: "club-id", mastersAthleteId: " usms-A1234 ",
+    }] }));
+    expect(parsed.athletes[0]).toMatchObject({ timesAthleteId: "club-id", mastersAthleteId: "usms-A1234" });
+    expect(parseAccount(account()).athletes[0]).not.toHaveProperty("mastersAthleteId");
+    expect(parseAccount(account({ athletes: [{ ...athlete, mastersAthleteId: null }] }))
+      .athletes[0].mastersAthleteId).toBeNull();
+  });
+
   it.each([undefined, "0", -0.1, 10000.01, 1.001, Number.NaN, Infinity])(
     "rejects invalid required hour input %s", (value) => {
       expect(() => parseAccount(account({ generalHoursRequired: value }))).toThrow(AccountValidationError);
@@ -84,6 +94,7 @@ describe("Workshare account writes", () => {
   it.each([
     { fullName: " " }, { fullName: "a".repeat(201) }, { trainingGroup: "a".repeat(101) },
     { timesAthleteId: " " }, { timesAthleteId: "a".repeat(1501) }, { timesAthleteId: undefined },
+    { mastersAthleteId: " " }, { mastersAthleteId: "a".repeat(1501) }, { mastersAthleteId: 12 },
     { isArchived: 0 }, { unknown: "value" },
   ])("rejects invalid athlete fields: %j", (overrides) => {
     expect(() => parseAccount(account({ athletes: [{ ...athlete, ...overrides }] })))

@@ -21,6 +21,7 @@ function athleteSignature(athlete: RosterAthlete) {
     athlete.fullName.trim(),
     athlete.trainingGroup.trim(),
     athlete.timesAthleteId?.trim() ?? null,
+    athlete.mastersAthleteId?.trim() ?? null,
     athlete.isArchived,
   ]);
 }

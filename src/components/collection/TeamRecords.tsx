@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo } from "react";
+import { useId, useMemo, type CSSProperties } from "react";
 import { VELOCITY_TEAM } from "@/features/swim-resources/lib/domain/entities";
 import { formatSwimTime } from "@/features/swim-resources/lib/domain/swim-time";
 import {
@@ -13,13 +13,18 @@ import {
   relayMemberName,
   type Race,
 } from "./times-data";
+import {
+  MASTERS_TEAM_ID,
+  mastersRecordGroups,
+  mastersRecordEvents,
+} from "@/features/swimming/domain/masters-records";
 import s from "./TeamRecords.module.css";
 import loadingStyles from "./TimesLoading.module.css";
 import { SkeletonText, SkeletonStatus } from "./LoadingSkeleton";
 import RelayLineup from "./RelayLineup";
 import { useRecordsSelection } from "./use-records-selection";
 
-const visibleCourses = recordCourses.filter(
+const clubCourses = recordCourses.filter(
   (entry): entry is (typeof recordCourses)[0] | (typeof recordCourses)[1] =>
     entry[0] !== "SCM",
 );
@@ -52,17 +57,33 @@ function RecordCell({
   ageLabel,
   onRecord,
   loading = false,
+  masters = false,
 }: {
   loading?: boolean;
+  masters?: boolean;
   holders: Race[];
   names: Map<string, string>;
   selection: RecordSelection;
   ageLabel: string;
   onRecord: (selection: RecordSelection) => void;
 }) {
-  const gender = selection.gender === "F" ? "girls" : "boys";
+  const gender =
+    selection.gender === "X"
+      ? "mixed"
+      : masters
+        ? selection.gender === "F"
+          ? "women"
+          : "men"
+        : selection.gender === "F"
+          ? "girls"
+          : "boys";
   const label = `View ${gender} ${ageLabel} ${selection.course} ${selection.event.replace("_", " ")} rankings`;
-  const column = selection.gender === "F" ? s.girlsColumn : s.boysColumn;
+  const column =
+    selection.gender === "X"
+      ? s.mixedColumn
+      : selection.gender === "F"
+        ? s.girlsColumn
+        : s.boysColumn;
   return (
     <td
       className={`${s.recordCell} ${column}`}
@@ -155,10 +176,13 @@ function RecordCell({
   );
 }
 
-export function TeamRecordsSkeleton() {
+export function TeamRecordsSkeleton({
+  masters = false,
+}: { masters?: boolean } = {}) {
   return (
     <TeamRecords
       races={[]}
+      masters={masters}
       names={new Map()}
       onRecord={() => {}}
       loading
@@ -174,7 +198,9 @@ export default function TeamRecords({
   onRecord,
   ready = true,
   loading = false,
+  masters = false,
 }: {
+  masters?: boolean;
   races: Race[];
   recordBoard?: Record<string, string[]>;
   updatedAt?: string | null;
@@ -184,13 +210,23 @@ export default function TeamRecords({
   loading?: boolean;
 }) {
   const prefix = useId().replaceAll(":", "");
-  const [selection, updateSelection] = useRecordsSelection();
+  const [selection, updateSelection] = useRecordsSelection(masters);
   const {
     course: selectedCourse,
     ageGroup: selectedGroup,
     mobileGender,
     showAll,
+    relay: relayMode,
+    mixed,
   } = selection;
+  const visibleCourses = masters ? recordCourses : clubCourses;
+  const genders = masters
+    ? ([
+        ["F", "Women"],
+        ["M", "Men"],
+      ] as const)
+    : recordGenders;
+  const teamName = masters ? "Velocity Swimming Masters" : VELOCITY_TEAM.name;
   const refreshed = updatedAt ? new Date(updatedAt) : null;
   const currentDate = refreshed?.toLocaleDateString("en-US", {
     month: "short",
@@ -203,49 +239,102 @@ export default function TeamRecords({
   });
   const visibleRaces = useMemo(
     () =>
-      races.filter(
-        (race) => race.course !== "SCM" && (!race.relay || race.gender !== "X"),
+      races.filter((race) =>
+        masters
+          ? race.team === MASTERS_TEAM_ID &&
+            race.relay === relayMode &&
+            (mixed ? race.gender === "X" : race.gender !== "X")
+          : race.course !== "SCM" && (!race.relay || race.gender !== "X"),
       ),
-    [races],
+    [races, masters, relayMode, mixed],
   );
   const records = useMemo(() => {
     const byId = new Map(visibleRaces.map((race) => [race.id, race]));
     return new Map(
       Object.entries(recordBoard)
-        .filter(([key]) => !key.startsWith("SCM:") && !key.endsWith(":X"))
-        .map(([key, ids]) => [key, ids.flatMap((id) => byId.get(id) ?? [])]),
+        .filter(
+          ([key]) =>
+            masters || (!key.startsWith("SCM:") && !key.endsWith(":X")),
+        )
+        .map(
+          ([key, ids]) =>
+            [key, ids.flatMap((id) => byId.get(id) ?? [])] as const,
+        )
+        .filter(([, holders]) => !masters || holders.length),
     );
-  }, [recordBoard, visibleRaces]);
-  const groups = ageGroups.map(
+  }, [recordBoard, visibleRaces, masters]);
+  const clubGroups = ageGroups.map(
     ([key, label, minAge]) =>
       [key, key === "8&U" || key === "19&O" ? key : label, minAge] as const,
   );
+  const groupsForCourse = (course: string) =>
+    masters
+      ? mastersRecordGroups(course, relayMode, recordBoard).map(
+          (key) => [key, key, parseInt(key)] as const,
+        )
+      : clubGroups;
   const events = useMemo(
     () =>
       new Map(
         visibleCourses.map(([course]) => [
           course,
-          recordEvents(course, visibleRaces),
+          masters
+            ? mastersRecordEvents(course, relayMode, visibleRaces)
+            : recordEvents(course, visibleRaces),
         ]),
       ),
-    [visibleRaces],
+    [visibleRaces, visibleCourses, masters, relayMode],
   );
   const anchor = (course: string, group?: string) =>
     `${prefix}-${course}${group ? `-${group.replace(/[^a-z0-9]/gi, "")}` : ""}`;
   return (
     <section
-      className={s.records}
-      aria-label="Records"
+      className={`${s.records} ${masters ? s.masters : ""}`}
+      aria-label={masters ? "Masters records" : "Records"}
       aria-busy={loading}
       data-mobile-gender={mobileGender}
       data-mobile-course={selectedCourse}
+      data-mixed={(masters && mixed) || undefined}
     >
       {loading && <SkeletonStatus>Loading team records…</SkeletonStatus>}
       <div id={`${prefix}-top`} className={s.controls}>
+        {masters && (
+          <div
+            className={s.kindToggle}
+            role="group"
+            aria-label="Masters record type"
+          >
+            {(
+              [
+                [false, false, "Individual"],
+                [true, false, "Relays"],
+                [true, true, "Mixed relays"],
+              ] as const
+            ).map(([relay, mixedMode, label]) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={relayMode === relay && mixed === mixedMode}
+                onClick={() =>
+                  updateSelection({ relay, mixed: mixedMode, showAll: false })
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <nav className={s.jumpLinks} aria-label="Record sections">
           {visibleCourses.map(([course, label]) => (
             <div
               className={s.jumpRow}
+              style={
+                masters
+                  ? ({
+                      "--record-groups": groupsForCourse(course).length,
+                    } as CSSProperties)
+                  : undefined
+              }
               data-course={course}
               key={course}
               role="group"
@@ -261,7 +350,7 @@ export default function TeamRecords({
               >
                 {course}
               </button>
-              {groups.map(([key, text]) => (
+              {groupsForCourse(course).map(([key, text]) => (
                 <button
                   key={key}
                   type="button"
@@ -294,13 +383,13 @@ export default function TeamRecords({
             </button>
           ))}
         </div>
-        {(ready || loading) && (
+        {(ready || loading) && !mixed && (
           <div
             className={s.genderToggle}
             role="group"
             aria-label="Record gender"
           >
-            {recordGenders.map(([gender, label]) => (
+            {genders.map(([gender, label]) => (
               <button
                 key={gender}
                 type="button"
@@ -317,7 +406,7 @@ export default function TeamRecords({
         <>
           {!loading && ready && !records.size && (
             <p className={s.empty}>
-              No eligible Velocity Swimming records in the available results.
+              No eligible {teamName} records in the available results.
             </p>
           )}
           {visibleCourses
@@ -329,7 +418,7 @@ export default function TeamRecords({
                 className={s.course}
                 aria-label={`${course} records`}
               >
-                {groups
+                {groupsForCourse(course)
                   .filter(([group]) => showAll || group === selectedGroup)
                   .map(([group, ageLabel, minAge]) => (
                     <section
@@ -350,7 +439,7 @@ export default function TeamRecords({
                                 className={s.genderLabel}
                                 aria-hidden="true"
                               >
-                                Girls
+                                {mixed ? "" : genders[0][1]}
                               </span>
                               <div className={s.tableTitle}>
                                 {loading ? (
@@ -368,38 +457,53 @@ export default function TeamRecords({
                                   <span>Updating records</span>
                                 )}
                                 <h3>
-                                  {VELOCITY_TEAM.name} · {ageLabel} · {course}
+                                  {teamName} · {ageLabel} · {course}
+                                  {masters && relayMode ? " · Relays" : ""}
                                 </h3>
                               </div>
                               <span
                                 className={s.genderLabel}
                                 aria-hidden="true"
                               >
-                                Boys
+                                {mixed ? "Mixed" : genders[1][1]}
                               </span>
                             </div>
                           </caption>
-                          <colgroup>
-                            <col className={s.mobileEvent} />
-                            <col className={s.girlsColumn} />
-                            <col className={s.desktopEvent} />
-                            <col className={s.boysColumn} />
-                          </colgroup>
+                          {masters && mixed ? (
+                            <colgroup>
+                              <col className={s.mixedEvent} />
+                              <col className={s.mixedColumn} />
+                            </colgroup>
+                          ) : (
+                            <colgroup>
+                              <col className={s.mobileEvent} />
+                              <col className={s.girlsColumn} />
+                              <col className={s.desktopEvent} />
+                              <col className={s.boysColumn} />
+                            </colgroup>
+                          )}
                           <thead className="sr-only">
-                            <tr>
-                              <th scope="col" className={s.mobileEvent}>
-                                Event
-                              </th>
-                              <th scope="col" className={s.girlsColumn}>
-                                Girls
-                              </th>
-                              <th scope="col" className={s.desktopEvent}>
-                                Event
-                              </th>
-                              <th scope="col" className={s.boysColumn}>
-                                Boys
-                              </th>
-                            </tr>
+                            {masters && mixed ? (
+                              <tr>
+                                <th scope="col">Event</th>
+                                <th scope="col">Mixed</th>
+                              </tr>
+                            ) : (
+                              <tr>
+                                <th scope="col" className={s.mobileEvent}>
+                                  Event
+                                </th>
+                                <th scope="col" className={s.girlsColumn}>
+                                  {mixed ? "" : genders[0][1]}
+                                </th>
+                                <th scope="col" className={s.desktopEvent}>
+                                  Event
+                                </th>
+                                <th scope="col" className={s.boysColumn}>
+                                  {mixed ? "Mixed" : genders[1][1]}
+                                </th>
+                              </tr>
+                            )}
                           </thead>
                           <tbody
                             data-loading-skeleton={
@@ -409,18 +513,54 @@ export default function TeamRecords({
                             {(events.get(course) ?? [])
                               .filter(
                                 (event) =>
-                                  !(
+                                  masters ||
+                                  (!(
                                     course === "SCY" &&
                                     minAge >= 11 &&
                                     event.startsWith("25_")
                                   ) &&
-                                  (!event.startsWith("100_") ||
-                                    !event.endsWith("-R") ||
-                                    (course === "SCY" && group === "8&U")),
+                                    (!event.startsWith("100_") ||
+                                      !event.endsWith("-R") ||
+                                      (course === "SCY" && group === "8&U"))),
                               )
                               .map((event) => {
                                 const label = eventLabel(event);
                                 const relay = event.endsWith("-R");
+                                if (masters && mixed)
+                                  return (
+                                    <tr key={event}>
+                                      <th
+                                        scope="row"
+                                        className={`${s.event} ${s.mixedEvent}`}
+                                      >
+                                        <span>{shortEventLabel(event)}</span>
+                                      </th>
+                                      <RecordCell
+                                        loading={loading}
+                                        masters
+                                        holders={
+                                          records.get(
+                                            recordKey(
+                                              course,
+                                              group,
+                                              event,
+                                              "X",
+                                            ),
+                                          ) ?? []
+                                        }
+                                        names={names}
+                                        selection={{
+                                          course,
+                                          ageGroup: group,
+                                          event,
+                                          gender: "X",
+                                          relay,
+                                        }}
+                                        ageLabel={ageLabel}
+                                        onRecord={onRecord}
+                                      />
+                                    </tr>
+                                  );
                                 return (
                                   <tr key={event}>
                                     <th
@@ -431,6 +571,7 @@ export default function TeamRecords({
                                     </th>
                                     <RecordCell
                                       loading={loading}
+                                      masters={masters}
                                       holders={
                                         records.get(
                                           recordKey(course, group, event, "F"),
@@ -455,6 +596,7 @@ export default function TeamRecords({
                                     </th>
                                     <RecordCell
                                       loading={loading}
+                                      masters={masters}
                                       holders={
                                         records.get(
                                           recordKey(course, group, event, "M"),

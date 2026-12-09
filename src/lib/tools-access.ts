@@ -19,7 +19,7 @@ export function isCoach(email: string | null | undefined, verified: boolean) {
 }
 
 export function isToolsApi(pathname: string) {
-  return ["/api/data", "/api/attendance", "/api/workshare", "/api/times", "/api/coach"].some(
+  return ["/api/data", "/api/attendance", "/api/workshare", "/api/times", "/api/masters", "/api/coach"].some(
     (prefix) => pathname === prefix || pathname.startsWith(prefix + "/"),
   );
 }
@@ -75,7 +75,7 @@ export function isStaffToolsPath(pathname: string) {
 /** Released read-only tools, plus Account. Unknown routes stay restricted. */
 export function isSignedInToolsPath(pathname: string) {
   return (
-    ["/tools", "/tools/", "/api/times"].includes(pathname) ||
+    ["/tools", "/tools/", "/api/times", "/api/masters"].includes(pathname) ||
     [
       "/tools/team",
       "/api/times/team",
@@ -84,6 +84,7 @@ export function isSignedInToolsPath(pathname: string) {
       "/tools/times",
       "/tools/rankings",
       "/tools/records",
+      "/tools/masters",
       "/tools/standards",
     ].some((prefix) => within(pathname, prefix))
   );

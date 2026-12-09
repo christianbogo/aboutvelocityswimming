@@ -94,6 +94,23 @@ describe("account autosave", () => {
     expect(persist.mock.calls[1][0].athletes).toEqual([{ ...athlete("Avery"), id: "athlete-a" }]);
   });
 
+  it("matches new athletes by both careers and retains Masters unlinking during a pending save", async () => {
+    const first = deferred();
+    const persist = vi.fn().mockReturnValueOnce(first.promise).mockImplementation(async (input: WorkshareAccount) => input);
+    const autosave = createAccountAutosave(account(), persist, vi.fn());
+    const one = { ...athlete("Same Name"), timesAthleteId: "club-id", mastersAthleteId: "usms-one" };
+    const two = { ...athlete("Same Name"), timesAthleteId: "club-id", mastersAthleteId: "usms-two" };
+    autosave.setDraft(draft => ({ ...draft, athletes: [one, two] }));
+    const saving = autosave.flush();
+    autosave.setDraft(draft => ({ ...draft, athletes: draft.athletes.map((entry, index) =>
+      index === 0 ? { ...entry, mastersAthleteId: null } : entry) }));
+    first.resolve(account({ athletes: [{ ...two, id: "two" }, { ...one, id: "one" }] }));
+    expect(await saving).toBe(true);
+    expect(persist.mock.calls[1][0].athletes).toEqual([
+      { ...one, id: "one", mastersAthleteId: null }, { ...two, id: "two" },
+    ]);
+  });
+
   it("keeps a failed draft and retries only after an edit or explicit flush", async () => {
     vi.useFakeTimers();
     const persist = vi.fn().mockRejectedValueOnce(new Error("Save unavailable")).mockImplementation(async (input: WorkshareAccount) => input);

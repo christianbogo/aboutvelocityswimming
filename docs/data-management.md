@@ -48,6 +48,37 @@ The CLI provides an official-source catalog, verified download caching, shared f
 
 Exact recorded performances are no-ops. Conflicting times, outcomes, categories, known ages, splits, or lineups require manual correction. Files cannot overwrite a result or choose between multiple occurrences. Disqualifications, no-shows, scratches, and unfinished swims retain their outcomes and do not become ranking times.
 
+## Masters careers
+
+Masters identities, meets, and results live in `masters_athletes`, `masters_meets`,
+and `masters_results`. They never create or merge club profiles or enter the club
+Times, bests, or Records projections. A stable USMS swimmer ID identifies a Masters
+career; matching names do not link careers. Staff can independently link a
+Workshare athlete to a club profile, a Masters profile, or both.
+
+`import_masters_results` accepts only results whose published race affiliation is
+VS. Its database owner check matches the existing data-management boundary. Each
+row commits its identities, meet, result, and private source evidence together.
+Exact source occurrences are no-ops on retry; conflicting canonical facts return
+an error without replacing the result. `preview_masters_results` runs the same
+writer and rolls back all its effects. Both accept at most 100 rows and 1.5 MB per
+request. Source URLs, content hashes, capture dates, snapshots, and import actors
+remain in the private evidence table.
+
+Masters Records uses USMS competition ages reported by the source. Individual
+groups start at 18–24 and continue in five-year bands. SCY relay groups use the
+youngest swimmer (18+, 25+, 35+, and subsequent ten-year groups); SCM and LCM
+relays use the combined-age groups (72–99, 100–119, and subsequent forty-year
+groups). Birthdays are never inferred. Only `OK` results rank; DQ, NS, SCR, DNF,
+and EXH retain their original outcomes. Published multiday meet ranges remain
+marked with `datePrecision: "meet"`; their start date is a sorting value, not an
+assertion that the race occurred on that day. Relay totals do not create
+individual lead-off swims.
+
+`node --test tests/masters.integration.mjs` verifies this boundary with synthetic,
+transactional fixtures, including authorization, profile separation, previews,
+partial failures, ties, relay age groups, date precision, and split validation.
+
 ## Provenance and retirement
 
 `/api/times/manage` and `/api/times/import` call the owner-authorized transactional database writer. Private audit rows record the actor, changed fields, filename, checksum, source position, and paired-source reference. Raw uploads, rejected candidates, and approval state are not stored.

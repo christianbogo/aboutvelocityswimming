@@ -12,10 +12,8 @@ import { Plus, Pencil } from "lucide-react";
 import { Input } from "@/components/shared/Input";
 import { Button } from "@/components/shared/Button";
 import { useUpdateBlocker } from "@/hooks/useUpdateBlocker";
-import {
-  searchAccountAthletes,
-  type AccountAthlete,
-} from "@/lib/account-athletes";
+import { searchAccountAthletes } from "@/lib/account-athletes";
+import { searchMastersAthletes } from "../../lib/masters-athletes";
 import {
   emptyAccount,
   type RosterAthlete,
@@ -38,25 +36,28 @@ import styles from "./Accounts.module.css";
 
 const defaultPracticeGroups = [...fixedGroupNames];
 
-function TimesLink({
+function CareerLink({
+  career,
   value,
   onChange,
 }: {
+  career: "Club" | "Masters";
   value: string | null;
   onChange: (value: string | null) => void;
 }) {
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<{
     query: string;
-    matches: AccountAthlete[];
+    matches: { id: string; name: string; teamName: string | null }[];
     failed?: boolean;
   }>();
   const term = query.trim();
   useEffect(() => {
-    if (term.length < 2) return;
+    if (term.length < 2 || value) return;
     const controller = new AbortController();
     const timeout = setTimeout(() => {
-      void searchAccountAthletes(term, controller.signal)
+      const search = career === "Masters" ? searchMastersAthletes : searchAccountAthletes;
+      void search(term, controller.signal)
         .then((matches) => {
           if (!controller.signal.aborted) setResult({ query: term, matches });
         })
@@ -69,16 +70,17 @@ function TimesLink({
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [term]);
+  }, [term, career, value]);
   const current = result?.query === term ? result : undefined;
   if (value)
     return (
       <div className="flex min-h-11 items-center gap-2 text-xs">
-        <span className="break-all">Times ID: {value}</span>
+        <span className="break-all">{career} ID: {value}</span>
         <Button
           type="button"
           variant="ghost"
           size="sm"
+          aria-label={`Unlink ${career} profile`}
           onClick={() => {
             setQuery("");
             onChange(null);
@@ -91,11 +93,11 @@ function TimesLink({
   return (
     <div className="space-y-2">
       <Input
-        aria-label="Search Times database"
+        aria-label={`Search ${career} database`}
         type="search"
         maxLength={100}
         value={query}
-        placeholder="Find swimmer in Times…"
+        placeholder={`Find ${career.toLowerCase()} swimmer…`}
         onChange={(event) => setQuery(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter") event.preventDefault();
@@ -111,12 +113,12 @@ function TimesLink({
             <p className="p-3">Searching…</p>
           ) : current.failed ? (
             <p role="alert" className="p-3">
-              Times search unavailable. Edit the search to retry.
+              {career} search unavailable. Edit the search to retry.
             </p>
           ) : current.matches.length === 0 ? (
             <p className="p-3">No swimmers found.</p>
           ) : (
-            <ul aria-label="Times swimmer matches">
+            <ul aria-label={`${career} swimmer matches`}>
               {current.matches.map((athlete) => (
                 <li key={athlete.id}>
                   <button
@@ -593,6 +595,7 @@ export function AccountEditor({
                   fullName: "",
                   trainingGroup: "",
                   timesAthleteId: null,
+                  mastersAthleteId: null,
                   isArchived: false,
                 };
                 setAthleteSettings((previous) => ({
@@ -629,8 +632,13 @@ export function AccountEditor({
                       </p>
                       <p>
                         {athlete.timesAthleteId
-                          ? `Times ID: ${athlete.timesAthleteId}`
-                          : "Times not linked"}
+                          ? `Club ID: ${athlete.timesAthleteId}`
+                          : "Club not linked"}
+                      </p>
+                      <p>
+                        {athlete.mastersAthleteId
+                          ? `Masters ID: ${athlete.mastersAthleteId}`
+                          : "Masters not linked"}
                       </p>
                     </div>
                   )}
@@ -714,14 +722,28 @@ export function AccountEditor({
                 </fieldset>
                 <div className="grid w-full min-w-0 max-w-sm content-start gap-1">
                   <p className="text-xs font-semibold leading-4">
-                    Times database linkage
+                    Club profile
                   </p>
-                  <TimesLink
+                  <CareerLink
+                    career="Club"
                     value={athlete.timesAthleteId}
                     onChange={(timesAthleteId) =>
                       changeAthlete(index, { timesAthleteId })
                     }
                   />
+                  <p className="mt-3 text-xs font-semibold leading-4">
+                    Masters profile
+                  </p>
+                  <CareerLink
+                    career="Masters"
+                    value={athlete.mastersAthleteId ?? null}
+                    onChange={(mastersAthleteId) =>
+                      changeAthlete(index, { mastersAthleteId })
+                    }
+                  />
+                  <p className="text-xs text-text-secondary">
+                    Link either or both careers. Results stay separate.
+                  </p>
                 </div>
                 <div className="w-fit space-y-2 sm:pt-5">
                   {!athlete.id && (

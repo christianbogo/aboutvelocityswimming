@@ -14,6 +14,132 @@ export type Database = {
   }
   public: {
     Tables: {
+      masters_athletes: {
+        Row: {
+          id: string
+          usms_id: string
+          name: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id: string
+          usms_id: string
+          name: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          usms_id?: string
+          name?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      masters_meets: {
+        Row: {
+          id: string
+          name: string
+          start_date: string
+          end_date: string
+          course: string
+          source_url: string
+          created_at: string
+        }
+        Insert: {
+          id: string
+          name: string
+          start_date: string
+          end_date: string
+          course: string
+          source_url: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          start_date?: string
+          end_date?: string
+          course?: string
+          source_url?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      masters_results: {
+        Row: {
+          id: string
+          athlete_id: string | null
+          meet_id: string
+          kind: string
+          club_code: string
+          date_precision: string
+          race_date: string
+          course: string
+          event: string
+          gender: string
+          age: number | null
+          age_group: string
+          status: string
+          time_ms: number | null
+          race: Json
+          created_at: string
+        }
+        Insert: {
+          id: string
+          athlete_id?: string | null
+          meet_id: string
+          kind: string
+          club_code: string
+          date_precision?: string
+          race_date: string
+          course: string
+          event: string
+          gender: string
+          age?: number | null
+          age_group: string
+          status: string
+          time_ms?: number | null
+          race: Json
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          athlete_id?: string | null
+          meet_id?: string
+          kind?: string
+          club_code?: string
+          date_precision?: string
+          race_date?: string
+          course?: string
+          event?: string
+          gender?: string
+          age?: number | null
+          age_group?: string
+          status?: string
+          time_ms?: number | null
+          race?: Json
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "masters_results_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "masters_athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "masters_results_meet_id_fkey"
+            columns: ["meet_id"]
+            isOneToOne: false
+            referencedRelation: "masters_meets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       account_followed_athletes: {
         Row: {
           athlete_id: string
@@ -1252,6 +1378,7 @@ export type Database = {
           full_name: string
           id: string
           is_archived: boolean
+          masters_athlete_id: string | null
           times_athlete_id: string | null
           training_group: string
         }
@@ -1261,6 +1388,7 @@ export type Database = {
           full_name: string
           id?: string
           is_archived?: boolean
+          masters_athlete_id?: string | null
           times_athlete_id?: string | null
           training_group?: string
         }
@@ -1269,10 +1397,18 @@ export type Database = {
           full_name?: string
           id?: string
           is_archived?: boolean
+          masters_athlete_id?: string | null
           times_athlete_id?: string | null
           training_group?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "workshare_athletes_masters_athlete_id_fkey"
+            columns: ["masters_athlete_id"]
+            isOneToOne: false
+            referencedRelation: "masters_athletes"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "workshare_athletes_account_id_fkey"
             columns: ["account_id"]
@@ -1728,6 +1864,10 @@ export type Database = {
       }
       ies_times_ranking_years: { Args: { input?: Json }; Returns: Json }
       ies_times_recent: { Args: { input?: Json }; Returns: Json }
+      masters_records_board: { Args: { input?: Json }; Returns: Json }
+      masters_rankings: { Args: { input?: Json }; Returns: Json }
+      import_masters_results: { Args: { input: Json }; Returns: Json }
+      preview_masters_results: { Args: { input: Json }; Returns: Json }
       import_meet_results: { Args: { input: Json }; Returns: Json }
       import_workshare_accounts: { Args: { input: Json }; Returns: Json }
       is_staff: { Args: never; Returns: boolean }

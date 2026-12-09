@@ -12,7 +12,7 @@
     "lint": "eslint src scripts tests *.mjs *.mts --max-warnings 0",
     "test:commerce": "node scripts/test-commerce.mjs",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "npm run test:commerce && npm run test:calendar && npm run test:swim-resources && npm run test:results:cli && npm run test:workshare && npm run test:updates",
+    "test": "npm run test:commerce && npm run test:calendar && npm run test:swim-resources && npm run test:results:cli && npm run test:workshare && npm run test:updates && npm run test:masters:cli",
     "test:swim-resources": "vitest run",
     "results:import": "node scripts/results/import-meet.mjs",
     "test:results:cli": "node --test tests/results-import-cli.test.mjs",
@@ -30,7 +30,7 @@
     "test:workshare:summary:database": "node --test tests/workshare-account-summary.integration.mjs",
     "test:workshare:staff:database": "node --test tests/workshare-domain-staff.integration.mjs",
     "test:workshare:summary:browser": "node scripts/workshare/account-summary-browser-check.mjs",
-    "test:database": "node --test tests/unified.integration.mjs && npm run test:records:database && npm run test:times:database && npm run test:moderation:database && npm run test:profile:database && npm run test:data:database && npm run test:attendance:database && npm run test:athletes:database && npm run test:workshare:database && npm run test:workshare:tickets:database && npm run test:workshare:summary:database && npm run test:workshare:staff:database && npm run test:calendar:database",
+    "test:database": "node --test tests/unified.integration.mjs && npm run test:records:database && npm run test:times:database && npm run test:moderation:database && npm run test:profile:database && npm run test:data:database && npm run test:attendance:database && npm run test:athletes:database && npm run test:workshare:database && npm run test:workshare:tickets:database && npm run test:workshare:summary:database && npm run test:workshare:staff:database && npm run test:calendar:database && npm run test:masters:database",
     "test:profile:database": "node --test tests/account-profile.integration.mjs tests/account-athletes.integration.mjs",
     "test:passkey:browser": "node scripts/unified/account-passkey-browser-check.mjs",
     "test:moderation:database": "node --test tests/result-moderation.integration.mjs",
@@ -60,7 +60,12 @@
     "test:attendance:database": "node --test tests/attendance.integration.mjs",
     "coach:meet": "node scripts/coach/meet.mjs",
     "test:coach:database": "node --test tests/coach-database.integration.mjs",
-    "test:coach:browser": "node scripts/coach/browser-check.mjs"
+    "test:coach:browser": "node scripts/coach/browser-check.mjs",
+    "masters:import": "node scripts/masters/import.mjs",
+    "masters:capture": "node scripts/masters/capture.mjs",
+    "test:masters:cli": "node --test tests/masters-import-cli.test.mjs",
+    "test:masters:database": "node --test tests/masters.integration.mjs",
+    "test:masters:browser": "node scripts/masters/browser-check.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

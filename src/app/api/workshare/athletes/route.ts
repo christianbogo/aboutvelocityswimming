@@ -9,6 +9,23 @@ import type { Json } from "@/lib/supabase/database.types";
 
 export async function GET(request: Request) {
   return withWorkshareStaff(request, false, async (client) => {
+    const mastersSearch = new URL(request.url).searchParams.get("mastersSearch");
+    if (mastersSearch !== null) {
+      const term = mastersSearch.trim();
+      if (term.length < 2 || term.length > 100)
+        return workshareResponse({ error: "Enter a Masters swimmer name between 2 and 100 characters." }, 400);
+      const pattern = term.replace(/[\\%_]/g, "\\$&");
+      const { data, error } = await client.from("masters_athletes")
+        .select("id, name")
+        .ilike("name", `%${pattern}%`)
+        .order("name")
+        .order("id")
+        .limit(25);
+      if (error) return workshareDatabaseError(error);
+      return workshareResponse({ data: (data ?? []).map(athlete => ({
+        ...athlete, teamName: "Velocity Swimming Masters",
+      })) });
+    }
     const groups = [];
     for (let from = 0; ; from += 500) {
       const { data, error } = await client

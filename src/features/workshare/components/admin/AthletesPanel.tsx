@@ -514,13 +514,18 @@ export function AthletesPanel({
                       {athlete.timesAthleteId && (
                         <span
                           role="img"
-                          aria-label="Linked to Times"
-                          title="Linked to Times"
+                          aria-label="Linked to Club profile"
+                          title="Linked to Club profile"
                         >
                           <Link2
                             className="ml-1 inline size-4 text-accent"
                             aria-hidden="true"
                           />
+                        </span>
+                      )}
+                      {athlete.mastersAthleteId && (
+                        <span className="ml-2 text-xs text-text-secondary" title={`Masters ID: ${athlete.mastersAthleteId}`}>
+                          Masters linked
                         </span>
                       )}
                       {athlete.archived && (

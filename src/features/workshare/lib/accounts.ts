@@ -5,6 +5,8 @@ export interface RosterAthlete {
   fullName: string;
   trainingGroup: string;
   timesAthleteId: string | null;
+  /** Omitted by older clients; omission preserves an existing Masters link. */
+  mastersAthleteId?: string | null;
   isArchived: boolean;
 }
 
@@ -80,6 +82,7 @@ export function saveWorkshareAccount(account: WorkshareAccount) {
             fullName: athlete.fullName,
             trainingGroup: athlete.trainingGroup,
             timesAthleteId: athlete.timesAthleteId,
+            ...(athlete.mastersAthleteId === undefined ? {} : { mastersAthleteId: athlete.mastersAthleteId }),
             isArchived: athlete.isArchived,
           })),
           isArchived: account.isArchived,

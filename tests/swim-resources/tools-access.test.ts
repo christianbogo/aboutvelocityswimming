@@ -397,8 +397,10 @@ describe("released tools for any verified email", () => {
     "/tools/my-times",
     "/tools/rankings",
     "/tools/records",
+    "/tools/masters",
     "/tools/standards",
     "/api/times",
+    "/api/masters",
   ])("allows %s without staff approval", async (path) => {
     mocks.getUser.mockResolvedValue({
       data: {
@@ -417,6 +419,7 @@ describe("released tools for any verified email", () => {
     "/tools/review",
     "/tools/review/held-observations",
     "/api/times/import",
+    "/api/masters/import",
   ])("restricts %s to the owner even for staff", async (path) => {
     mocks.getUser.mockResolvedValue({ data: { user: staffUser }, error: null });
     mocks.rpc.mockResolvedValue({ data: true, error: null });
@@ -428,6 +431,22 @@ describe("released tools for any verified email", () => {
       true,
     );
   });
+});
+
+it("requires a verified cookie session for the Masters results API", async () => {
+  expect(
+    unstable_doesMiddlewareMatch({
+      config,
+      nextConfig: {},
+      url: "/api/masters",
+    }),
+  ).toBe(true);
+  expect((await proxy(request("/api/masters"))).status).toBe(401);
+  mocks.getUser.mockResolvedValue({
+    data: { user: { ...staffUser, email_confirmed_at: null } },
+    error: null,
+  });
+  expect((await proxy(request("/api/masters"))).status).toBe(403);
 });
 
 // The roster API has the same domain-staff scope as the Admin page.

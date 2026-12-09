@@ -58,6 +58,14 @@ export const toolDirectory = {
     homeHref: timesViewPaths.records,
     icon: Trophy,
   },
+  masters: {
+    title: "Masters",
+    description:
+      "Browse Velocity Masters records and performances by USMS age group.",
+    href: "/tools/masters",
+    homeHref: "/tools/masters",
+    icon: Trophy,
+  },
   standards: {
     title: "Standards",
     description:
@@ -77,7 +85,8 @@ export const toolDirectory = {
   },
   coach: {
     title: "Coach",
-    description: "Live meet qualification, bonus events, and supporting results.",
+    description:
+      "Live meet qualification, bonus events, and supporting results.",
     href: "/tools/coach",
     homeHref: "/tools/coach",
     icon: ClipboardCheck,

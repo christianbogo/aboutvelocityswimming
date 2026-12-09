@@ -37,6 +37,7 @@ describe("independent times tools", () => {
       ["my-times", "/tools/my-times"],
       ["rankings", "/tools/rankings"],
       ["records", "/tools/records"],
+      ["masters", "/tools/masters"],
       ["standards", "/tools/standards"],
     ]);
     for (const [id] of tools) {
@@ -49,6 +50,7 @@ describe("independent times tools", () => {
       "my-times",
       "rankings",
       "records",
+      "masters",
       "standards",
       "admin",
       "data",
@@ -124,15 +126,38 @@ it("shows released tools to members and reserves drafts for the owner", () => {
     getAvailableTools({ signedIn: true, allTools: false, staff: false }).map(
       ([id]) => id,
     ),
-  ).toEqual(["team", "my-times", "rankings", "records", "standards"]);
+  ).toEqual([
+    "team",
+    "my-times",
+    "rankings",
+    "records",
+    "masters",
+    "standards",
+  ]);
   expect(
     getAvailableTools({ signedIn: true, allTools: false, staff: true }).map(
       ([id]) => id,
     ),
-  ).toEqual(["team", "my-times", "rankings", "records", "standards", "admin"]);
+  ).toEqual([
+    "team",
+    "my-times",
+    "rankings",
+    "records",
+    "masters",
+    "standards",
+    "admin",
+  ]);
   expect(
     getAvailableTools({ signedIn: true, allTools: true, staff: false }).map(
       ([id]) => id,
     ),
-  ).toEqual(["team", "my-times", "rankings", "records", "standards", "data"]);
+  ).toEqual([
+    "team",
+    "my-times",
+    "rankings",
+    "records",
+    "masters",
+    "standards",
+    "data",
+  ]);
 });

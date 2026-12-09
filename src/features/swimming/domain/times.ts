@@ -28,6 +28,9 @@ export interface Race {
   athleteId: string;
   athleteName?: string;
   date: string;
+  datePrecision?: "day" | "meet";
+  meetStartDate?: string;
+  meetEndDate?: string;
   event: string;
   course: string;
   time: number;

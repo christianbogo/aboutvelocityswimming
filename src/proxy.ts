@@ -101,6 +101,7 @@ export const config = {
     "/api/attendance/:path*",
     "/api/workshare/:path*",
     "/api/times/:path*",
+    "/api/masters/:path*",
     "/api/coach/:path*",
   ],
 };
