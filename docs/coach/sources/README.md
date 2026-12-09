@@ -1,5 +1,11 @@
 # Coach meet sources
 
+## 2027 IES Short Course Championships
+
+`2027 IES SC Championships — MEET ANNOUNCEMENT (PDF).pdf` was supplied by the user on December 9, 2026. Original filename and bytes are retained. SHA-256: `79c253fee81007c6e9d50e570f2ea7cb9401095ce22de9bb787eb8bdb6a8e29b`. The packet identifies sanction IE-27-1655. An official HTTPS download URL was not established; the former calendar URL is not presented as the announcement's source.
+
+Pages 1–3, 5 and 7–8 were visually reviewed for dates, eligibility, entry restrictions, event days and all 292 printed standards. Page 8 is an image table; its girls' course columns are reversed relative to the boys'. The Coach registry contains 328 references including 36 corresponding-100 alternatives for ages 13–19 stroke 50s. The original calendar excerpt remains as historical schedule evidence. See [Coach meet documentation](../../coach-meets.md) for age exceptions, course mapping and entry rules.
+
 ## 2027 Mountain West Age Group Championships
 
 `2027 Mountain West Age Group Championships - MA.pdf` was retrieved December 8, 2026 from the [official host packet](https://icac-events.com/data/2027%20Mountain%20West%20Age%20Group%20Championships%20-%20MA.pdf), linked by the [host's 2027 meet page](https://icac-events.com/mwagc). Original filename and bytes are retained. SHA-256: `c9619c446725d3d8cbc1ca4d4159d2a202c6f94ae0c238c80c84e95a74f6be35`.
@@ -40,3 +46,7 @@ All three pages were visually inspected, including the merged age columns and N/
 The top Spring table on page 1 contains 84 individual standards: 14 events, two competition categories and three courses. All were visually reviewed and independently checked; relay standards and the lower Summer table are not imported. Bonus entries are not qualifying standards. The host does not specify a Regionals exclusion window, so the report checks all available recorded history and states that interpretation explicitly.
 
 `sanctioned-2027-nw-speedo-sectionals---kona_062909.pdf` was retrieved December 8, 2026 from the [sanctioned Kona packet](https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/sanctioned-2027-nw-speedo-sectionals---kona_062909.pdf). SHA-256: `fdc9470cd80b274b29d090c07130d84690079e23dc0cd010664e5f524402b649`. Page 4 corroborates all 84 Spring cuts. Pages 4–7 establish Kona's entry window and first-time qualifier exception; these do not establish the Regionals exclusion window. Original filenames and bytes are preserved. No athlete data is retained in these sources.
+
+## 2027 Northwest Speedo Sectionals – Kona
+
+The user supplied the same Kona packet on December 9, 2026; its bytes and SHA-256 exactly match the retained source above. Pages 2–7 and 11 were visually reviewed for qualification, bonus rules, limits, deadlines, schedule and para exceptions. All 84 page-4 individual cuts are imported into the new Kona tab, with 96 references for the two mutually qualifying distance events. See [Coach meet documentation](../../coach-meets.md) for regular and late qualification windows, source discrepancies and manual eligibility checks.

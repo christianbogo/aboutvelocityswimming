@@ -102,16 +102,16 @@ try {
   assert.deepEqual(requests, [], "Tabs, focus and visibility must not generate an initial report.");
   await page.screenshot({ path: "/private/tmp/coach-generate-initial.png", fullPage: true, animations: "disabled" });
 
-  const scheduled = meets.find(item => item.state === "scheduled");
+  const champs = meets.find(item => item.id === "ies-sc-champs-2027");
   const juniors = meets.find(item => item.rules?.qualificationMode === "maximum");
-  assert.ok(scheduled && juniors);
-  await meetTab(scheduled.shortName).click();
-  await page.getByRole("heading", { name: scheduled.name, exact: true }).waitFor();
-  assert.equal(await generate().count(), 0);
+  assert.ok(champs && champs.state === "reviewed" && juniors);
+  await meetTab(champs.shortName).click();
+  await page.getByRole("heading", { name: champs.name, exact: true }).waitFor();
+  await generate().waitFor();
   assert.equal(await page.getByRole("button", { name: "Refresh", exact: true }).count(), 0);
   await meetTab(juniors.shortName).click();
   await generate().waitFor();
-  assert.deepEqual(requests, [], "Switching to ungenerated or scheduled tabs must not query results.");
+  assert.deepEqual(requests, [], "Switching to ungenerated tabs must not query results.");
 
   // An initial failure keeps the explicit Generate action available for retry.
   failNextGeneration = true;
@@ -132,12 +132,12 @@ try {
   const generationStarted = page.waitForRequest(request => request.url().includes("/api/coach") && request.url().includes(meet.id));
   await generate().click();
   await generationStarted;
-  await meetTab(scheduled.shortName).click();
-  await page.getByRole("heading", { name: scheduled.name, exact: true }).waitFor();
+  await meetTab(champs.shortName).click();
+  await page.getByRole("heading", { name: champs.name, exact: true }).waitFor();
   assert.equal(typeof releaseGeneration, "function");
   releaseGeneration();
   await page.waitForTimeout(100);
-  assert.equal(await generate().count(), 0);
+  await generate().waitFor();
   assert.equal(await page.getByRole("button", { name: /^Copy / }).count(), 0);
 
   await meetTab(meet.shortName).click();
@@ -296,6 +296,58 @@ try {
   const overflow = await page.evaluate(() => ({ viewport: window.innerWidth, width: document.documentElement.scrollWidth }));
   assert.ok(overflow.width <= overflow.viewport, JSON.stringify(overflow));
   assert.match(await copy("Copy all qualified"), /23\.50/);
+
+  // The former scheduled Champs tab now generates and copies an actual report.
+  await meetTab(champs.shortName).click();
+  await generate().click();
+  await view("Qualified").waitFor();
+  await page.getByText("Qualified Swimmer", { exact: true }).waitFor();
+  assert.equal(await view("Bonuses").count(), 0);
+  const champsText = await copy("Copy full-team report");
+  assert.match(champsText, /2027 IES Short Course Championships/);
+  assert.match(champsText, /This meet has no bonus events/);
+  assert.match(champsText, /three|3 individual events per day/);
+  assert.match(champsText, /8 individual events total/);
+  assert.match(champsText, /NCAA\/NAIA and disability age-limit exceptions require manual review/);
+  assert.doesNotMatch(champsText, /Bonus options/);
+  await athleteButton("Qualified Swimmer").click();
+  await page.getByText("No time", { exact: true }).first().waitFor();
+  assert.equal(await page.getByText("Not bonus eligible", { exact: true }).count(), 0);
+  await athleteButton("Qualified Swimmer").click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await settleCopyFeedback();
+  await page.screenshot({ path: "/private/tmp/coach-sc-champs-mobile.png", fullPage: true, animations: "disabled" });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.screenshot({ path: "/private/tmp/coach-sc-champs-desktop.png", fullPage: true, animations: "disabled" });
+
+  // Kona uses its own cuts/window and retains bonus options and late-entry notices.
+  const kona = meets.find(item => item.id === "nw-speedo-sectionals-kona-2027");
+  assert.ok(kona);
+  snapshot.swims.find(item => item.id === "qualified-50_FR_SCY").timeMs = 22410;
+  snapshot.swims.push(swim("qualified", "1000_FR_SCY", 620000));
+  await meetTab(kona.shortName).click();
+  await generate().click();
+  await view("Qualified").waitFor();
+  await page.getByText("Qualified Swimmer", { exact: true }).waitFor();
+  const konaText = await copy("Copy full-team report");
+  assert.match(konaText, /2027 Northwest Speedo Sectionals/);
+  assert.match(konaText, /22\.41/);
+  assert.match(konaText, /up to 2 per swimmer with 1 qualifying event/);
+  assert.match(konaText, /3 individual events per day; 6 individual events total/);
+  assert.match(konaText, /March 11–14 first-time qualifiers/);
+  await view("Bonuses").click();
+  await page.getByText("Qualified Swimmer", { exact: true }).waitFor();
+  const konaBonus = await copy("Copy all bonuses");
+  assert.match(konaBonus, /1000 free/);
+  assert.match(konaBonus, /1650 free/);
+  await view("Qualified").click();
+  await settleCopyFeedback();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: "/private/tmp/coach-kona-desktop.png", fullPage: true, animations: "disabled" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: "/private/tmp/coach-kona-mobile.png", fullPage: true, animations: "disabled" });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 
   await context.unroute("**/api/coach*");
   await context.route("**/api/coach*", route => route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: "Coach access required." }) }));

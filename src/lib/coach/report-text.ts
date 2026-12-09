@@ -107,7 +107,7 @@ export function bonusPolicy(meet: MeetDefinition) {
 }
 function bonusNote(meet: MeetDefinition) {
   if (standardsOnly(meet)) return `Bonus rules pending; bonus eligibility is not assessed. ${entryLimits(meet)}`;
-  if (meet.rules.bonusLimit === 0) return "This meet has no bonus events.";
+  if (meet.rules.bonusLimit === 0) return `This meet has no bonus events. ${entryLimits(meet)}`;
   const policy = meet.rules.bonusByQualifiedCount ? bonusPolicy(meet) : `up to ${meet.rules.bonusLimit} per swimmer with ${meet.rules.bonusRequiresQualified} qualifying event${meet.rules.bonusRequiresQualified === 1 ? "" : "s"}.`;
   return `Bonus options, not entries: ${policy} ${entryLimits(meet)}${meet.rules.bonusNoTime ? " NT is allowed for eligible bonus events." : " A recorded time is required for bonus events."}`;
 }
@@ -147,7 +147,7 @@ function exclusionText(meet: MeetDefinition, row: AthleteAssessment) {
 
 function athleteSections(meet: MeetDefinition, row: AthleteAssessment, options: ReportTextOptions) {
   if (row.meetExclusion) return [exclusionText(meet, row)];
-  const sections: Section[] = standardsOnly(meet) ? ["qualified", "close"] : maximum(meet) ? ["qualified", "close", "dequalified"] : ["qualified", "close", "bonuses"];
+  const sections: Section[] = standardsOnly(meet) ? ["qualified", "close"] : maximum(meet) ? ["qualified", "close", "dequalified"] : meet.rules.bonusLimit > 0 ? ["qualified", "close", "bonuses"] : ["qualified", "close"];
   return sections.map(kind => {
     const events = ordered(meet, row, kind, options);
     return `${title(meet, kind, options)}${kind === "bonuses" && row.bonusLimit ? ` (choose up to ${row.bonusLimit})` : ""}\n${events.length ? events.map(({ definition, event }) => `- ${clean(definition.label)}: ${details(meet, definition, event, kind)}`).join("\n") : empty(meet, kind)}`;
@@ -209,7 +209,7 @@ function formatReviewReport(meet: MeetDefinition, rows: AthleteAssessment[], opt
 export function formatEventReport(meet: MeetDefinition, rows: AthleteAssessment[], eventId: string, options: ReportTextOptions): string {
   const definition = meet.events.find(event => event.id === eventId);
   if (!definition) throw new Error("Choose an event in this meet.");
-  const sections: Section[] = standardsOnly(meet) ? ["qualified", "close"] : maximum(meet) ? ["qualified", "close", "dequalified"] : ["qualified", "close", "bonuses"];
+  const sections: Section[] = standardsOnly(meet) ? ["qualified", "close"] : maximum(meet) ? ["qualified", "close", "dequalified"] : meet.rules.bonusLimit > 0 ? ["qualified", "close", "bonuses"] : ["qualified", "close"];
   const output = [header(meet, `${clean(definition.label)} - event breakdown`, options)];
   const sorted = [...rows].sort((a, b) => a.athlete.name.localeCompare(b.athlete.name));
   for (const kind of sections) {

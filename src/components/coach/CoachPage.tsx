@@ -32,7 +32,7 @@ export function time(ms: number | null | undefined) {
 }
 function date(value: string) { return new Date(value.length === 10 ? `${value}T12:00:00Z` : value).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Los_Angeles" }); }
 function isClose(event: EventAssessment, percent: number) { return !["unknown", "age-ineligible", "meet-ineligible", "dequalified"].includes(event.status) && event.gapPercent != null && event.gapPercent > 0 && event.gapPercent <= percent; }
-function eventState(event: EventAssessment, percent: number, maximum: boolean, standardsOnly = false) {
+function eventState(event: EventAssessment, percent: number, maximum: boolean, standardsOnly = false, hasBonuses = true) {
   if (event.status === "meet-ineligible") return "Ineligible";
   if (event.status === "qualified") return standardsOnly ? "Meets standard" : "Qualified";
   if (event.status === "dequalified") return "Dequalified";
@@ -41,6 +41,7 @@ function eventState(event: EventAssessment, percent: number, maximum: boolean, s
   if (event.status === "age-ineligible") return "Outside age group";
   if (event.status === "unknown") return "Verify";
   if (standardsOnly) return event.status === "no-time" ? "No time" : "Outside standard";
+  if (!maximum && !hasBonuses) return event.status === "no-time" ? "No time" : "Outside cut";
   if (!maximum) return event.bonusEligible ? "Bonus eligible" : "Not bonus eligible";
   if (event.status === "no-time") return "No time";
   return "Outside cut";
@@ -104,7 +105,7 @@ function AthleteDetail({ row, rows, meet, percent, copyOptions, review }: { row:
       <thead><tr><th scope="col">Event</th><th scope="col">Status</th><th scope="col">{maximum ? "Compared time" : "Best"}</th><th scope="col">Cut</th><th scope="col">Gap</th><th scope="col">Evidence</th></tr></thead>
       <tbody>{events.map(({ event, assessment }) => {
         const swim = assessment.swim;
-        const state = eventState(assessment, percent, maximum, meet.state === "standards-published");
+        const state = eventState(assessment, percent, maximum, meet.state === "standards-published", meet.rules.bonusLimit > 0);
         const evidence = swim ?? assessment.entrySwim;
         const url = sourceLink(evidence?.sourceUrl ?? null);
         const bonus = assessment.bonusEligible && isClose(assessment, percent);
@@ -262,7 +263,7 @@ function CoachWorkspace({ owner, meets }: { owner: string; meets: CoachMeet[] })
           <CopyReportButton iconOnly label={`Copy athlete ${row.athlete.name}`} getText={() => formatAthleteReport(meet, row, copyOptions)} title={`Copy ${row.athlete.name}’s complete breakdown`} />
           <button type="button" className={styles.athleteButton} aria-expanded={expanded === row.athlete.id} onClick={() => setExpanded(expanded === row.athlete.id ? null : row.athlete.id)}><span className={styles.identity}><strong>{row.athlete.name}</strong><small>{row.athlete.group}{(maximum || standardsOnly) && <> · {standardsOnly ? "Provisional age" : "Meet age"} {meetAge(row.athlete)}</>}</small></span><span className={styles.eventChips}>{row.meetExclusion && view !== "review" ? <span className={styles.badge} data-status={row.meetExclusion.status === "excluded" ? "Ineligible" : "Verify"}>{row.meetExclusion.status === "excluded" ? "Ineligible for this meet" : "Verify meet eligibility"}</span> : view === "review" ? relevantChecks(row).map(item => <span className={styles.badge} data-status="Verify" key={item.id}>{item.label}</span>) : events.map(e => {
           const definition = meet.events.find(event => event.id === e.eventId);
-          return <span className={styles.badge} data-status={view === "bonuses" ? "Bonus" : eventState(e, percent, maximum, standardsOnly)} key={e.eventId}>{definition?.label}{view === "close" && closeGap(e, definition)}</span>;
+          return <span className={styles.badge} data-status={view === "bonuses" ? "Bonus" : eventState(e, percent, maximum, standardsOnly, meet.rules.bonusLimit > 0)} key={e.eventId}>{definition?.label}{view === "close" && closeGap(e, definition)}</span>;
         })}{events.length === 0 && view !== "review" && !row.meetExclusion && <span className={styles.muted}>{!row.athlete.athleteId ? "No linked results" : standardsOnly ? "No recorded standards met" : maximum ? "No eligible events shown" : "No qualifying times"}</span>}</span><span className={styles.openLabel}>{expanded === row.athlete.id ? "Close" : "Details"}</span></button></div>{expanded === row.athlete.id && <AthleteDetail row={row} rows={rows} meet={meet} percent={percent} copyOptions={copyOptions} review={view === "review"} />}</section>;
       })}{filtered.length === 0 && <p className={styles.empty}>No athletes match these filters.</p>}</div>
       <footer className={styles.footer}><span>{rows.length} roster athletes · Latest swim {data.report.latestSwimDate ? date(data.report.latestSwimDate) : "not available"}</span><span>Updated {new Date(data.refreshedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} · Refreshes every minute</span></footer>

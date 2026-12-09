@@ -60,17 +60,27 @@ describe("Coach API defense in depth", () => {
     if (meet.state === "scheduled") throw new Error("Expected a reviewed default meet");
     expect(mocks.rpc).toHaveBeenCalledWith("coach_snapshot", { meet_date: meet.startDate, qualification_start: meet.qualificationStart, qualification_end: meet.qualificationEnd });
   });
-  it("returns the scheduled championship tab without reading athlete results", async () => {
-    const meet = coachMeets.find(candidate => candidate.state === "scheduled");
+  it("generates the reviewed championship tab from live results and opening-day ages", async () => {
+    const meet = coachMeets.find(candidate => candidate.id === "ies-sc-champs-2027");
     expect(meet).toBeDefined();
     const response = await GET(new Request(`https://velocity.test/api/coach?meet=${meet!.id}`));
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ selectedMeetId: meet!.id, report: null });
-    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(await response.json()).toMatchObject({ selectedMeetId: meet!.id, report: { meetId: meet!.id } });
+    expect(mocks.rpc).toHaveBeenCalledWith("coach_snapshot", {
+      meet_date: "2027-02-26", qualification_start: null, qualification_end: null,
+    });
   });
   it("does not query the database for unknown meet IDs", async () => {
     expect((await GET(new Request("https://velocity.test/api/coach?meet=missing"))).status).toBe(404);
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+  it("requests the Kona regular-entry window from live results", async () => {
+    const response = await GET(new Request("https://velocity.test/api/coach?meet=nw-speedo-sectionals-kona-2027"));
+    expect(response.status).toBe(200);
+    expect(mocks.rpc).toHaveBeenCalledWith("coach_snapshot", {
+      meet_date: "2027-03-18", qualification_start: "2025-12-01", qualification_end: "2027-03-10",
+    });
+    expect(await response.json()).toMatchObject({ report: { meetId: "nw-speedo-sectionals-kona-2027" } });
   });
   it("fails closed with no stale report on a database or identity failure", async () => {
     mocks.rpc.mockResolvedValue({ data: null, error: { code: "57014", message: "private schema detail" } });
