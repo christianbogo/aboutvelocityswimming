@@ -1,6 +1,6 @@
 import type { AthleteAssessment, CourseComparison, MeetDefinition, MeetEvent } from "@/lib/coach/types";
 import { bestCourseGapPercent } from "@/lib/coach/calculate";
-import { formatEventReport, type ReportTextOptions } from "@/lib/coach/report-text";
+import { formatAthleteEventReport, type ReportTextOptions } from "@/lib/coach/report-text";
 import CopyReportButton from "./CopyReportButton";
 import { Info } from "lucide-react";
 import { canEnter, date, eventState, isClose, sourceLink, time } from "./presentation";
@@ -25,8 +25,8 @@ function CourseCell({ comparison, event, unavailable }: { comparison?: CourseCom
   </td>;
 }
 
-export default function AthleteDetail({ row, rows, meet, percent, copyOptions }: {
-  row: AthleteAssessment; rows: AthleteAssessment[]; meet: MeetDefinition; percent: number; copyOptions: ReportTextOptions;
+export default function AthleteDetail({ row, meet, percent, copyOptions }: {
+  row: AthleteAssessment; meet: MeetDefinition; percent: number; copyOptions: ReportTextOptions;
 }) {
   const maximum = meet.rules.qualificationMode === "maximum";
   const events = meet.events.flatMap(event => {
@@ -45,7 +45,7 @@ export default function AthleteDetail({ row, rows, meet, percent, copyOptions }:
       <tbody>{events.map(({ event, assessment }) => {
         const state = eventState(assessment, percent, maximum, meet.state === "standards-published", meet.rules.bonusLimit > 0);
         return <tr key={event.id}>
-          <th scope="row"><div className={styles.eventIdentity}><div className={styles.eventName}><CopyReportButton iconOnly label={`Copy event ${event.label}`} getText={() => formatEventReport(meet, rows, event.id, copyOptions)} title={`Copy the full-team ${event.label} breakdown`} /><span>{event.label}</span></div>
+          <th scope="row"><div className={styles.eventIdentity}><div className={styles.eventName}><CopyReportButton iconOnly label={`Copy event ${event.label}`} getText={() => formatAthleteEventReport(meet, row, event.id, copyOptions)} title={`Copy ${row.athlete.name}’s ${event.label} breakdown`} /><span>{event.label}</span></div>
             <span className={styles.badge} data-status={state}>{state}</span></div>
             {assessment.bonusEligible && isClose(assessment, percent) && <small>Bonus eligible</small>}
             {!maximum && assessment.bonusEligible && assessment.entrySwim && assessment.entrySwim.id !== assessment.swim?.id && <small>Bonus entry {time(assessment.entrySwim.timeMs)} {assessment.entrySwim.eventCode.replaceAll("_", " ")}</small>}

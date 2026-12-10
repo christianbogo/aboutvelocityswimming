@@ -20,6 +20,28 @@ export async function coachClient() {
   return { client };
 }
 
+async function withFamilyEmails(client: Awaited<ReturnType<typeof serverClient>>, snapshot: CoachSnapshot): Promise<CoachSnapshot> {
+  if (!snapshot.athletes.length) return snapshot;
+  const emailsByAthlete = new Map<string, string[]>();
+  // Use the registration roster ID, not names or the optional Times linkage.
+  // The existing Workshare RLS permits verified coaches and stays in force.
+  for (let offset = 0; offset < snapshot.athletes.length; offset += 100) {
+    const ids = snapshot.athletes.slice(offset, offset + 100).map(athlete => athlete.id);
+    const { data, error } = await client.from("workshare_athletes")
+      .select("id, account:workshare_accounts!inner(emails:workshare_account_emails(email))")
+      .eq("is_archived", false)
+      .eq("account.is_archived", false)
+      .in("id", ids);
+    if (error || !data) throw Object.assign(new Error("Coach family emails are unavailable. Please try again."), {
+      code: error ? diagnosticCode(error) : "EMPTY_FAMILY_EMAILS",
+    });
+    for (const row of data) {
+      emailsByAthlete.set(row.id, [...new Set(row.account.emails.map(({ email }) => email.trim().toLowerCase()).filter(Boolean))].sort());
+    }
+  }
+  return { ...snapshot, athletes: snapshot.athletes.map(athlete => ({ ...athlete, familyEmails: emailsByAthlete.get(athlete.id) ?? [] })) };
+}
+
 export async function readCoachSnapshot(client: Awaited<ReturnType<typeof serverClient>>, meet: MeetDefinition): Promise<CoachSnapshot> {
   // Localized until the generated project-wide Database types are next refreshed.
   const rpc = client.rpc.bind(client) as unknown as (
@@ -36,12 +58,12 @@ export async function readCoachSnapshot(client: Awaited<ReturnType<typeof server
   };
   const rule = meet.exclusion;
   if (!rule || (rule.qualificationStart === meet.qualificationStart && rule.qualificationEnd === meet.qualificationEnd)) {
-    return read(meet.qualificationStart, meet.qualificationEnd);
+    return withFamilyEmails(client, await read(meet.qualificationStart, meet.qualificationEnd));
   }
   // Each RPC selects best swims after filtering its own window. A union-window
   // best could otherwise conceal an eligible, slower in-window swim.
   const [snapshot, exclusionSnapshot] = await Promise.all([
     read(meet.qualificationStart, meet.qualificationEnd), read(rule.qualificationStart, rule.qualificationEnd),
   ]);
-  return { ...snapshot, exclusionSwims: exclusionSnapshot.swims };
+  return withFamilyEmails(client, { ...snapshot, exclusionSwims: exclusionSnapshot.swims });
 }

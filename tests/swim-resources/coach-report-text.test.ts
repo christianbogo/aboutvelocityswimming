@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildMeetReport } from "@/lib/coach/calculate";
 import { coachMeets } from "@/lib/coach/meets";
-import { formatAthleteReport, formatEventReport, formatGroupReport, formatTeamReport } from "@/lib/coach/report-text";
+import { formatAthleteEventReport, formatAthleteReport, formatEventReport, formatGroupReport, formatTeamReport } from "@/lib/coach/report-text";
 import type { CoachAthlete, CoachSwim, MeetDefinition } from "@/lib/coach/types";
 
 const meet = coachMeets.find((item): item is MeetDefinition => item.id === "wa-open-2027" && item.state !== "scheduled")!;
@@ -88,6 +88,51 @@ describe("Coach report text", () => {
     expect(text).toContain("Alice Example (Women): 10:15.25 LCM (800m free)");
     expect(text).not.toContain("25.00 SCY");
     expect(() => formatEventReport(meet, result, "missing-event", options)).toThrow("Choose an event");
+  });
+  it("copies just one athlete's selected event with both actual course comparisons", () => {
+    const result = rows([swim("50_FR_SCY", 26500), swim("50_FR_LCM", 30600), swim("100_FR_SCY", 60000)]);
+    const text = formatAthleteEventReport(meet, result[0], "50-free", options);
+    expect(text).toContain("Alice Example (Women) - 50 free breakdown");
+    expect(text).toContain("26.50 SCY; cut 26.50 SCY; 30.60 LCM; cut 30.00 LCM; +0.60 (+2.00%)");
+    expect(text).not.toContain("100 free");
+    expect(text).not.toContain("1:00.00");
+    expect(text).not.toContain("athlete breakdown");
+    expect(text).not.toContain("private.example");
+    expect(() => formatAthleteEventReport(meet, result[0], "missing-event", options)).toThrow("Choose an assessed event");
+  });
+  it("includes the selected time and cut even when it is outside every report category", () => {
+    const row = rows([swim("50_FR_SCY", 30000)])[0];
+    const text = formatAthleteEventReport(meet, row, "50-free", options);
+    expect(text).toContain("Outside cut\n- 50 free: 30.00 SCY; cut 26.50 SCY; +3.50 (13.21%) to cut");
+    expect(text).not.toContain("No qualifying events");
+    expect(text).not.toContain("100 free");
+  });
+  it("reports missing times and uncertain identity for the selected event", () => {
+    const missingTime = formatAthleteEventReport(meet, rows([])[0], "50-free", options);
+    expect(missingTime).toContain("No recorded time\n- 50 free: no recorded time; cut 26.50 SCY");
+    const unknown = rows([], meet, [{ ...athlete, athleteId: null }])[0];
+    const text = formatAthleteEventReport(meet, unknown, "50-free", options);
+    expect(text).toContain("Missing athlete details");
+    expect(text).toContain("Not fully assessed: Alice Example.");
+    expect(text).not.toContain("Outside cut");
+  });
+  it("preserves bonus entry distances and meet eligibility without other event breakdowns", () => {
+    const boise = coachMeets.find((item): item is MeetDefinition => item.id === "wz-scy-seniors-boise-2027" && item.state !== "scheduled")!;
+    const row = rows([
+      swim("50_FR_SCY", 26090, { id: "qualifier" }),
+      swim("100_FL_SCY", 62000, { id: "comparison" }),
+      swim("50_FL_LCM", 40000, { id: "entry" }),
+    ], boise)[0];
+    const text = formatAthleteEventReport(boise, row, "50-fly", options);
+    expect(text).toContain("50 fly: 1:02.00 SCY (100y fly); cut 1:01.09 SCY");
+    expect(text).toContain("50 fly: 40.00 LCM");
+    expect(text).not.toContain("50 free:");
+    const excluded = { ...row, meetExclusion: { status: "excluded" as const, reason: "A meet-wide standard applies.", matches: [{ swim: swim("100_FR_SCY", 50000), cut: { gender: "F" as const, eventCode: "100_FR_SCY", timeMs: 51000 } }] } };
+    const excludedText = formatAthleteEventReport(boise, excluded, "50-fly", options);
+    expect(excludedText).toContain("Ineligible for this meet: A meet-wide standard applies.");
+    expect(excludedText).toContain("50 fly:");
+    expect(excludedText).not.toContain("100 free:");
+    expect(excludedText).not.toContain("Qualified events");
   });
   it("does not describe missing-profile athletes as conclusively unqualified", () => {
     const unknown = { ...athlete, athleteId: null, name: "Unknown Athlete", gender: null };

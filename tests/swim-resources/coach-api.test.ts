@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn(), from: vi.fn(), select: vi.fn(), eq: vi.fn(), in: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/supabase/server", () => ({ serverClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc }) }));
+vi.mock("@/lib/supabase/server", () => ({ serverClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc, from: mocks.from }) }));
 import { GET } from "@/app/api/coach/route";
 import { coachMeets } from "@/lib/coach/meets";
 import { readCoachSnapshot } from "@/lib/coach/server";
@@ -13,6 +13,11 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   mocks.getUser.mockResolvedValue({ data: { user: { email: "coach@velocity-swimming.com", email_confirmed_at: "2026-12-01" } }, error: null });
   mocks.rpc.mockResolvedValue({ data: { athletes: [], swims: [], latestSwimDate: null }, error: null });
+  const query = { select: mocks.select, eq: mocks.eq, in: mocks.in };
+  mocks.from.mockReturnValue(query);
+  mocks.select.mockReturnValue(query);
+  mocks.eq.mockReturnValue(query);
+  mocks.in.mockResolvedValue({ data: [], error: null });
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -43,7 +48,47 @@ describe("Coach API defense in depth", () => {
       expect(response.status).toBe(user ? 403 : 401);
       expect(response.headers.get("cache-control")).toBe("private, no-store");
       expect(mocks.rpc).not.toHaveBeenCalled();
+      expect(mocks.from).not.toHaveBeenCalled();
     }
+  });
+  it("returns only each roster athlete's family emails, even with matching names or no Times profile", async () => {
+    const person = { name: "Same Name", group: "Seniors", gender: "F", age: 15 };
+    mocks.rpc.mockResolvedValue({ data: {
+      athletes: [
+        { ...person, id: "roster-first", athleteId: "times-profile" },
+        { ...person, id: "roster-second", athleteId: null },
+        { ...person, id: "roster-empty", athleteId: null },
+      ], swims: [], latestSwimDate: null,
+    }, error: null });
+    mocks.in.mockResolvedValue({ data: [
+      { id: "roster-first", account: { emails: [{ email: " PARENT@example.com " }, { email: "parent@example.com" }, { email: "other@example.com" }] } },
+      { id: "roster-second", account: { emails: [{ email: "second-family@example.com" }] } },
+      { id: "roster-empty", account: { emails: [] } },
+    ], error: null });
+    const response = await GET(new Request("https://velocity.test/api/coach"));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.report.athletes.map(({ athlete }: { athlete: { id: string; familyEmails: string[] } }) => ({ id: athlete.id, emails: athlete.familyEmails })))
+      .toEqual([
+        { id: "roster-first", emails: ["other@example.com", "parent@example.com"] },
+        { id: "roster-second", emails: ["second-family@example.com"] },
+        { id: "roster-empty", emails: [] },
+      ]);
+    expect(mocks.from).toHaveBeenCalledWith("workshare_athletes");
+    expect(mocks.in).toHaveBeenCalledWith("id", ["roster-first", "roster-second", "roster-empty"]);
+    expect(mocks.eq).toHaveBeenCalledWith("is_archived", false);
+    expect(mocks.eq).toHaveBeenCalledWith("account.is_archived", false);
+  });
+  it("does not return a partial contact list or leak database details when family email lookup fails", async () => {
+    mocks.rpc.mockResolvedValue({ data: {
+      athletes: [{ id: "roster", athleteId: null, name: "Swimmer", group: "Seniors", gender: "F", age: 15 }],
+      swims: [], latestSwimDate: null,
+    }, error: null });
+    mocks.in.mockResolvedValue({ data: null, error: { code: "57014", message: "private family contact detail" } });
+    const response = await GET(new Request("https://velocity.test/api/coach"));
+    expect(response.status).toBe(503);
+    expect(await response.text()).not.toContain("private family contact detail");
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("private family contact detail");
   });
   it("queries the live scoped snapshot for every report request", async () => {
     for (let call = 0; call < 2; call++) {

@@ -33,6 +33,8 @@ export type CoachMeet = MeetDefinition | ScheduledMeet;
 export interface CoachAthlete {
   id: string; athleteId: string | null; name: string; group: string; gender: Gender | null; age: number | null;
   ageMin?: number | null; ageMax?: number | null;
+  /** Saved contact addresses for this roster athlete's registration account. */
+  familyEmails?: string[];
 }
 export interface CoachSwim { id: string; athleteId: string; eventCode: string; gender: Gender; timeMs: number; date: string; meetName: string; officialAssumed: boolean; sourceUrl: string | null }
 export interface CoachSnapshot { athletes: CoachAthlete[]; swims: CoachSwim[]; exclusionSwims?: CoachSwim[]; latestSwimDate: string | null }

@@ -176,6 +176,33 @@ export function formatAthleteReport(meet: MeetDefinition, row: AthleteAssessment
   return join(output);
 }
 
+/** One athlete's selected event, including events outside the report categories. */
+export function formatAthleteEventReport(meet: MeetDefinition, row: AthleteAssessment, eventId: string, options: ReportTextOptions): string {
+  const definition = meet.events.find(event => event.id === eventId);
+  const event = row.events.find(item => item.eventId === eventId);
+  if (!definition || !event) throw new Error("Choose an assessed event in this meet.");
+  const output = [header(meet, `${person(row)} - ${clean(definition.label)} breakdown`, options)];
+  if (row.meetExclusion) {
+    output.push(`${row.meetExclusion.status === "excluded" ? "Ineligible for this meet" : "Verify meet eligibility"}: ${clean(row.meetExclusion.reason)}`);
+  }
+  const sections: Section[] = standardsOnly(meet) ? ["qualified", "close"] : maximum(meet) ? ["qualified", "close", "dequalified"] : meet.rules.bonusLimit > 0 ? ["qualified", "close", "bonuses"] : ["qualified", "close"];
+  const matched = row.meetExclusion ? [] : sections.filter(kind => matches(event, meet, kind, options));
+  for (const kind of matched) {
+    output.push(`${title(meet, kind, options)}${kind === "bonuses" ? ` (choose up to ${row.bonusLimit})` : ""}\n- ${clean(definition.label)}: ${details(meet, definition, event, kind)}`);
+  }
+  if (!matched.length) {
+    const status = row.meetExclusion ? "Event details"
+      : event.status === "unknown" ? "Missing athlete details"
+        : event.status === "age-ineligible" ? "Outside age group"
+          : event.status === "meet-ineligible" ? "Ineligible for this meet"
+            : event.status === "no-time" ? "No recorded time"
+              : standardsOnly(meet) ? "Outside standard" : "Outside cut";
+    output.push(`${status}\n- ${clean(definition.label)}: ${details(meet, definition, event, event.gapPercent !== null && event.gapPercent > 0 ? "close" : "dequalified")}`);
+  }
+  output.push(unknownNote([row], eventId), meetLimits(meet), footer());
+  return join(output);
+}
+
 /** The full roster, with a complete breakdown for each athlete and shared meet limits. */
 export function formatTeamReport(meet: MeetDefinition, rows: AthleteAssessment[], options: ReportTextOptions): string {
   const output = [header(meet, `Full-team report - ${rows.length} swimmer${rows.length === 1 ? "" : "s"}`, options)];

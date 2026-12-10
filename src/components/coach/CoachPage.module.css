@@ -91,6 +91,8 @@
 .athlete { border-top: 1px solid var(--border); }
 .athleteRow { display: flex; align-items: center; padding-left: 0.75rem; }
 .athleteRow > .copyIcon { align-self: flex-start; margin-top: 1rem; }
+.parentCopy { flex-shrink: 0; padding: 0.75rem 1rem 0.75rem 0; }
+.parentCopy small { display: block; margin-top: 0.25rem; font-size: 0.7rem; color: var(--text-muted); }
 .athleteRow:hover { background: var(--background-alt); }
 .athleteRow[data-expanded="true"] { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); box-shadow: inset 3px 0 var(--accent); }
 .athleteButton { display: flex; flex: 1; min-width: 0; align-items: center; gap: 1rem; padding: 1rem 1rem 1rem 0.5rem; text-align: left; }
@@ -160,6 +162,8 @@
   .filters input { flex-basis: 100%; }
   .listHeading { display: none; }
   .athlete:first-of-type { border-top: 0; }
+  .athleteRow { flex-wrap: wrap; }
+  .parentCopy { flex-basis: 100%; padding: 0 1rem 0.75rem 2.5rem; }
   .athleteButton { flex-wrap: wrap; gap: 0.75rem; }
   .identity { flex: 1; }
   .openLabel { order: 1; }

@@ -23,7 +23,9 @@ const meet: MeetDefinition = {
 };
 const snapshot: CoachSnapshot = {
   latestSwimDate: "2026-11-01",
-  athletes: ["Qualified", "Near"].map(name => ({ id: name, athleteId: name, name: name + " Swimmer", group: "Seniors", gender: "M", age: 16 })),
+  athletes: ["Qualified", "Near"].map(name => ({ id: name, athleteId: name, name: name + " Swimmer", group: "Seniors", gender: "M", age: 16,
+    familyEmails: [`${name.toLowerCase()}.parent@example.com`, `${name.toLowerCase()}.guardian@example.com`],
+  })),
   swims: [
     ["Qualified", "50_FR_SCY", 24000], ["Qualified", "50_FR_LCM", 26000], ["Qualified", "100_BK_SCY", 61000],
     ["Near", "50_FR_SCY", 26000], ["Near", "50_FR_LCM", 29500], ["Near", "100_BK_SCY", 61000],
@@ -31,6 +33,12 @@ const snapshot: CoachSnapshot = {
 };
 const response = () => new Response(JSON.stringify({ meets: [meet], selectedMeetId: meet.id, report: buildMeetReport(meet, snapshot, "2026-12-10"), refreshedAt: "2026-12-10T20:00:00Z" }));
 const fetchMock = vi.fn();
+const originalClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+function mockClipboard() {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  return writeText;
+}
 const originalPush = window.history.pushState.bind(window.history);
 function navigate(query: string) {
   act(() => { originalPush(null, "", `/tools/coach?${query}`); window.dispatchEvent(new PopStateEvent("popstate")); });
@@ -41,7 +49,11 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockImplementation(async () => response());
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); fetchMock.mockReset(); });
+afterEach(() => {
+  cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); fetchMock.mockReset();
+  if (originalClipboard) Object.defineProperty(navigator, "clipboard", originalClipboard);
+  else Reflect.deleteProperty(navigator, "clipboard");
+});
 
 it("loads a shared Close report, excludes already-in swimmers, and stores the toggle", async () => {
   render(createElement(CoachPage, { meets: [meet] }));
@@ -131,4 +143,64 @@ it("labels alternate meter distances and distinguishes missing identity from mis
   fireEvent.click(screen.getByRole("button", { name: /^Unknown Swimmer/ }));
   expect(within(screen.getByRole("table")).getAllByText("Unavailable")).toHaveLength(2);
   expect(within(screen.getByRole("table")).queryByText("No time")).toBeNull();
+});
+
+it("copies only the selected athlete and event while retaining the complete athlete copy", async () => {
+  const writeText = mockClipboard();
+  navigate("meet=report:fixture&report=1&view=all&athlete=Qualified");
+  render(createElement(CoachPage, { meets: [meet] }));
+  const table = await screen.findByRole("table");
+  fireEvent.click(within(table).getByRole("button", { name: "Copy event 50 free" }));
+  await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+  const freeText = writeText.mock.calls[0][0];
+  expect(freeText).toContain("Qualified Swimmer");
+  expect(freeText).toContain("50 free");
+  expect(freeText).toContain("24.00 SCY");
+  expect(freeText).toContain("26.00 LCM");
+  expect(freeText).not.toContain("Near Swimmer");
+  expect(freeText).not.toContain("100 back");
+
+  fireEvent.click(within(table).getByRole("button", { name: "Copy event 100 back" }));
+  await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
+  const backText = writeText.mock.calls[1][0];
+  expect(backText).toContain("Qualified Swimmer");
+  expect(backText).toContain("100 back");
+  expect(backText).toContain("1:01.00 SCY");
+  expect(backText).not.toContain("Near Swimmer");
+  expect(backText).not.toContain("50 free");
+
+  fireEvent.click(screen.getByRole("button", { name: "Copy athlete Qualified Swimmer" }));
+  await waitFor(() => expect(writeText).toHaveBeenCalledTimes(3));
+  expect(writeText.mock.calls[2][0]).toContain("50 free");
+  expect(writeText.mock.calls[2][0]).toContain("100 back");
+  expect(writeText.mock.calls[2][0]).not.toContain("Near Swimmer");
+  expect(writeText.mock.calls[2][0]).not.toContain("@example.com");
+});
+
+it("copies only the selected family's email addresses as Gmail recipients", async () => {
+  const writeText = mockClipboard();
+  navigate("meet=report:fixture&report=1&view=all");
+  render(createElement(CoachPage, { meets: [meet] }));
+  const qualifiedCopy = await screen.findByRole("button", { name: "Copy parent emails for Qualified Swimmer" });
+  fireEvent.click(qualifiedCopy);
+  await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+  expect(writeText.mock.calls[0][0]).toBe("qualified.parent@example.com, qualified.guardian@example.com");
+  expect(screen.getByRole("button", { name: /^Qualified Swimmer/ }).getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(screen.getByRole("button", { name: "Copy parent emails for Near Swimmer" }));
+  await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
+  expect(writeText.mock.calls[1][0]).toBe("near.parent@example.com, near.guardian@example.com");
+});
+
+it("disables parent email copying when the athlete has no saved addresses", async () => {
+  const writeText = mockClipboard();
+  const noEmails: CoachSnapshot = { ...snapshot, athletes: snapshot.athletes.map((athlete, index) => ({ ...athlete, familyEmails: index === 0 ? [] : undefined })) };
+  fetchMock.mockImplementation(async () => new Response(JSON.stringify({ meets: [meet], selectedMeetId: meet.id, report: buildMeetReport(meet, noEmails, "2026-12-10"), refreshedAt: "2026-12-10T20:00:00Z" })));
+  navigate("meet=report:fixture&report=1&view=all");
+  render(createElement(CoachPage, { meets: [meet] }));
+  for (const name of ["Qualified", "Near"]) {
+    const button = await screen.findByRole("button", { name: `Copy parent emails for ${name} Swimmer` });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(button);
+  }
+  expect(writeText).not.toHaveBeenCalled();
 });
