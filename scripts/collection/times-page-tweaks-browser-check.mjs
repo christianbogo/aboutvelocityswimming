@@ -365,8 +365,8 @@ const mobileViewport = async () => {
 };
 const gotoView = async (view, extra = {}) => {
   const params = new URLSearchParams(extra);
-  const path = view === "my-times" ? "my-times" : view;
-  await page.goto(`${base}/tools/${path}?${params}`);
+  const path = view === "standards" ? "/standards" : `/tools/${view}`;
+  await page.goto(`${base}${path}?${params}`);
 };
 const assertFullWidth = async (locator, belowTopBar = false) => {
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -395,7 +395,6 @@ try {
     for (const [label, path] of [
       ["Times", "my-times"],
       ["Records", "records"],
-      ["Standards", "standards"],
       ["Rankings", "rankings"],
     ]) {
       if (width < 768) {
@@ -408,6 +407,11 @@ try {
         exact: true,
       });
       const link = nav.getByRole("link", { name: label, exact: true });
+      assert.equal(
+        await nav.getByRole("link", { name: "Standards", exact: true, hidden: true }).count(),
+        0,
+        "Standards is no longer a Tools navigation destination",
+      );
       assert.equal(await link.getAttribute("href"), `/tools/${path}`);
       assert.equal(await link.getAttribute("aria-expanded"), null);
       assert.equal(
@@ -434,8 +438,12 @@ try {
           .click();
       }
     }
+    await gotoView("standards");
+    await page.getByRole("heading", { name: "Time standards", exact: true }).waitFor();
+    assert.equal(await page.locator("[data-tool-sidebar]").count(), 0);
+    await gotoView("rankings");
     await page.goBack();
-    await page.waitForURL(`${base}/tools/standards`);
+    await page.waitForURL((url) => url.pathname === "/standards");
     await page.reload();
     await page
       .getByRole("region", { name: "Standards", exact: true })
@@ -493,7 +501,9 @@ try {
     exact: true,
   });
   const bounds = await picker.boundingBox();
-  assert.ok(bounds.width >= 1440 * 0.9 && bounds.height >= 1000 * 0.9);
+  assert.ok(Math.abs(bounds.width - 1040) <= 1, "The desktop standard picker is bounded to 1040px");
+  assert.ok(Math.abs(bounds.x - (1440 - bounds.width) / 2) <= 1);
+  assert.ok(bounds.height > 0 && bounds.height <= 1000 - 48);
   const selected = picker.getByRole("button", {
     name: standard.name,
     exact: true,
@@ -538,18 +548,19 @@ try {
     .boundingBox();
   assert.ok(courseBounds.y >= standardBounds.y + standardBounds.height);
   assert.ok(standardBounds.width > courseBounds.width * 3);
-  await mobileViewport();
+  await page.setViewportSize({ width: 390, height: 844 });
   const standardFilters = standards.getByRole("region", {
     name: "Time standards filters",
     exact: true,
   });
   for (const width of [390, 700]) {
     await page.setViewportSize({ width, height: 844 });
-    await assertFullWidth(standardFilters, true);
-    assert.equal(
-      await page.locator("[data-standards-page] > header").isVisible(),
-      false,
-    );
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const filterBounds = await standardFilters.boundingBox();
+    assert.ok(Math.abs(filterBounds.x - 16) <= 1, "Standards filters retain a 16px left gutter");
+    assert.ok(Math.abs(width - filterBounds.x - filterBounds.width - 16) <= 1, "Standards filters retain a 16px right gutter");
+    assert.ok(await page.getByRole("heading", { name: "Time standards", exact: true }).isVisible());
+    assert.equal(await page.locator("[data-tool-sidebar]").count(), 0);
     await standardFilters
       .getByRole("button", { name: "Course: LCM", exact: true })
       .click();
@@ -594,22 +605,21 @@ try {
   await touchSession.send("Emulation.setTouchEmulationEnabled", {
     enabled: true,
   });
-  const formSizes = await page
-    .locator(
-      "[data-tool-sidebar] input, [data-tool-sidebar] select, [data-tool-sidebar] textarea",
-    )
+  const filterTargetSizes = await standardFilters
+    .locator("button:visible")
     .evaluateAll((elements) =>
-      elements.map((el) => parseFloat(getComputedStyle(el).fontSize)),
+      elements.map((el) => el.getBoundingClientRect().height),
     );
-  assert.ok(formSizes.length > 0 && formSizes.every((size) => size >= 16));
+  assert.ok(filterTargetSizes.length >= 5 && filterTargetSizes.every((size) => size >= 44));
   await touchSession.send("Emulation.setTouchEmulationEnabled", {
     enabled: false,
   });
   await touchSession.detach();
   const mobileBounds = await picker.boundingBox();
-  assert.ok(
-    mobileBounds.width >= 390 * 0.9 && mobileBounds.height >= 844 * 0.9,
-  );
+  assert.ok(Math.abs(mobileBounds.width - (390 - 32)) <= 1);
+  assert.ok(Math.abs(mobileBounds.x - 16) <= 1);
+  assert.ok(mobileBounds.height > 0 && mobileBounds.height <= 844 - 48);
+  assert.ok(mobileBounds.y >= 24 && mobileBounds.y + mobileBounds.height <= 844 - 24);
   await page.screenshot({
     path: "/tmp/velocity-standards-picker-mobile.png",
     animations: "disabled",
@@ -622,7 +632,7 @@ try {
     animations: "disabled",
   });
   console.log(
-    "Standards UI passed desktop/mobile popup, expiry divider, highlight, always-open filters and no overflow.",
+    "Public Standards UI passed bounded desktop/mobile picker, expiry divider, highlight, boxed filters with mobile gutters and no overflow.",
   );
   {
     await page.setViewportSize({ width: 1440, height: 1000 });

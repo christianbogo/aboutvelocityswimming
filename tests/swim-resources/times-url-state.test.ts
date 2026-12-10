@@ -80,8 +80,8 @@ describe("shared times selections", () => {
     for (const [view, path] of [
       ["my-times", "/tools/my-times"],
       ["rankings", "/tools/rankings"],
-      ["records", "/tools/records"],
-      ["standards", "/tools/standards"],
+      ["records", "/records"],
+      ["standards", "/standards"],
     ] as const) {
       const url = new URL(
         timesViewHref(

@@ -98,18 +98,46 @@ async function load(client: StaffClient) {
   if (error) return { error: workshareDatabaseError(error) };
   const state = review.data as unknown as State;
   const accounts = roster.data as unknown as WorkshareAccount[];
-  const plan = state.source
+  const allChanges = state.source
     ? planRegistration(state.source.rows, accounts)
     : [];
   const decisions = Object.values(state.decisions);
-  const changes = new Map(plan.map((p) => [p.change.key, p.change]));
-  const deferred = (status: Decision) =>
+  const alwaysDeclinedKeys = new Set(
     decisions
-      .filter((d) => d.status === status)
-      .map((d) => ({
-        ...(changes.get(d.change.key) ?? d.change),
-        current: changes.has(d.change.key),
-      }));
+      .filter((d) => d.status === "always_declined")
+      .flatMap((d) => d.change.ruleKeys ?? [d.change.key]),
+  );
+  const plan =
+    state.source && alwaysDeclinedKeys.size
+      ? planRegistration(state.source.rows, accounts, alwaysDeclinedKeys)
+      : allChanges;
+  const changesByRule = new Map(
+    allChanges.flatMap((p) =>
+      (p.change.ruleKeys ?? []).map((key) => [key, p.change] as const),
+    ),
+  );
+  const changes = new Map(plan.map((p) => [p.change.key, p.change]));
+  const deferred = (statuses: Decision[]) =>
+    decisions
+      .filter((d) => statuses.includes(d.status))
+      .map((d) => {
+        if (d.status === "always_declined") {
+          const match = (d.change.ruleKeys ?? [d.change.key])
+            .map((key) => changesByRule.get(key))
+            .find((change) => !!change);
+          return {
+            ...d.change,
+            rows: match?.rows ?? d.change.rows,
+            decision: d.status,
+            current: !!match,
+          };
+        }
+        return {
+          ...(changes.get(d.change.key) ?? d.change),
+          decision: d.status,
+          current: changes.has(d.change.key),
+        };
+      });
   const view: RegistrationReview = {
     revision: state.revision,
     filename: state.source?.filename ?? "",
@@ -118,8 +146,8 @@ async function load(client: StaffClient) {
     pending: plan
       .filter((p) => !state.decisions[p.change.key])
       .map((p) => p.change),
-    archived: deferred("archived"),
-    declined: deferred("declined"),
+    archived: deferred(["archived"]),
+    declined: deferred(["declined", "always_declined"]),
   };
   return { state, accounts, plan, view };
 }
@@ -165,6 +193,7 @@ export async function POST(request: Request) {
         key: input.key,
         revision: state.revision,
         expected: previous,
+        expectedDecisions: state.decisions,
       };
       if (action === "restore" || action === "resolve") {
         if (
@@ -178,6 +207,20 @@ export async function POST(request: Request) {
             },
             409,
           );
+      } else if (action === "always_declined") {
+        // Older saved decisions have no field rules. Upgrade from the live
+        // proposal when possible; modern snapshots retain their exact rules.
+        const change = item?.change ?? state.decisions[input.key]?.change;
+        if (change?.manual)
+          throw new AccountValidationError(
+            "Resolve the account or athlete match before using Always decline.",
+          );
+        if (previous === "always_declined" || !change?.ruleKeys?.length)
+          return workshareResponse(
+            { error: "Refresh the review and choose a current change to always decline." },
+            409,
+          );
+        command.change = change;
       } else {
         if (!item || previous)
           return workshareResponse(

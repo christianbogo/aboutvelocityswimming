@@ -1,0 +1,142 @@
+.dialog {
+  width: min(30rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text-main);
+  box-shadow: 0 16px 64px #0003;
+  font-size: 0.875rem;
+}
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.dialog::backdrop {
+  background: #0007;
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+.header h2 {
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+.dialog .close,
+.dialog .failure button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-main);
+  background: transparent;
+  cursor: pointer;
+}
+.dialog .close {
+  display: grid;
+  place-items: center;
+}
+.dialog button:hover {
+  background: var(--background-alt);
+}
+.dialog button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+.search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.search svg {
+  flex: none;
+  color: var(--text-muted);
+}
+.search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 1rem;
+}
+.hint,
+.athlete > span,
+.count {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+.results {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.message {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.75rem;
+  color: var(--text-muted);
+}
+.failure {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+.options {
+  max-height: min(24rem, 50dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.options li + li {
+  border-top: 1px solid var(--border);
+}
+.dialog .options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.75rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.athlete {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.count {
+  flex: none;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .dialog {
+    margin-block: max(1rem, env(safe-area-inset-top)) auto;
+  }
+}

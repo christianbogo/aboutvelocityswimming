@@ -13,6 +13,12 @@ try {
   const response = await page.goto(base + "/");
   assert.equal(response.status(), 200);
   const navigation = page.getByRole("navigation", { name: "Main navigation", exact: true });
+  const records = navigation.getByRole("link", { name: "Records", exact: true });
+  assert.equal(await records.getAttribute("href"), "/records");
+  assert.ok(await records.isVisible(), "Records appears in desktop main navigation");
+  const join = navigation.getByRole("link", { name: "Join the Team", exact: true });
+  assert.ok(await join.evaluate((element) => element.getBoundingClientRect().height >= 44), "Join the Team is a full-size button");
+  assert.notEqual(await join.evaluate((element) => getComputedStyle(element).backgroundColor), "rgba(0, 0, 0, 0)", "Join the Team has its own button background");
   const about = navigation.getByRole("link", { name: "About", exact: true });
   const overview = navigation.getByRole("link", { name: "Overview", exact: true });
   await about.focus();
@@ -26,6 +32,9 @@ try {
   await more.click();
   const store = navigation.getByRole("link", { name: "Store", exact: true });
   await store.waitFor();
+  const standards = navigation.getByRole("link", { name: "Standards", exact: true });
+  assert.equal(await standards.getAttribute("href"), "/standards");
+  assert.ok(await standards.isVisible(), "Standards appears under More in desktop navigation");
   await more.press("ArrowDown");
   assert.ok(await store.evaluate((element) => element === document.activeElement), "ArrowDown moves focus into More links");
   await store.press("Escape");
@@ -46,6 +55,10 @@ try {
   const close = page.getByRole("button", { name: "Close navigation", exact: true });
   await close.waitFor();
   assert.ok(await navigation.getByRole("link", { name: "Tools", exact: true }).isVisible());
+  assert.ok(await records.isVisible(), "Records appears in mobile main navigation");
+  await more.click();
+  assert.ok(await standards.isVisible(), "Standards appears under More in mobile navigation");
+  await standards.press("Escape");
   await navigation.getByRole("button", { name: "About sections", exact: true }).click();
   await overview.waitFor();
   await overview.press("Escape");

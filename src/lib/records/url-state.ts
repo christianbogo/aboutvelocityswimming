@@ -1,0 +1,88 @@
+import { mastersRecordGroups } from "@/features/swimming/domain/masters-records";
+import { ageGroups } from "@/features/swimming/domain/times";
+import type { PublicRecordsData, RecordProgram, RecordsSelection } from "./types";
+
+export type RecordsView = RecordProgram | "hall-of-fame";
+
+export function defaultRecordsSelection(program: RecordProgram): RecordsSelection {
+  return {
+    course: "SCY",
+    ageGroup: program === "masters" ? "18-24" : "13-14",
+    mobileGender: "F",
+    showAll: false,
+    relay: false,
+    mixed: false,
+  };
+}
+
+/** Keep URL and in-page changes within the same selectable record categories. */
+export function normalizeRecordsSelection(
+  program: RecordProgram,
+  selection: RecordsSelection,
+  boardRecords: Record<string, string[]> = {},
+): RecordsSelection {
+  const masters = program === "masters";
+  const defaults = defaultRecordsSelection(program);
+  const course = selection.course === "LCM"
+    ? "LCM"
+    : masters && selection.course === "SCM" ? "SCM" : "SCY";
+  const relay = masters && selection.relay === true;
+  const groups = masters
+    ? mastersRecordGroups(course, relay, boardRecords)
+    : ageGroups.map(([key]) => key);
+  return {
+    course,
+    ageGroup: groups.includes(selection.ageGroup)
+      ? selection.ageGroup
+      : masters ? groups[0] : defaults.ageGroup,
+    mobileGender: selection.mobileGender === "M" ? "M" : "F",
+    showAll: false,
+    relay,
+    mixed: relay && selection.mixed === true,
+  };
+}
+
+export function readRecordsLocation(
+  params: Pick<URLSearchParams, "get">,
+  records: PublicRecordsData,
+): { view: RecordsView; selection: RecordsSelection } {
+  const requestedView = params.get("view");
+  const view: RecordsView = requestedView === "club" || requestedView === "masters" || requestedView === "hall-of-fame"
+    ? requestedView
+    : params.get("team") === "masters" ? "masters" : "club";
+  if (view === "hall-of-fame")
+    return { view, selection: defaultRecordsSelection("club") };
+  const defaults = defaultRecordsSelection(view);
+  const type = params.get("type");
+  return {
+    view,
+    selection: normalizeRecordsSelection(view, {
+      ...defaults,
+      course: (params.get("course") ?? defaults.course) as RecordsSelection["course"],
+      ageGroup: params.get("age") ?? defaults.ageGroup,
+      mobileGender: params.get("gender") === "M" ? "M" : "F",
+      relay: type === "relay" || type === "mixed",
+      mixed: type === "mixed",
+    }, records[view]?.records),
+  };
+}
+
+/** Preserve unrelated query parameters while replacing the complete filter state. */
+export function writeRecordsLocation(
+  params: URLSearchParams,
+  view: RecordsView,
+  selection: RecordsSelection,
+): URLSearchParams {
+  const next = new URLSearchParams(params);
+  next.delete("team");
+  next.set("view", view);
+  for (const key of ["course", "age", "gender", "type"]) next.delete(key);
+  if (view !== "hall-of-fame") {
+    next.set("course", selection.course);
+    next.set("age", selection.ageGroup);
+    next.set("gender", selection.mobileGender);
+    if (view === "masters")
+      next.set("type", selection.mixed ? "mixed" : selection.relay ? "relay" : "individual");
+  }
+  return next;
+}

@@ -12,6 +12,32 @@ export default function nextConfig(phase: string): NextConfig {
       ? "development"
       : (process.env.VELOCITY_BUILD_ID ?? "development");
   return {
+    async redirects() {
+      // Config redirects run before the Tools authentication proxy, so existing
+      // public-page bookmarks also work for visitors who are signed out.
+      return [
+        { source: "/tools/records", destination: "/records", permanent: true },
+        { source: "/tools/masters", destination: "/records?team=masters", permanent: true },
+        { source: "/tools/standards", destination: "/standards", permanent: true },
+        {
+          source: "/tools/swim-resources/standards/:kind(usa|champ)",
+          destination: "/standards",
+          permanent: true,
+        },
+        {
+          source: "/tools/times",
+          has: [{ type: "query", key: "view", value: "records" }],
+          destination: "/records",
+          permanent: true,
+        },
+        {
+          source: "/tools/times",
+          has: [{ type: "query", key: "view", value: "standards" }],
+          destination: "/standards",
+          permanent: true,
+        },
+      ];
+    },
     async headers() {
       return [
         {

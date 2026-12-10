@@ -415,7 +415,12 @@ try {
     exact: true,
   });
   await athleteOptions.waitFor();
-  assert.equal(await athleteOptions.getByRole("button").count(), 4);
+  assert.equal(await athleteOptions.locator("button[aria-pressed]").count(), 4);
+  assert.ok(
+    await athleteOptions
+      .getByRole("button", { name: "Find athlete", exact: true })
+      .isVisible(),
+  );
   const manageAthletes = athleteOptions.getByRole("link", {
     name: /manage athletes/i,
   });

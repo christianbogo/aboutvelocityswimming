@@ -1028,6 +1028,29 @@ export type Database = {
           },
         ]
       }
+      standards_public_visibility: {
+        Row: {
+          standard_id: string
+          visible: boolean
+        }
+        Insert: {
+          standard_id: string
+          visible?: boolean
+        }
+        Update: {
+          standard_id?: string
+          visible?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "standards_public_visibility_standard_id_fkey"
+            columns: ["standard_id"]
+            isOneToOne: true
+            referencedRelation: "standards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       standards: {
         Row: {
           data: Json

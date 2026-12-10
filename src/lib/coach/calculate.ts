@@ -1,4 +1,19 @@
-import type { AthleteAssessment, CoachAthlete, CoachSnapshot, CoachSwim, EventAssessment, MeetCut, MeetDefinition, MeetEvent, MeetReport } from "./types";
+import type { AthleteAssessment, CoachAthlete, CoachCourse, CoachSnapshot, CoachSwim, CourseComparison, EventAssessment, MeetCut, MeetDefinition, MeetEvent, MeetReport } from "./types";
+
+const coachCourses = ["SCY", "LCM"] as const;
+const supportedCourse = (eventCode: string) => coachCourses.some(course => eventCode.endsWith(`_${course}`));
+
+/** Strongest signed margin first; missing comparable times sort after timed events. */
+export function bestCourseGapPercent(event: EventAssessment): number {
+  const gaps = event.courseComparisons
+    ? coachCourses.flatMap(course => event.courseComparisons?.[course].gapPercent == null ? [] : [event.courseComparisons[course].gapPercent!])
+    : event.gapPercent == null ? [] : [event.gapPercent];
+  return gaps.length ? Math.min(...gaps) : Infinity;
+}
+
+export function isAlreadyIn(row: AthleteAssessment): boolean {
+  return !row.meetExclusion && row.qualifiedCount > 0;
+}
 
 /** Dates are compared as ISO dates, in the team's local timezone. */
 export function coachToday() {
@@ -14,7 +29,7 @@ function withinAge(range: AgeRange, age: number) {
 
 /** Use an inferred age interval only if every possible meet-day age has the same entry rule. */
 function applicableCuts(event: MeetEvent, athlete: CoachAthlete): MeetCut[] | "unknown" | "age-ineligible" {
-  const cuts = event.cuts.filter(cut => cut.gender === athlete.gender);
+  const cuts = event.cuts.filter(cut => cut.gender === athlete.gender && supportedCourse(cut.eventCode));
   const ageLimited = [event, ...cuts].some(range => range.minAge !== undefined || range.maxAge !== undefined);
   if (!ageLimited) return cuts;
   const youngest = athlete.age ?? athlete.ageMin;
@@ -32,9 +47,7 @@ function applicableCuts(event: MeetEvent, athlete: CoachAthlete): MeetCut[] | "u
 }
 
 function coursePriority(swim: CoachSwim) {
-  if (swim.eventCode.endsWith("_SCY")) return 0;
-  if (swim.eventCode.endsWith("_SCM")) return 1;
-  return 2;
+  return swim.eventCode.endsWith("_SCY") ? 0 : 1;
 }
 
 function validSwim(swim: CoachSwim, today: string, start: string | null, end: string | null) {
@@ -63,7 +76,10 @@ function assessMeetExclusion(meet: MeetDefinition, athlete: CoachAthlete, swims:
 }
 
 function assess(event: MeetEvent, athlete: CoachAthlete, swims: CoachSwim[], rules: MeetDefinition["rules"]): EventAssessment {
-  const empty = { eventId: event.id, swim: null, cut: null, gapMs: null, gapPercent: null, bonusEligible: false };
+  const courseComparisons = Object.fromEntries(coachCourses.map(course => [course, {
+    course, swim: null, cut: null, gapMs: null, gapPercent: null,
+  }])) as Record<CoachCourse, CourseComparison>;
+  const empty = { eventId: event.id, swim: null, cut: null, gapMs: null, gapPercent: null, bonusEligible: false, courseComparisons };
   const cuts = applicableCuts(event, athlete);
   if (cuts === "age-ineligible") return { ...empty, status: cuts };
   if (cuts === "unknown" || !athlete.athleteId || !athlete.gender) return { ...empty, status: "unknown" };
@@ -73,6 +89,17 @@ function assess(event: MeetEvent, athlete: CoachAthlete, swims: CoachSwim[], rul
     .sort((a, b) => coursePriority(a) - coursePriority(b) || a.timeMs - b.timeMs || b.date.localeCompare(a.date))[0] ?? null : null;
   const candidates = cuts.flatMap(cut => swims.filter(swim => swim.eventCode === cut.eventCode && swim.gender === cut.gender)
     .map(swim => ({ cut, swim, gapMs: swim.timeMs - cut.timeMs, gapPercent: (swim.timeMs - cut.timeMs) / cut.timeMs * 100 })));
+  for (const course of coachCourses) {
+    const best = candidates.filter(candidate => candidate.cut.eventCode.endsWith(`_${course}`))
+      .sort((a, b) => a.gapPercent - b.gapPercent || b.swim.date.localeCompare(a.swim.date) || a.swim.id.localeCompare(b.swim.id))[0];
+    const cut = cuts.find(item => item.eventCode.endsWith(`_${course}`) && Number(item.eventCode.split("_")[0]) === event.distance)
+      ?? cuts.find(item => item.eventCode.endsWith(`_${course}`)) ?? null;
+    const entry = event.entryEventCodes ? swims.filter(swim => swim.gender === athlete.gender && swim.eventCode.endsWith(`_${course}`) && event.entryEventCodes?.includes(swim.eventCode))
+      .sort((a, b) => a.timeMs - b.timeMs || b.date.localeCompare(a.date) || a.id.localeCompare(b.id))[0] ?? null : null;
+    // A seed at another distance is not a comparison against this cut.
+    const comparableEntry = entry && (!cut || entry.eventCode === cut.eventCode) ? entry : null;
+    courseComparisons[course] = best ? { course, ...best } : { course, swim: comparableEntry, cut, gapMs: null, gapPercent: null };
+  }
   // One time at the standard, including a corresponding 100 or a meter swim, decides the entry.
   const hits = candidates.filter(candidate => candidate.gapMs <= 0);
   const comparable = hits.length ? hits : maximum ? candidates.filter(candidate => candidate.swim.eventCode.endsWith("_SCY")) : candidates;
@@ -94,13 +121,13 @@ function assess(event: MeetEvent, athlete: CoachAthlete, swims: CoachSwim[], rul
 export function buildMeetReport(meet: MeetDefinition, snapshot: CoachSnapshot, today = coachToday()): MeetReport {
   const byAthlete = new Map<string, CoachSwim[]>();
   for (const swim of snapshot.swims) {
-    if (!validSwim(swim, today, meet.qualificationStart, meet.qualificationEnd)) continue;
+    if (!supportedCourse(swim.eventCode) || !validSwim(swim, today, meet.qualificationStart, meet.qualificationEnd)) continue;
     const items = byAthlete.get(swim.athleteId) ?? [];
     items.push(swim);
     byAthlete.set(swim.athleteId, items);
   }
   const exclusionSwims = meet.exclusion ? (snapshot.exclusionSwims ?? snapshot.swims).filter(swim =>
-    validSwim(swim, today, meet.exclusion!.qualificationStart, meet.exclusion!.qualificationEnd)) : [];
+    supportedCourse(swim.eventCode) && validSwim(swim, today, meet.exclusion!.qualificationStart, meet.exclusion!.qualificationEnd)) : [];
   const exclusionDataAvailable = !meet.exclusion || snapshot.exclusionSwims !== undefined ||
     (meet.exclusion.qualificationStart === meet.qualificationStart && meet.exclusion.qualificationEnd === meet.qualificationEnd);
   const athletes: AthleteAssessment[] = snapshot.athletes.map(athlete => {
@@ -130,7 +157,6 @@ export function buildMeetReport(meet: MeetDefinition, snapshot: CoachSnapshot, t
     if (!athlete.gender) issues.push("Competition category is missing or conflicting.");
     if (meetExclusion?.status === "unknown") issues.push(meetExclusion.reason);
     if (events.some(event => event.status === "unknown") && athlete.age === null && athlete.gender && athlete.athleteId) issues.push("Age is needed to assess these standards.");
-    if (events.some(event => event.swim?.officialAssumed || event.entrySwim?.officialAssumed) || meetExclusion?.matches.some(match => match.swim.officialAssumed)) issues.push("Some displayed swims have assumed official status; verify their source before entry.");
     return { athlete, events, qualifiedCount, dequalifiedCount, closeCount: events.filter(event => event.status === "close").length, bonusLimit, issues, ...(meetExclusion ? { meetExclusion } : {}) };
   }).sort((a, b) => a.athlete.name.localeCompare(b.athlete.name));
   return {

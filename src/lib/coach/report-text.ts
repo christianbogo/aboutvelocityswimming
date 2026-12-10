@@ -1,13 +1,14 @@
 import type { AthleteAssessment, CoachSwim, EventAssessment, MeetDefinition, MeetEvent } from "./types";
-import { getVerificationItems } from "./verification";
+import { bestCourseGapPercent, isAlreadyIn } from "./calculate";
 
 export interface ReportTextOptions {
   closePercent: number;
   refreshedAt: string;
   latestSwimDate: string | null;
+  includeAlreadyIn?: boolean;
 }
-export type ReportGroup = "qualified" | "close" | "bonuses" | "dequalified" | "excluded" | "review" | "all";
-type Section = Exclude<ReportGroup, "review" | "all" | "excluded">;
+export type ReportGroup = "qualified" | "close" | "bonuses" | "dequalified" | "excluded" | "all";
+type Section = Exclude<ReportGroup, "all" | "excluded">;
 
 const strokes: Record<string, string> = { FR: "free", BK: "back", BR: "breast", FL: "fly", IM: "IM" };
 const clean = (value: string) => value.replace(/[\s\u0000-\u001f]+/g, " ").trim();
@@ -56,7 +57,7 @@ function ordered(meet: MeetDefinition, row: AthleteAssessment, kind: Section, op
   return meet.events.flatMap(definition => {
     const event = row.events.find(item => item.eventId === definition.id);
     return event && matches(event, meet, kind, options) ? [{ definition, event }] : [];
-  });
+  }).sort((a, b) => bestCourseGapPercent(a.event) - bestCourseGapPercent(b.event));
 }
 function swimText(swim: Pick<CoachSwim, "eventCode" | "timeMs">, definition: MeetEvent, showAlternate = true) {
   const [distance] = swim.eventCode.split("_");
@@ -82,7 +83,13 @@ function details(meet: MeetDefinition, definition: MeetEvent, event: EventAssess
   if (kind === "close" && event.gapMs !== null && event.gapPercent !== null) {
     parts.push(`+${time(event.gapMs)} (${event.gapPercent.toFixed(2)}%) to cut`);
   }
-  if (comparison?.officialAssumed || event.entrySwim?.officialAssumed) parts.push("verify time");
+  if (kind !== "bonuses") for (const other of Object.values(event.courseComparisons ?? {})) {
+    if (other.course === (comparison ? course(comparison.eventCode) : event.cut ? course(event.cut.eventCode) : null)) continue;
+    if (!other.cut && !other.swim) continue;
+    const gap = other.gapMs !== null && other.gapPercent !== null
+      ? `; ${other.gapMs > 0 ? "+" : other.gapMs < 0 ? "−" : ""}${time(other.gapMs)} (${other.gapPercent > 0 ? "+" : ""}${other.gapPercent.toFixed(2)}%)` : "";
+    parts.push(`${other.swim ? swimText(other.swim, definition) : `${other.course} no recorded time`}${other.cut ? `; cut ${time(other.cut.timeMs)} ${other.course}` : "; no applicable cut"}${gap}`);
+  }
   return parts.join("; ");
 }
 function header(meet: MeetDefinition, label: string, options: ReportTextOptions) {
@@ -112,7 +119,7 @@ function bonusNote(meet: MeetDefinition) {
   return `Bonus options, not entries: ${policy} ${entryLimits(meet)}${meet.rules.bonusNoTime ? " NT is allowed for eligible bonus events." : " A recorded time is required for bonus events."}`;
 }
 function footer() {
-  return "Based on team records; confirm times and meet eligibility before entry.";
+  return "Based on team records; meet eligibility and entry limits still apply.";
 }
 function unknownRows(rows: AthleteAssessment[], eventId?: string) {
   return rows.filter(row => row.events.some(event => (!eventId || event.eventId === eventId) && event.status === "unknown"));
@@ -139,7 +146,7 @@ function exclusionText(meet: MeetDefinition, row: AthleteAssessment) {
       const url = new URL(swim.sourceUrl ?? "");
       if (["https:", "http:"].includes(url.protocol) && !url.username && !url.password) source = `; source ${url.href}`;
     } catch { /* A result source may be unavailable. */ }
-    lines.push(`- ${swimEvent(swim.eventCode)}: ${time(swim.timeMs)} ${course(swim.eventCode)}; exclusion cut ${time(cut.timeMs)} ${course(cut.eventCode)}; ${date(swim.date)}; ${clean(swim.meetName)}${swim.officialAssumed ? "; verify official status" : ""}${source}`);
+    lines.push(`- ${swimEvent(swim.eventCode)}: ${time(swim.timeMs)} ${course(swim.eventCode)}; exclusion cut ${time(cut.timeMs)} ${course(cut.eventCode)}; ${date(swim.date)}; ${clean(swim.meetName)}${source}`);
   }
   if (meet.exclusion?.source.url) lines.push(`Exclusion standards: ${meet.exclusion.source.url}`);
   return lines.join("\n");
@@ -162,7 +169,7 @@ function meetLimits(meet: MeetDefinition) {
 export function formatAthleteReport(meet: MeetDefinition, row: AthleteAssessment, options: ReportTextOptions): string {
   const output = [header(meet, `${person(row)} - athlete breakdown`, options), ...athleteSections(meet, row, options)];
   const issues = row.issues.filter(issue => !issue.includes("assumed official status"));
-  if (issues.length) output.push(`Verify: ${issues.map(clean).join(" ")}`);
+  if (issues.length) output.push(`Missing details: ${issues.map(clean).join(" ")}`);
   output.push(unknownNote([row]));
   output.push(meetLimits(meet));
   output.push(footer());
@@ -175,33 +182,10 @@ export function formatTeamReport(meet: MeetDefinition, rows: AthleteAssessment[]
   const sorted = [...rows].sort((a, b) => b.qualifiedCount - a.qualifiedCount || a.athlete.name.localeCompare(b.athlete.name));
   for (const row of sorted) {
     const issues = row.issues.filter(issue => !issue.includes("assumed official status"));
-    output.push(join([person(row), ...athleteSections(meet, row, options), issues.length ? `Verify: ${issues.map(clean).join(" ")}` : ""]));
+    output.push(join([person(row), ...athleteSections(meet, row, options), issues.length ? `Missing details: ${issues.map(clean).join(" ")}` : ""]));
   }
   if (!rows.length) output.push("No athletes found in the current roster.");
   output.push(unknownNote(rows), meetLimits(meet), footer());
-  return join(output);
-}
-
-function formatReviewReport(meet: MeetDefinition, rows: AthleteAssessment[], options: ReportTextOptions): string {
-  const checks = rows.map(row => ({ row, items: getVerificationItems(meet, row) })).filter(item => item.items.length)
-    .sort((a, b) => b.items.length - a.items.length || a.row.athlete.name.localeCompare(b.row.athlete.name));
-  const output = [header(meet, `Verification - ${checks.length} swimmer${checks.length === 1 ? "" : "s"}`, options)];
-  for (const { row, items } of checks) {
-    const lines = items.flatMap(item => {
-      const races = item.swims.map(swim => {
-        let source = "";
-        try {
-          const url = new URL(swim.sourceUrl ?? "");
-          if (["https:", "http:"].includes(url.protocol) && !url.username && !url.password) source = `; source ${url.href}`;
-        } catch { /* The source may be absent or malformed. */ }
-        return `  ${swimEvent(swim.eventCode)}: ${time(swim.timeMs)} ${course(swim.eventCode)}; ${date(swim.date)}; ${clean(swim.meetName)}${source}`;
-      });
-      return [`- ${clean(item.label)}: ${clean(item.reason)} ${clean(item.action)}`, ...races];
-    });
-    output.push(`${person(row)}\n${lines.join("\n")}`);
-  }
-  if (!checks.length) output.push("No verification items found in assessed records.");
-  output.push("Verification flags describe missing information or source checks; they do not by themselves change a time's qualifying status.", footer());
   return join(output);
 }
 
@@ -230,18 +214,19 @@ export function formatEventReport(meet: MeetDefinition, rows: AthleteAssessment[
 /** Whole-meet category report; callers pass the full roster, not filtered rows. */
 export function formatGroupReport(meet: MeetDefinition, rows: AthleteAssessment[], kind: ReportGroup, options: ReportTextOptions): string {
   if (kind === "all") return formatTeamReport(meet, rows, options);
-  if (kind === "review") return formatReviewReport(meet, rows, options);
   if (kind === "excluded") {
     const excluded = rows.filter(row => row.meetExclusion?.status === "excluded").sort((a, b) => a.athlete.name.localeCompare(b.athlete.name));
     return join([header(meet, `Ineligible - ${excluded.length} swimmer${excluded.length === 1 ? "" : "s"}`, options), ...excluded.map(row => `${person(row)}\n${exclusionText(meet, row)}`), excluded.length ? "" : "No meet-wide exclusions found in recorded results.", footer()]);
   }
-  const groups = rows.map(row => ({ row, events: ordered(meet, row, kind, options) }))
+  const groups = rows.filter(row => kind !== "close" || maximum(meet) || options.includeAlreadyIn || !isAlreadyIn(row))
+    .map(row => ({ row, events: ordered(meet, row, kind, options) }))
     .sort((a, b) => b.events.length - a.events.length || a.row.athlete.name.localeCompare(b.row.athlete.name))
     .flatMap(({ row, events }) => {
       return events.length ? [`${person(row)}${kind === "bonuses" ? ` - choose up to ${row.bonusLimit} bonuses` : ""}\n${events.map(({ definition, event }) => `- ${clean(definition.label)}: ${details(meet, definition, event, kind)}`).join("\n")}`] : [];
   });
   const output = [header(meet, `All ${title(meet, kind, options).toLowerCase()} - ${groups.length} swimmer${groups.length === 1 ? "" : "s"}`, options), ...groups];
   if (!groups.length) output.push(empty(meet, kind));
+  if (kind === "close" && !maximum(meet)) output.push(options.includeAlreadyIn ? "Includes swimmers already qualified for other events." : "Shows swimmers who have not yet qualified for this meet.");
   output.push(unknownNote(rows));
   if (kind === "bonuses") output.push(bonusNote(meet));
   else if (maximum(meet)) output.push(`Close swimmers remain eligible until they reach a dequalifying cut. ${entryLimits(meet)}`);

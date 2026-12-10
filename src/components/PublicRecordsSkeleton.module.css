@@ -1,0 +1,12 @@
+.content {
+  pointer-events: none;
+}
+.filter {
+  align-items: stretch;
+  justify-content: center;
+  height: 100%;
+  cursor: default;
+}
+.board caption > div > div > span {
+  margin-bottom: 0.35rem;
+}

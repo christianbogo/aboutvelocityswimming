@@ -4,15 +4,9 @@ import {
   mastersAgeGroups,
 } from "@/features/swimming/domain/masters-records";
 import { ageGroups } from "@/features/swimming/domain/times";
+import type { RecordsSelection } from "@/lib/records/types";
 
-interface RecordsSelection {
-  course: "SCY" | "LCM" | "SCM";
-  ageGroup: string;
-  mobileGender: "F" | "M";
-  showAll: boolean;
-  relay: boolean;
-  mixed: boolean;
-}
+export type { RecordsSelection } from "@/lib/records/types";
 
 function selectionStore(masters: boolean) {
   const storageKey = masters

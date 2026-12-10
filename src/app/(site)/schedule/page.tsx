@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import Footer from "@/components/Footer";
 import styles from "@/components/ScheduleCalendar.module.css";
 import ScheduleCalendar from "@/components/ScheduleCalendar";
+import ScheduleCalendarSkeleton from "@/components/ScheduleCalendarSkeleton";
 import { CALENDAR_LOAD_ERROR, calendarDate, type CalendarEvent } from "@/lib/calendar-shared";
 import { getMonthCalendar } from "@/lib/calendar-server";
 
@@ -16,7 +17,7 @@ export default function SchedulePage() {
   return (
     <>
       <main className={styles.page}>
-        <Suspense fallback={<section className={styles.calendar} aria-label="Team calendar"><div className={styles.message} role="status" aria-busy="true"><span className={styles.loadingDot} />Finding your time in the water…</div></section>}>
+        <Suspense fallback={<ScheduleCalendarSkeleton />}>
           <InitialCalendar />
         </Suspense>
       </main>
@@ -30,6 +31,14 @@ async function InitialCalendar() {
   await connection();
   const today = calendarDate(new Date());
   const initialMonth = today.slice(0, 7);
+  return (
+    <Suspense fallback={<ScheduleCalendarSkeleton month={initialMonth} />}>
+      <LoadedCalendar today={today} initialMonth={initialMonth} />
+    </Suspense>
+  );
+}
+
+async function LoadedCalendar({ today, initialMonth }: { today: string; initialMonth: string }) {
   let events: CalendarEvent[] = [];
   let error: string | undefined;
   let syncedAt: string | undefined;

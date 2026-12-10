@@ -6,7 +6,6 @@ import {
   ClipboardCheck,
   Timer,
   Users,
-  Trophy,
   type LucideIcon,
 } from "lucide-react";
 
@@ -22,8 +21,9 @@ type Tool = {
 export const timesViewPaths = {
   "my-times": "/tools/my-times",
   rankings: "/tools/rankings",
-  records: "/tools/records",
-  standards: "/tools/standards",
+  // Retain these destinations for shared links from the former Times workspace.
+  records: "/records",
+  standards: "/standards",
 } as const;
 
 export const toolDirectory = {
@@ -49,30 +49,6 @@ export const toolDirectory = {
     href: timesViewPaths.rankings,
     homeHref: timesViewPaths.rankings,
     icon: BarChart3,
-  },
-  records: {
-    title: "Records",
-    description:
-      "Browse team records and the swimmers behind the fastest times.",
-    href: timesViewPaths.records,
-    homeHref: timesViewPaths.records,
-    icon: Trophy,
-  },
-  masters: {
-    title: "Masters",
-    description:
-      "Browse Velocity Masters records and performances by USMS age group.",
-    href: "/tools/masters",
-    homeHref: "/tools/masters",
-    icon: Trophy,
-  },
-  standards: {
-    title: "Standards",
-    description:
-      "Look up qualifying times and see how swims compare with time standards.",
-    href: timesViewPaths.standards,
-    homeHref: timesViewPaths.standards,
-    icon: Timer,
   },
   admin: {
     title: "Admin",
@@ -117,12 +93,12 @@ export function getAvailableTools(access: ToolsCapabilities) {
 export const timesViews = [
   ["my-times", "Times", Timer],
   ["rankings", "Rankings", BarChart3],
-  ["records", "Records", Trophy],
-  ["standards", "Standards", Timer],
 ] as const;
 
-export type TimesView = (typeof timesViews)[number][0];
+export type TimesView = keyof typeof timesViewPaths;
 
 export function getTimesView(value: string | null): TimesView {
-  return timesViews.find(([id]) => id === value)?.[0] ?? "rankings";
+  return value && Object.hasOwn(timesViewPaths, value)
+    ? (value as TimesView)
+    : "rankings";
 }

@@ -32,9 +32,18 @@
   text-align: left;
   cursor: pointer;
 }
-.selection:hover,
+.selection:not(:disabled):hover,
 .selection[aria-expanded="true"] {
   background: var(--background-alt);
+}
+.selection:disabled {
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--background-alt) 55%, var(--surface));
+  cursor: default;
+}
+.selection:disabled .selectionLabel,
+.selection:disabled .selectionValue {
+  opacity: 0.65;
 }
 .selection.highlighted {
   background: color-mix(in srgb, var(--accent) 12%, var(--surface));

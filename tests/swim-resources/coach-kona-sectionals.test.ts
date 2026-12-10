@@ -34,7 +34,7 @@ describe("2027 Northwest Speedo Sectionals Kona source rules", () => {
   });
 
   it("uses the exact sex/course cuts, inclusive equality, and a coaching close threshold", () => {
-    for (const [code, time] of [["50_FR_SCY", 24990], ["50_FR_SCM", 27760], ["50_FR_LCM", 28440]] as const) {
+    for (const [code, time] of [["50_FR_SCY", 24990], ["50_FR_LCM", 28440]] as const) {
       expect(assess("50-free", [swim(code, time)]).status).toBe("qualified");
       expect(assess("50-free", [swim(code, time + 10)])).toMatchObject({ status: "close", gapMs: 10 });
     }
@@ -53,7 +53,7 @@ describe("2027 Northwest Speedo Sectionals Kona source rules", () => {
   });
 
   it("allows either distance standard to open both distance events without converting times", () => {
-    for (const [code, time] of [["1000_FR_SCY", 652090], ["800_FR_SCM", 567350], ["800_FR_LCM", 588190], ["1650_FR_SCY", 1099780], ["1500_FR_SCM", 1087110], ["1500_FR_LCM", 1134490]] as const) {
+    for (const [code, time] of [["1000_FR_SCY", 652090], ["800_FR_LCM", 588190], ["1650_FR_SCY", 1099780], ["1500_FR_LCM", 1134490]] as const) {
       for (const id of ["1000-free", "1650-free"]) expect(assess(id, [swim(code, time)])).toMatchObject({ status: "qualified", swim: { eventCode: code } });
     }
     expect(assess("500-free", [swim("400_FR_LCM", 283210)]).status).toBe("qualified");

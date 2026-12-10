@@ -67,7 +67,13 @@
 .message h3 { color: var(--text-main); font-size: 1.25rem; }
 .message button { background: var(--accent); color: white; border-radius: 999px; padding: .8rem 1.3rem; }
 .message a { color: var(--green); text-decoration: underline; }
-.loadingDot { width: 12px; height: 12px; border-radius: 50%; background: var(--green); }
+.skeletonMonth { width: 10rem; }
+.skeletonSearch { flex: 1; display: flex; align-items: center; min-width: 0; height: 46px; padding: .8rem .9rem; border: 1px solid var(--line); border-radius: 10px; color: var(--text-muted); }
+.skeletonEvent { --event-color: var(--text-muted); }
+.skeletonEvent .eventTime { display: grid; place-items: center; height: 1.5em; }
+.skeletonEvent .event { min-height: calc(1.4em + .3rem); align-items: center; }
+.dateButton.skeletonDate { align-items: center; border: 0; }
+.skeletonDate > span:first-child { display: grid; place-items: center; height: 1.5em; }
 .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding: 1.5rem 2rem; color: var(--text-muted); font-size: .7rem; }
 .legend { display: flex; flex-wrap: wrap; gap: 1.2rem; }
 .legend span { display: flex; align-items: center; gap: .5rem; }
@@ -112,6 +118,7 @@
   .toolbar { padding: .75rem 1.25rem; }
   .navigation { width: 100%; gap: .7rem; }
   .navigation h3 { font-size: 1.05rem; }
+  .navigation .skeletonMonth { width: 8rem; }
   .today { margin-left: auto; padding-inline: .7rem; }
   .arrows { gap: .2rem; }
   .arrows button { width: 32px; height: 38px; }

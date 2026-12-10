@@ -1,0 +1,16 @@
+.page {
+  min-height: calc(100svh - var(--site-header-height));
+  background: var(--background);
+}
+.content {
+  container: times-workspace / inline-size;
+  width: min(100% - 4rem, 1120px);
+  margin-inline: auto;
+  padding-block: 2rem 4rem;
+}
+@media (max-width: 700px) {
+  .content {
+    width: calc(100% - 2rem);
+    padding-block: 2rem 3rem;
+  }
+}

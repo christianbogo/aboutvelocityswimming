@@ -22,10 +22,12 @@ export interface RegistrationChange {
   accountId?: string;
   rows: number[];
   fields: { label: string; before: string; after: string }[];
+  ruleKeys?: string[];
+  decision?: Decision;
   manual?: string;
   current?: boolean;
 }
-export type Decision = "archived" | "declined";
+export type Decision = "archived" | "declined" | "always_declined";
 export interface RegistrationReview {
   revision: string | null;
   filename: string;

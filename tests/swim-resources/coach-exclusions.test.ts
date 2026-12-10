@@ -67,9 +67,9 @@ describe("Meet-wide time exclusions", () => {
     expect(report([regional], athlete, definition, { exclusionSwims: [{ ...evidence, date: "2025-01-01" }] }).athletes[0].meetExclusion?.status).toBe("excluded");
   });
 
-  it("retains assumed-official evidence for verification and leaves other meets unaffected", () => {
+  it("trusts exclusion evidence and leaves other meets unaffected", () => {
     const swims = [swim("50_FR_SCY", 25000), swim("1000_FR_SCY", 600000, { officialAssumed: true })];
-    expect(report(swims).athletes[0].issues.some(issue => issue.includes("assumed official status"))).toBe(true);
+    expect(report(swims).athletes[0].issues.some(issue => issue.includes("assumed official status"))).toBe(false);
     expect(report(swims, athlete, { ...meet, exclusion: undefined }).athletes[0].qualifiedCount).toBeGreaterThan(0);
   });
 

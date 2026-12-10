@@ -1,11 +1,5 @@
-import StandardsPage from "@/components/collection/StandardsPage";
-import { toolDirectory } from "@/lib/tool-directory";
-
-export const metadata = {
-  title: "Standards | Velocity Swimming",
-  description: toolDirectory.standards.description,
-};
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <StandardsPage />;
+  redirect("/standards");
 }

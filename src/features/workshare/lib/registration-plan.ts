@@ -18,6 +18,8 @@ const field = (label: string, before: string, after: string) => ({
   after,
 });
 const group = (value: string) => value || "Unassigned";
+const hash = (value: unknown) =>
+  createHash("sha256").update(JSON.stringify(value)).digest("hex");
 function athleteFrom(row: RegistrationRow): RosterAthlete {
   return {
     fullName: row.athleteName,
@@ -33,7 +35,26 @@ function describe(athlete: RosterAthlete) {
 export function planRegistration(
   rows: RegistrationRow[],
   accounts: WorkshareAccount[],
+  alwaysDeclinedKeys: ReadonlySet<string> = new Set(),
 ) {
+  // Field rules use roster IDs and exact values, independent of export contacts,
+  // row positions, or other changes bundled into the same review item.
+  function reviewFields(
+    identity: string[],
+    fields: RegistrationChange["fields"],
+  ) {
+    const proposals = fields
+      .filter((f) => f.before !== f.after)
+      .map((f) => ({
+        field: f,
+        key: hash(["registration-field-v1", identity, f]),
+      }))
+      .filter((f) => !alwaysDeclinedKeys.has(f.key));
+    return {
+      fields: proposals.map((p) => p.field),
+      ruleKeys: proposals.map((p) => p.key),
+    };
+  }
   const families = new Map<string, RegistrationRow[]>();
   const contactOwners = new Map<string, Set<string>>();
   const sourceNames = new Map<string, Set<string>>();
@@ -87,11 +108,13 @@ export function planRegistration(
     identity: string[],
     info: Omit<RegistrationChange, "key">,
     save?: WorkshareAccount,
+    ruleKeys?: string[],
   ) {
-    const key = createHash("sha256")
-      .update(JSON.stringify([identity, info.title, info.fields, info.manual]))
-      .digest("hex");
-    plan.push({ change: { ...info, key }, save });
+    // Keep existing decision keys stable for previously declined/archived items.
+    const key = hash([identity, info.title, info.fields, info.manual]);
+    const rules = ruleKeys ?? [key];
+    if (rules.every((rule) => alwaysDeclinedKeys.has(rule))) return;
+    plan.push({ change: { ...info, key, ruleKeys: rules }, save });
   }
   for (const {
     first,
@@ -175,7 +198,7 @@ export function planRegistration(
       );
       continue;
     }
-    const contacts = [
+    const contacts = reviewFields(["account", account.id!], [
       field("Account name", account.fullName, first.accountName),
       field("Emails", [...account.emails].sort().join(", "), emails.join(", ")),
       field(
@@ -183,17 +206,24 @@ export function planRegistration(
         status(account.isArchived),
         status(first.accountArchived),
       ),
-    ].filter((f) => f.before !== f.after);
-    if (contacts.length)
+    ]);
+    const contactChanged = (label: string) =>
+      contacts.fields.some((f) => f.label === label);
+    if (contacts.fields.length)
       add(
         identity,
-        { ...base, title: "Update account", fields: contacts },
+        { ...base, title: "Update account", fields: contacts.fields },
         {
           ...account,
-          fullName: first.accountName,
-          emails,
-          isArchived: first.accountArchived,
+          fullName: contactChanged("Account name")
+            ? first.accountName
+            : account.fullName,
+          emails: contactChanged("Emails") ? emails : account.emails,
+          isArchived: contactChanged("Account status")
+            ? first.accountArchived
+            : account.isArchived,
         },
+        contacts.ruleKeys,
       );
 
     const unmatchedSite = account.athletes.filter(
@@ -252,7 +282,7 @@ export function planRegistration(
           );
       } else {
         const old = matches[0];
-        const fields = [
+        const changes = reviewFields(["athlete", account.id!, old.id!], [
           field("Name", old.fullName, athlete.fullName),
           field(
             "Practice group",
@@ -264,24 +294,35 @@ export function planRegistration(
             status(old.isArchived),
             status(athlete.isArchived),
           ),
-        ].filter((f) => f.before !== f.after);
-        if (fields.length)
+        ]);
+        const changed = (label: string) =>
+          changes.fields.some((f) => f.label === label);
+        if (changes.fields.length)
           add(
             [...identity, old.id!],
-            { ...athleteBase, title: `Update ${athlete.fullName}`, fields },
+            {
+              ...athleteBase,
+              title: `Update ${changed("Name") ? athlete.fullName : old.fullName}`,
+              fields: changes.fields,
+            },
             {
               ...account,
               athletes: account.athletes.map((a) =>
                 a === old
                   ? {
                       ...a,
-                      fullName: athlete.fullName,
-                      trainingGroup: athlete.trainingGroup,
-                      isArchived: athlete.isArchived,
+                      fullName: changed("Name") ? athlete.fullName : a.fullName,
+                      trainingGroup: changed("Practice group")
+                        ? athlete.trainingGroup
+                        : a.trainingGroup,
+                      isArchived: changed("Athlete status")
+                        ? athlete.isArchived
+                        : a.isArchived,
                     }
                   : a,
               ),
             },
+            changes.ruleKeys,
           );
       }
     }

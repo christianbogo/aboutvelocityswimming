@@ -517,3 +517,64 @@ col.mixedColumn {
     width: 70%;
   }
 }
+
+/* The public board keeps the record layout and uses the main site's palette. */
+.publicRecords {
+  --records-page-gutter: 0px;
+  --records-topbar-height: 0px;
+}
+.publicRecords .course,
+.publicRecords .tableWrap {
+  max-width: none;
+  margin-bottom: 0;
+}
+.publicRecords .ageSection {
+  margin-bottom: 0;
+}
+.publicRecords .tableHeading {
+  padding: 0 6px 1rem;
+}
+.publicRecords .tableTitle h3 {
+  font-size: 1.25rem;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+.publicRecords .tableTitle time {
+  margin-bottom: 0.35rem;
+}
+.publicRecords .table .recordBoard {
+  border-color: color-mix(in srgb, var(--accent) 14%, var(--background));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--background));
+  color: var(--text-main);
+}
+.publicRecords .time {
+  color: var(--accent);
+}
+.publicRecords .recordYear {
+  color: var(--text-muted);
+}
+.publicRecords .event > span {
+  color: var(--text-main);
+  background: var(--background-alt);
+  border-radius: 8px;
+  font-weight: 600;
+}
+.publicRecords .table .missing {
+  background: var(--background-alt);
+  border-color: var(--border);
+  color: var(--text-muted);
+}
+.publicRecords .missing::before {
+  content: "—";
+}
+@container times-workspace (max-width: 820px) {
+  .publicRecords .tableHeading {
+    padding-top: 0.25rem;
+  }
+}
+@container times-workspace (max-width: 420px) {
+  .publicRecords .tableTitle h3 {
+    font-size: 1.1rem;
+  }
+}

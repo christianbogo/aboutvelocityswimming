@@ -62,6 +62,7 @@ it("uses stable server keys and response-relative client freshness", async () =>
   expect(mocks.rpc).toHaveBeenCalledTimes(2);
   invalidateTimes();
   expect(mocks.revalidate).toHaveBeenCalledWith("ies-times", { expire: 0 });
+  expect(mocks.revalidate).toHaveBeenCalledWith("public-records", { expire: 0 });
 });
 it("does not save failed reads in the cache", async () => {
   mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: "57014" } });

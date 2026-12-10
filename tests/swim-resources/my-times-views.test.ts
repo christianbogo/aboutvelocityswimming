@@ -1,16 +1,19 @@
 // @vitest-environment jsdom
 
 import { createElement } from "react";
-import { cleanup, fireEvent, render, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import MyTimes from "@/components/collection/MyTimes";
 import type { MyTimesEvent } from "@/features/swimming/domain/times-query";
-import type { AccountAthletePreferences } from "@/lib/account-athletes";
+import type { AccountAthlete, AccountAthletePreferences } from "@/lib/account-athletes";
 
 const mocks = vi.hoisted(() => ({
   times: vi.fn(),
   cachedAthletes: vi.fn(),
   loadAthletes: vi.fn(),
+  loadAthlete: vi.fn(),
+  searchAthletes: vi.fn(),
+  saveAthletes: vi.fn(),
   onRankings: vi.fn(),
 }));
 
@@ -27,7 +30,9 @@ vi.mock("@/lib/supabase/client", () => ({
 vi.mock("@/lib/account-athletes", () => ({
   cachedAccountAthletes: mocks.cachedAthletes,
   loadAccountAthletes: mocks.loadAthletes,
-  loadAccountAthlete: vi.fn(),
+  loadAccountAthlete: mocks.loadAthlete,
+  searchAccountAthletes: mocks.searchAthletes,
+  saveAccountAthletes: mocks.saveAthletes,
   accountAthletesChangedEvent: "athletes-changed",
 }));
 vi.mock("@/components/collection/use-times", () => ({
@@ -87,6 +92,21 @@ beforeEach(() => {
   window.history.replaceState({}, "", "/tools/my-times");
   mocks.cachedAthletes.mockReturnValue(preferences);
   mocks.loadAthletes.mockResolvedValue(preferences);
+  mocks.loadAthlete.mockReset().mockResolvedValue(null);
+  mocks.searchAthletes.mockReset().mockResolvedValue([]);
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.open = true;
+    },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, "close", {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.open = false;
+      this.dispatchEvent(new Event("close"));
+    },
+  });
   mocks.times.mockImplementation((url: string | null) => ({
     data: url
       ? {
@@ -452,4 +472,107 @@ it("requires an event in Race View without requesting best times", async () => {
   expect(
     mocks.times.mock.calls.some(([url]) => url?.includes("view=my_times")),
   ).toBe(false);
+});
+
+const foundAthlete: AccountAthlete = {
+  id: "jordan",
+  name: "Jordan Nearby",
+  teamName: "Neighboring Swim Club",
+  swimCount: 24,
+};
+
+async function openAthleteSearch(screen: ReturnType<typeof render>) {
+  fireEvent.click(await screen.findByRole("button", { name: /^Athlete:/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Find athlete" }));
+  const dialog = await screen.findByRole("dialog", { name: "Find athlete" });
+  return {
+    dialog,
+    input: within(dialog).getByRole("searchbox", { name: "Search athletes by name" }),
+  };
+}
+
+it("finds an athlete below Manage athletes, shows their times, and restores the selection after reload without following them", async () => {
+  window.history.replaceState(
+    {},
+    "",
+    `/tools/my-times?${new URLSearchParams({
+      myView: "bests-grid",
+      myFilters: JSON.stringify({ course: "SCY", mode: "years", age: "13-14", startYear: "2026", endYear: "2026" }),
+    })}`,
+  );
+  mocks.searchAthletes.mockResolvedValue([foundAthlete]);
+  mocks.loadAthlete.mockResolvedValue(foundAthlete);
+  const screen = render(page());
+  fireEvent.click(await screen.findByRole("button", { name: "Athlete: Avery Swimmer" }));
+  const options = screen.getByRole("group", { name: "Athlete options" });
+  const manage = within(options).getByRole("link", { name: /Manage athletes/ });
+  const find = within(options).getByRole("button", { name: "Find athlete" });
+  expect(manage.nextElementSibling).toBe(find);
+  fireEvent.click(find);
+  const dialog = await screen.findByRole("dialog", { name: "Find athlete" });
+  const input = within(dialog).getByRole("searchbox", { name: "Search athletes by name" });
+  expect(document.activeElement).toBe(input);
+  expect(screen.queryByRole("group", { name: "Athlete options" })).toBeNull();
+  fireEvent.change(input, { target: { value: "Jordan" } });
+  fireEvent.click(await within(dialog).findByRole("button", { name: "Select Jordan Nearby" }));
+  screen.rerender(page());
+  expect(screen.queryByRole("dialog", { name: "Find athlete" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Athlete: Jordan Nearby" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Course: Short Course Yards" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Best times from: All-Time" })).toBeTruthy();
+  const params = new URLSearchParams(window.location.search);
+  expect(params.get("myAthlete")).toBe("jordan");
+  expect(params.get("myView")).toBe("bests-grid");
+  expect(JSON.parse(params.get("myFilters")!)).toEqual({
+    course: "SCY", mode: "all", age: "", startYear: "", endYear: "",
+  });
+  expect(mocks.times.mock.calls.some(([url]) => url?.includes("athleteId=jordan"))).toBe(true);
+  expect(mocks.saveAthletes).not.toHaveBeenCalled();
+  screen.unmount();
+  const restored = render(page());
+  expect(await restored.findByRole("button", { name: "Athlete: Jordan Nearby" })).toBeTruthy();
+  expect(mocks.loadAthlete).toHaveBeenCalledWith("jordan", expect.any(AbortSignal));
+  expect(mocks.saveAthletes).not.toHaveBeenCalled();
+});
+
+it("waits for a usable athlete name and distinguishes an empty search from a retryable failure", async () => {
+  const screen = render(page());
+  const { dialog, input } = await openAthleteSearch(screen);
+  fireEvent.change(input, { target: { value: "J" } });
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 300)); });
+  expect(mocks.searchAthletes).not.toHaveBeenCalled();
+  fireEvent.change(input, { target: { value: "Nobody" } });
+  await within(dialog).findByText(/no athletes/i);
+  expect(within(dialog).queryByRole("button", { name: "Retry search" })).toBeNull();
+  mocks.searchAthletes.mockRejectedValueOnce(new Error("Offline"));
+  fireEvent.change(input, { target: { value: "Jordan" } });
+  const retry = await within(dialog).findByRole("button", { name: "Retry search" });
+  mocks.searchAthletes.mockResolvedValue([foundAthlete]);
+  fireEvent.click(retry);
+  expect(await within(dialog).findByRole("button", { name: "Select Jordan Nearby" })).toBeTruthy();
+});
+
+it("keeps newer search results when a previous request finishes late and cancels pending work when dismissed", async () => {
+  let resolveOld!: (athletes: AccountAthlete[]) => void;
+  mocks.searchAthletes.mockImplementation((query: string) => query === "Older"
+    ? new Promise<AccountAthlete[]>((resolve) => { resolveOld = resolve; })
+    : Promise.resolve([foundAthlete]));
+  const screen = render(page());
+  const { dialog, input } = await openAthleteSearch(screen);
+  fireEvent.change(input, { target: { value: "Older" } });
+  await waitFor(() => expect(mocks.searchAthletes).toHaveBeenCalledWith("Older", expect.any(AbortSignal)));
+  const oldSignal = mocks.searchAthletes.mock.calls[0][1] as AbortSignal;
+  fireEvent.change(input, { target: { value: "Jordan" } });
+  await within(dialog).findByRole("button", { name: "Select Jordan Nearby" });
+  expect(oldSignal.aborted).toBe(true);
+  await act(async () => resolveOld([{ ...foundAthlete, id: "old", name: "Older Result" }]));
+  expect(within(dialog).queryByRole("button", { name: "Select Older Result" })).toBeNull();
+  expect(within(dialog).getByRole("button", { name: "Select Jordan Nearby" })).toBeTruthy();
+  fireEvent.change(input, { target: { value: "Pending" } });
+  await waitFor(() => expect(mocks.searchAthletes).toHaveBeenCalledWith("Pending", expect.any(AbortSignal)));
+  const pendingSignal = mocks.searchAthletes.mock.calls.at(-1)![1] as AbortSignal;
+  fireEvent(dialog, new Event("cancel", { cancelable: true }));
+  expect(screen.queryByRole("dialog", { name: "Find athlete" })).toBeNull();
+  expect(pendingSignal.aborted).toBe(true);
+  expect(new URLSearchParams(window.location.search).has("myAthlete")).toBe(false);
 });

@@ -1,0 +1,186 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { Race } from "@/features/swimming/domain/times";
+
+const mocks = vi.hoisted(() => ({
+  rpc: vi.fn(),
+  client: vi.fn(),
+  cache: new Map<string, unknown>(),
+  revalidate: vi.fn(),
+  options: {} as { tags?: string[]; revalidate?: number },
+  reader: null as null | ((...args: unknown[]) => Promise<unknown>),
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("@supabase/supabase-js", () => ({ createClient: mocks.client }));
+vi.mock("next/cache", () => ({
+  unstable_cache: (
+    reader: (...args: unknown[]) => Promise<unknown>,
+    _key: string[],
+    options: typeof mocks.options,
+  ) => {
+    mocks.options = options;
+    mocks.reader = reader;
+    return async (...args: unknown[]) => {
+      const key = JSON.stringify(args);
+      if (!mocks.cache.has(key)) mocks.cache.set(key, await reader(...args));
+      return mocks.cache.get(key);
+    };
+  },
+  revalidateTag: mocks.revalidate,
+}));
+import {
+  invalidatePublicRecords,
+  readPublicRecordBoard,
+  readPublicRecords,
+} from "@/lib/records/server";
+
+function race(team = "velocity-swimming"): Race {
+  return {
+    id: `${team}-winner`, athleteId: "athlete-id", athleteName: "Record Holder",
+    date: "2026-12-01", event: "100_FR", course: "SCY", time: 55000,
+    status: "OK", round: "F", team, gender: "F", official: true,
+    relay: false, meetId: "meet-id", meet: "Meet name",
+  };
+}
+function board(team = "velocity-swimming") {
+  return {
+    races: [race(team)],
+    records: { "SCY:18-24:100_FR:F": [`${team}-winner`] },
+    recordsUpdatedAt: "2026-12-01T00:00:00Z",
+  };
+}
+function respond(data: unknown, error: unknown = null) {
+  return { abortSignal: vi.fn().mockResolvedValue({ data, error }) };
+}
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.cache.clear();
+  mocks.revalidate.mockImplementation(() => mocks.cache.clear());
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://fixture.supabase.co");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "publishable-fixture");
+  mocks.client.mockReturnValue({ rpc: mocks.rpc });
+  mocks.rpc.mockImplementation((name: string) => respond(
+    board(name === "masters_records_board" ? "velocity-masters" : "velocity-swimming"),
+  ));
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
+
+it("shares one five-minute server snapshot per program across visitors", async () => {
+  const first = await readPublicRecords();
+  expect(first.club?.races[0].team).toBe("velocity-swimming");
+  expect(first.masters?.races[0].team).toBe("velocity-masters");
+  expect(await readPublicRecords()).toEqual(first);
+  expect(mocks.rpc).toHaveBeenCalledTimes(2);
+  expect(mocks.rpc).toHaveBeenCalledWith("ies_team_records_board", {
+    input: { team: "velocity-swimming" },
+  });
+  expect(mocks.rpc).toHaveBeenCalledWith("masters_records_board", {
+    input: { team: "velocity-masters" },
+  });
+  expect(mocks.options).toEqual({ tags: ["public-records"], revalidate: 300 });
+  expect(mocks.client.mock.calls[0][1]).toBe("publishable-fixture");
+  expect(mocks.client.mock.calls[0][2].auth).toEqual({
+    persistSession: false, autoRefreshToken: false, detectSessionInUrl: false,
+  });
+});
+
+it("does not share cached data between different database configurations", async () => {
+  await readPublicRecordBoard("club");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://another.supabase.co");
+  await readPublicRecordBoard("club");
+  expect(mocks.rpc).toHaveBeenCalledTimes(2);
+});
+
+it("keeps the successful program when the other fails, and retries failures", async () => {
+  mocks.rpc.mockImplementation((name: string) => name === "masters_records_board"
+    ? respond(null, { code: "57014" }) : respond(board()));
+  expect(await readPublicRecords()).toMatchObject({ club: board(), masters: null });
+  expect(mocks.cache.size).toBe(1);
+  mocks.rpc.mockImplementation(() => respond(board("velocity-masters")));
+  expect((await readPublicRecords()).masters).not.toBeNull();
+  expect(mocks.rpc).toHaveBeenCalledTimes(3);
+  expect(console.error).toHaveBeenCalledWith(
+    "[velocity:records] public board unavailable", { program: "masters", code: "57014" },
+  );
+});
+
+it("distinguishes an empty board from malformed responses", async () => {
+  mocks.rpc.mockReturnValueOnce(respond({ records: {}, races: [], recordsUpdatedAt: null }));
+  expect(await readPublicRecordBoard("club")).toEqual({
+    records: {}, races: [], recordsUpdatedAt: null,
+    hallOfFame: { women: [], men: [], unassignedRelayAppearances: 0 },
+  });
+  mocks.rpc.mockReturnValueOnce(respond({ records: {} }));
+  await expect(readPublicRecordBoard("masters")).rejects.toThrow("Invalid public records response");
+  expect(mocks.cache.size).toBe(1);
+});
+
+it("only serializes eligible matching-team display data and relay member names", async () => {
+  const source = board();
+  const displayed = {
+    ...source.races[0],
+    members: [{ leg: 1, name: "Relay Swimmer", athleteId: "linked-profile", timeMs: 10000 }],
+    splits: [{ distance: 50, cumulativeMs: 25000 }],
+    privateSource: "future-field",
+  };
+  mocks.rpc.mockReturnValueOnce(respond({
+    ...source,
+    races: [displayed, race("velocity-masters"), { ...race(), id: "flagged", moderationStatus: "flagged" }],
+    records: { ...source.records, "SCY:25-29:100_FR:F": ["velocity-masters-winner", "flagged"] },
+  }));
+  const result = await readPublicRecordBoard("club");
+  expect(result.races).toHaveLength(1);
+  expect(result.races[0].members).toEqual([{ leg: 1, name: "Relay Swimmer" }]);
+  expect(result.races[0]).not.toHaveProperty("splits");
+  expect(result.races[0]).not.toHaveProperty("privateSource");
+  expect(result.records["SCY:25-29:100_FR:F"]).toEqual([]);
+});
+
+it("coalesces simultaneous page requests and cache refresh callbacks", async () => {
+  let finish!: (value: unknown) => void;
+  mocks.rpc.mockReturnValue({ abortSignal: () => new Promise((resolve) => { finish = resolve; }) });
+  const requests = Array.from({ length: 8 }, () => readPublicRecordBoard("club"));
+  const refreshes = Array.from({ length: 8 }, () => mocks.reader!(
+    "https://fixture.supabase.co", "publishable-fixture", "club",
+  ));
+  expect(mocks.rpc).toHaveBeenCalledOnce();
+  finish({ data: board(), error: null });
+  await Promise.all([...requests, ...refreshes]);
+  expect(mocks.rpc).toHaveBeenCalledOnce();
+});
+
+it("aggregates mixed relay members before removing their IDs and gender from display races", async () => {
+  const relay = {
+    ...race("velocity-masters"), relay: true, athleteId: "", gender: "X",
+    course: "SCM", event: "200_FR-R",
+    members: [
+      { leg: 1, athleteId: "woman", name: "Woman Holder", gender: "F" },
+      { leg: 2, athleteId: "man", name: "Man Holder", gender: "M" },
+    ],
+  };
+  mocks.rpc.mockReturnValueOnce(respond({
+    races: [relay], records: { "SCM:120-159:200_FR-R:X": [relay.id] }, recordsUpdatedAt: null,
+  }));
+  const result = await readPublicRecordBoard("masters");
+  expect(result.hallOfFame.women).toEqual([{ id: "woman", name: "Woman Holder", records: 1, individual: 0, relays: 1, rank: 1 }]);
+  expect(result.hallOfFame.men).toEqual([{ id: "man", name: "Man Holder", records: 1, individual: 0, relays: 1, rank: 1 }]);
+  expect(result.races[0].members).toEqual([{ leg: 1, name: "Woman Holder" }, { leg: 2, name: "Man Holder" }]);
+});
+
+it("expires the shared cache and rejects in-flight values from before a correction", async () => {
+  let finishOld!: (value: unknown) => void;
+  mocks.rpc.mockReturnValueOnce({ abortSignal: () => new Promise((resolve) => { finishOld = resolve; }) });
+  const old = readPublicRecordBoard("club");
+  invalidatePublicRecords();
+  expect(mocks.revalidate).toHaveBeenCalledWith("public-records", { expire: 0 });
+  const corrected = { ...board(), recordsUpdatedAt: "2026-12-02T00:00:00Z" };
+  mocks.rpc.mockReturnValueOnce(respond(corrected));
+  expect(await readPublicRecordBoard("club")).toMatchObject(corrected);
+  finishOld({ data: board(), error: null });
+  expect(await old).toMatchObject(corrected);
+  expect(await readPublicRecordBoard("club")).toMatchObject(corrected);
+  expect(mocks.rpc).toHaveBeenCalledTimes(2);
+});

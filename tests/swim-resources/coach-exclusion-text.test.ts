@@ -36,7 +36,7 @@ describe("Coach meet-wide exclusion copies and verification", () => {
       expect(text).toContain(row.meetExclusion!.reason);
       expect(text).toContain("100 free: 59.00 LCM; exclusion cut 59.00 LCM");
       expect(text).toContain("Nov 14, 2026; Official fall meet");
-      expect(text).toContain("verify official status");
+      expect(text).not.toContain("verify official status");
       expect(text).toContain("https://example.com/results.pdf");
     }
   });

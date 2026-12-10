@@ -4,7 +4,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://aboutvelocityswimming.com'
 
   return [
-    ...['schedule', 'tools', 'store', 'sponsors'].map((route) => ({
+    ...['schedule', 'records', 'standards', 'tools', 'store', 'sponsors'].map((route) => ({
       url: `${baseUrl}/${route}`,
       changeFrequency: 'weekly' as const,
       priority: 0.8,

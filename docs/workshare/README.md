@@ -148,11 +148,24 @@ site group. Other named rosters map to Other. Blank rosters remain unassigned.
 Each proposal shows the site and export values. Approve applies the displayed
 change. Archive for manual fixing saves it in a shared staff queue, and Decline
 dismisses it. Both decisions can be revisited after refresh or a later upload.
+**Always decline** remembers each exact field change for the same account or
+athlete. For example, a rejected lowercase name stays hidden on later uploads,
+even when the same athlete has a new practice-group change to review. Approving
+that group change preserves the site's name. Different before/after values or
+different account/athlete IDs still require review. Other proposals, such as
+creating or archiving an account, are remembered as a whole. Ambiguous identity
+matches must be resolved manually before using Always decline.
+Saved preferences appear in **Declined** with an **Always declined** label; use
+**Stop always declining** to allow those suggestions again. Existing declined
+or archived proposals can also be upgraded to Always decline while current.
 Missing registrations produce archive proposals. Ambiguous household matches,
 transfers, and possible athlete renames need manual review to preserve identity
 and Times links. Tickets, workshare settings and hours retain their own editors.
 
 Apply `20261130204544_workshare_registration_review.sql` before releasing the registration tab.
+Apply `20261210205015_workshare_registration_always_decline.sql` before releasing
+Always decline. It extends the staff-only transactional review function without
+changing existing decisions or roster data.
 
 ## Workbook preparation and CLI editing
 

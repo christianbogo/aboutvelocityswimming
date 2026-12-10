@@ -11,6 +11,7 @@ import { scopedClasses } from "@/lib/styles";
 
 const sections = [
   { href: "/schedule", label: "Schedule" },
+  { href: "/records", label: "Records" },
   { href: "/tools", label: "Tools" },
 ];
 const aboutSections = [
@@ -25,6 +26,7 @@ const aboutSections = [
 ];
 const moreSections = [
   { href: "/store", label: "Store" },
+  { href: "/standards", label: "Standards" },
   { href: "/sponsors", label: "Sponsors" },
   { href: "https://www.gomotionapp.com/team/ievs/page/home", label: "SportsEngine" },
   { href: "https://www.gomotionapp.com/team/wzielsc/page/home", label: "Inland Empire" },
@@ -177,9 +179,6 @@ function Navigation({ pathname }: { pathname: string }) {
               {sections.map(({ href, label }) => (
                 <Link key={href} href={href} className={scopedClasses(styles, 'site-nav-link')} aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined} onClick={closeMenus}>{label}</Link>
               ))}
-              {!loading && isAdmin && (
-                <Link href="/tools/admin" className={scopedClasses(styles, 'site-nav-link')} onClick={closeMenus}>Admin</Link>
-              )}
               <div className={scopedClasses(styles, 'site-more')}
                 onPointerEnter={(event) => {
                   if (event.pointerType === "mouse" && window.matchMedia("(min-width: 961px)").matches) setOpenDropdown("more");
@@ -221,6 +220,9 @@ function Navigation({ pathname }: { pathname: string }) {
                       )}
                     </li>
                   ))}
+                  {!loading && isAdmin && (
+                    <li><Link href="/tools/admin" onClick={closeMenus}>Admin</Link></li>
+                  )}
                 </ul>
               </div>
             </div>

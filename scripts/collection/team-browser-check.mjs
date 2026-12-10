@@ -318,11 +318,9 @@ try {
       .getAttribute("href"),
     `/tools/my-times?myAthlete=${encodeURIComponent(athletes[0].id)}`,
   );
-  await page
-    .getByRole("combobox", { name: "Meet", exact: true })
-    .selectOption(meet);
-  await page.getByRole("heading", { name: "Meet Breakdown" }).waitFor();
-  await page.getByRole("heading", { name: "Ranks added" }).waitFor();
+  assert.equal(await page.getByRole("combobox", { name: "Meet", exact: true }).count(), 0);
+  assert.equal(await page.getByRole("heading", { name: "Meet Breakdown" }).count(), 0);
+  assert.equal(await page.getByRole("heading", { name: "Ranks added" }).count(), 0);
   const countBeforeViews = teamRequests.length;
   await page
     .getByRole("button", { name: "Competitive Profile", exact: true })
@@ -348,35 +346,12 @@ try {
     await group.evaluate((element) => {
       element.open = true;
     });
-  await page
-    .getByRole("combobox", { name: "Meet", exact: true })
-    .selectOption(previous);
-  await page.getByRole("heading", { name: "Ranks added" }).waitFor();
   assert.equal(
     await group.evaluate((element) => element.open),
     true,
-    "Meet switches preserve expanded roster",
+    "Team roster can remain expanded without meet navigation",
   );
-  assert.ok(teamRequests.at(-1).includes("scope=meet"));
-  const countAfterPrevious = teamRequests.length;
-  await page
-    .getByRole("combobox", { name: "Meet", exact: true })
-    .selectOption(meet);
-  await page.getByRole("heading", { name: "Ranks added" }).waitFor();
-  assert.equal(
-    teamRequests.length,
-    countAfterPrevious,
-    "Visited meets use cached data",
-  );
-  await page.getByText("All athletes", { exact: false }).click();
-  const athlete = page
-    .locator("details")
-    .filter({
-      has: page.locator(":scope > summary", { hasText: "Avery Teamcheck" }),
-    })
-    .last();
-  await athlete.locator(":scope > summary").click();
-  assert.equal(await athlete.locator("li").count(), 3);
+  assert.ok(teamRequests.every((url) => !url.includes("scope=meet")), "Team no longer requests separate meet breakdowns");
   await page.getByText("All event bests", { exact: false }).first().click();
   await mkdir("/tmp/velocity-team-check", { recursive: true });
   await page.screenshot({
@@ -439,7 +414,7 @@ try {
   await page.getByRole("heading", { name: "Rank Counts" }).waitFor();
   assert.deepEqual(errors, []);
   console.log(
-    "Team database permissions, roster/bests/meet reads, desktop/mobile drill-downs, and retry checks passed.",
+    "Team database permissions, roster/bests/meet reads, rank views, desktop/mobile athlete bests, removed meet navigation, and retry checks passed.",
   );
 } finally {
   await browser?.close();

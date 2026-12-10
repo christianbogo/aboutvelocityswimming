@@ -1,308 +1,224 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
+// Read-only: the local app may use seeded local data or the configured public
+// boards. Browsers must never query records or Supabase directly.
 const base = process.env.VELOCITY_TEST_URL ?? "http://127.0.0.1:3001";
 assert.ok(["127.0.0.1", "localhost"].includes(new URL(base).hostname));
 const browser = await chromium.launch({ headless: true });
 try {
-  const context = await browser.newContext({
-    viewport: { width: 1440, height: 1000 },
-  });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const page = await context.newPage();
   const errors = [];
+  const dataRequests = [];
+  const filterNavigations = [];
+  let trackFilterNavigations = false;
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.route("**/auth/v1/**", (route) => {
-    assert.ok(
-      ["127.0.0.1", "localhost"].includes(
-        new URL(route.request().url()).hostname,
-      ),
-    );
-    return route.continue();
+  page.on("request", (request) => {
+    if (/\/api\/(?:times|masters)|\/rest\/v1\//.test(request.url())) dataRequests.push(request.url());
+    const url = new URL(request.url());
+    if (trackFilterNavigations && url.pathname === "/records" &&
+      (request.isNavigationRequest() || request.headers().rsc === "1" || url.searchParams.has("_rsc"))) {
+      filterNavigations.push(request.url());
+    }
   });
-  await page.goto(base + "/login");
-  await page.getByRole("button", { name: /password/i }).click();
-  await page.locator("input[type=email]").fill("christiancutter02@gmail.com");
-  await page.locator("input[type=password]").fill("Velocity-local-test-2026!");
-  await page.locator("button[type=submit]").click();
-  await page.waitForURL(base + "/tools");
-
-  // First exercise the real browser -> Next route -> local database path.
-  const live = await page.request.get(base + "/api/times?view=records_board");
-  assert.equal(live.status(), 200);
-  const board = await live.json();
-  assert.ok(board.records && board.recordsUpdatedAt);
-  assert.ok(Array.isArray(board.races));
-
-  // The stored selection deliberately differs from the fastest supplied race:
-  // rendering must use backend winners instead of recalculating in the client.
-  const holder = {
-    id: "stored-holder",
-    athleteId: "stored-athlete",
-    athleteName: "Stored record holder",
-    team: "velocity-swimming",
-    teamName: "Velocity Swimming",
-    event: "100_FR",
-    course: "SCY",
-    gender: "F",
-    ageAtSwim: 12,
-    time: 60000,
-    date: "2026-10-01",
-    status: "OK",
-    official: true,
-    relay: false,
-    relayLeg: null,
-    split: false,
-    resultOrigin: "relay_leadoff",
-  };
-  const relay = {
-    ...holder,
-    id: "stored-relay",
-    event: "200_FR-R",
-    relay: true,
-    resultOrigin: undefined,
-    members: [{ leg: 1, name: "First Fixture" }],
-  };
-  const calls = [];
-  await page.route("**/api/times?*", (route) => {
-    const kind = new URL(route.request().url()).searchParams.get("view");
-    calls.push(kind);
-    const data =
-      kind === "records_board"
-        ? {
-            records: {
-              "SCY:11-12:100_FR:F": [holder.id],
-              "SCY:11-12:200_FR-R:F": [relay.id],
-            },
-            races: [
-              holder,
-              relay,
-              {
-                ...holder,
-                id: "unused-faster",
-                athleteId: "unused",
-                athleteName: "Unused faster race",
-                time: 50000,
-              },
-            ],
-            recordsUpdatedAt: "2026-11-15T18:00:00Z",
-          }
-        : { rows: [], total: 0 };
-    return route.fulfill({ json: { ...data, expiresAt: Date.now() + 60_000 } });
+  await page.addInitScript(() => {
+    localStorage.setItem("velocity:times:records-selection:v1", JSON.stringify({ course: "LCM", ageGroup: "11-12", mobileGender: "M" }));
   });
-  await page.goto(base + "/tools/times?view=records");
-  const records = page.getByRole("region", { name: "Records", exact: true });
-  await records
-    .getByRole("region", { name: "SCY 13–14 record table", exact: true })
-    .waitFor();
-  assert.equal(await records.getAttribute("data-mobile-gender"), "F");
-  assert.equal(
-    await records
-      .getByRole("button", { name: "SCY 13–14 records", exact: true })
-      .getAttribute("aria-pressed"),
-    "true",
-  );
-  assert.equal(
-    await records.getByRole("region", { name: /record table$/ }).count(),
-    1,
-  );
-  await records
-    .getByRole("button", { name: "SCY 11–12 records", exact: true })
-    .click();
-  await records.getByText("Stored record holder").waitFor();
-  await records
-    .getByRole("button", { name: "Long course meters records", exact: true })
-    .click();
-  assert.equal(
-    await records
-      .getByRole("region", { name: "LCM 11–12 record table", exact: true })
-      .count(),
-    1,
-  );
-  await records
-    .getByRole("button", { name: "Short course yards records", exact: true })
-    .click();
-  await records.getByText("Stored record holder").waitFor();
-  assert.equal(
-    await records.getByRole("region", { name: /record table$/ }).count(),
-    1,
-  );
-  assert.equal(
-    await records.getByText("Verified relay lead-off", { exact: true }).count(),
-    0,
-  );
-  assert.ok(
-    await records
-      .getByRole("list", { name: "Relay swimmers" })
-      .getByTitle("First Fixture")
-      .count(),
-  );
-  assert.equal(
-    await records.getByText("Unused faster race", { exact: true }).count(),
-    0,
-  );
-  assert.deepEqual([...new Set(calls)].sort(), ["records_board"]);
-  assert.ok(
-    await records.getByText("Updated Nov 15, 2026", { exact: true }).count(),
-  );
-  await records
-    .getByRole("button", { name: "Render all records", exact: true })
-    .click();
-  assert.equal(
-    await records.getByRole("region", { name: /record table$/ }).count(),
-    14,
-  );
-  const link = records.getByRole("button", {
-    name: "View girls 11–12 SCY 100 FR rankings",
-  });
-  await link.click();
-  await page.waitForURL((url) => url.pathname === "/tools/rankings");
-  assert.equal(
-    JSON.parse(new URL(page.url()).searchParams.get("filters")).mode,
-    "bests",
-  );
-  const courseFilter = page.getByRole("button", {
-    name: "Course: SCY",
-    exact: true,
-  });
-  await courseFilter.waitFor();
-  assert.equal(await courseFilter.getAttribute("aria-expanded"), "false");
-  await courseFilter.click();
-  assert.equal(await courseFilter.getAttribute("aria-expanded"), "true");
-  await page.goto(base + "/tools/times?view=records");
-  await records
-    .getByRole("button", {
-      name: "Render all records",
-      exact: true,
-      pressed: true,
-    })
-    .waitFor();
-  assert.equal(
-    await records.getByRole("region", { name: /record table$/ }).count(),
-    14,
-  );
-  await page.reload();
-  await records
-    .getByRole("button", {
-      name: "Render all records",
-      exact: true,
-      pressed: true,
-    })
-    .waitFor();
-  assert.equal(
-    await records.getByRole("region", { name: /record table$/ }).count(),
-    14,
-  );
-  await page.setViewportSize({ width: 390, height: 844 });
-  await records
-    .getByRole("button", { name: "SCY 11–12 records", exact: true })
-    .click();
-  await records.getByText("Stored h.", { exact: true }).waitFor();
-  const mobileRecord = records.getByRole("button", {
-    name: "View girls 11–12 SCY 100 FR rankings",
-  });
-  const mobileRow = mobileRecord.locator("xpath=ancestor::tr");
-  const eventCard = mobileRow
-    .getByRole("rowheader", { name: "100 Free", exact: true })
-    .locator("span");
-  const cardBox = await mobileRecord.boundingBox();
-  const eventBox = await eventCard.boundingBox();
-  assert.ok(cardBox && eventBox);
-  assert.ok(Math.abs(eventBox.height - cardBox.height) <= 1);
-  const nameBox = await mobileRecord
-    .getByText("Stored h.", { exact: true })
-    .boundingBox();
-  const yearBox = await mobileRecord
-    .getByText("2026", { exact: true })
-    .boundingBox();
-  const timeBox = await mobileRecord
-    .getByText("1:00.00", { exact: true })
-    .boundingBox();
-  assert.ok(nameBox && yearBox && timeBox);
-  assert.ok(nameBox.x < timeBox.x && yearBox.x < timeBox.x);
-  assert.ok(
-    Math.abs(nameBox.y + nameBox.height / 2 - yearBox.y - yearBox.height / 2) <=
-      2,
-  );
-  assert.ok(nameBox.x + nameBox.width <= yearBox.x);
-  assert.ok(
-    (await eventCard.evaluate((card) =>
-      parseFloat(getComputedStyle(card).paddingLeft),
-    )) >= 12,
-  );
-  for (const width of [320, 390]) {
-    await page.setViewportSize({ width, height: 844 });
-    const recordBounds = await records.boundingBox();
-    assert.ok(
-      recordBounds.x <= 8 && width - recordBounds.x - recordBounds.width <= 8,
-    );
-    const name = await mobileRecord
-      .getByText("Stored h.", { exact: true })
-      .boundingBox();
-    const year = await mobileRecord
-      .getByText("2026", { exact: true })
-      .boundingBox();
-    assert.ok(
-      Math.abs(name.y + name.height / 2 - year.y - year.height / 2) <= 2,
-    );
-    assert.ok(name.x + name.width <= year.x);
-    assert.equal(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-      true,
-    );
+  const response = await page.goto(base + "/records");
+  assert.equal(response.status(), 200);
+  await page.locator("[data-public-records]:visible").waitFor();
+  assert.equal(await page.getByRole("heading", { name: "Team records", exact: true }).count(), 0);
+  assert.equal(await page.getByText("Celebrating the swims that set the standard.", { exact: true }).count(), 0);
+  assert.equal(await page.getByText("A dash means no record is available for that event.", { exact: true }).count(), 0);
+  const filters = page.getByRole("region", { name: "Records filters", exact: true });
+  const trigger = (label) => filters.getByRole("button", { name: new RegExp(`^${label}: `) });
+  const options = (label) => filters.getByRole("group", { name: `${label} options`, exact: true });
+  async function choose(label, value) {
+    await trigger(label).click();
+    await options(label).getByRole("button", { name: value, exact: true }).click();
+    await options(label).waitFor({ state: "hidden" });
   }
-  await page.screenshot({
-    path: "/tmp/velocity-records-mobile.png",
-    fullPage: true,
-  });
-  await records.getByRole("button", { name: "Boys", exact: true }).click();
-  assert.equal(await records.getAttribute("data-mobile-gender"), "M");
-  await records
-    .getByRole("group", { name: "Record course", exact: true })
-    .getByRole("button", { name: "LCM", exact: true })
-    .click();
-  await records
-    .getByRole("button", { name: "LCM 13–14 records", exact: true })
-    .click();
+  async function selected(label, value) {
+    await filters.getByRole("button", { name: `${label}: ${value}`, exact: true }).waitFor();
+  }
+  async function dimensions() {
+    return filters.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      const slots = [...element.querySelectorAll("button[aria-expanded]")]
+        .filter((button) => button.getBoundingClientRect().width > 0)
+        .map((button) => {
+          const rect = button.getBoundingClientRect();
+          return [rect.x - bounds.x, rect.y - bounds.y, rect.width, rect.height].map(Math.round);
+        });
+      return { width: Math.round(bounds.width), height: Math.round(bounds.height), slots };
+    });
+  }
+  async function disabled(label) {
+    assert.equal(await trigger(label).isDisabled(), true, `${label} is unavailable but remains visible`);
+    await trigger(label).hover();
+    assert.equal(await options(label).count(), 0, `${label} cannot open on hover`);
+    await trigger(label).dispatchEvent("keydown", { key: "ArrowDown" });
+    assert.equal(await options(label).count(), 0, `${label} cannot open with the keyboard`);
+  }
+  function urlSelection() {
+    return Object.fromEntries(new URL(page.url()).searchParams);
+  }
+  await filters.waitFor();
+  trackFilterNavigations = true;
+  await selected("View", "USA Swimming");
+  await selected("Course", "SCY");
+  await selected("Age group", "13–14");
+  await selected("Record type", "All records");
+  await disabled("Record type");
+  const desktopDimensions = await dimensions();
+  assert.equal(desktopDimensions.slots.length, 4);
+  assert.equal(await trigger("Gender").count(), 0, "Desktop displays both genders without a redundant filter");
+  await trigger("Course").focus();
+  await trigger("Course").press("ArrowDown");
+  await options("Course").waitFor();
+  assert.equal(await options("Course").getByRole("button").count(), 2);
+  await trigger("Course").press("Escape");
+  assert.equal(await trigger("Course").getAttribute("aria-expanded"), "false");
+  assert.ok(await trigger("Course").evaluate((element) => element === document.activeElement));
+  await choose("Age group", "11–12");
+  await page.getByRole("region", { name: "SCY 11–12 record table", exact: true }).waitFor();
+  await choose("Course", "Long course meters");
+  await page.getByRole("region", { name: "LCM 11–12 record table", exact: true }).waitFor();
+  assert.deepEqual(urlSelection(), { view: "club", course: "LCM", age: "11-12", gender: "F" });
+  const clubShareUrl = page.url();
+  await choose("Course", "Short course yards");
+  await page.goBack();
+  await selected("Course", "LCM");
+  await selected("Age group", "11–12");
+  assert.equal(page.url(), clubShareUrl);
+  await page.goForward();
+  await selected("Course", "SCY");
+  await page.screenshot({ path: "/private/tmp/velocity-records-desktop.png", fullPage: true, animations: "disabled" });
+
+  await choose("View", "US Masters");
+  await page.getByRole("region", { name: "Masters records", exact: true }).waitFor();
+  await selected("Course", "SCY");
+  await selected("Age group", "18-24");
+  assert.deepEqual(await dimensions(), desktopDimensions, "USA Swimming and Masters keep the same desktop filter geometry");
+  await trigger("Course").click();
+  assert.equal(await options("Course").getByRole("button").count(), 3);
+  await options("Course").getByRole("button", { name: "Short course meters", exact: true }).click();
+  await choose("Age group", "25-29");
+  await page.getByRole("region", { name: "SCM 25-29 record table", exact: true }).waitFor();
+  await choose("Record type", "Mixed relays");
+  await selected("Relay age group", "72-99");
+  await choose("Relay age group", "120-159");
+  await page.getByRole("region", { name: "SCM 120-159 record table", exact: true }).waitFor();
+  assert.deepEqual(urlSelection(), { view: "masters", course: "SCM", age: "120-159", gender: "F", type: "mixed" });
+  const mastersShareUrl = page.url();
+  assert.deepEqual(await dimensions(), desktopDimensions, "Mixed relays retain the desktop filter geometry");
+  await choose("Course", "Short course yards");
+  await selected("Relay age group", "18+");
+  await choose("Course", "Long course meters");
+  await selected("Relay age group", "72-99");
+  await choose("Relay age group", "120-159");
+  assert.equal(await page.locator('main a[href^="/tools/"]').count(), 0);
+
+  for (const width of [768, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Masters mixed relays fit ${width}px`);
+    assert.ok(await trigger("Relay age group").evaluate((element) => element.getBoundingClientRect().height >= 44), "Filter labels and values have a generous touch target");
+    await trigger("Relay age group").click();
+    const menu = await options("Relay age group").boundingBox();
+    assert.ok(menu && menu.x >= 0 && menu.x + menu.width <= width + 1, `Age menu stays within ${width}px`);
+    await options("Relay age group").getByRole("button", { name: "120-159", exact: true }).click();
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileDimensions = await dimensions();
+  assert.equal(mobileDimensions.slots.length, 5);
+  await disabled("Gender");
+  await page.screenshot({ path: "/private/tmp/velocity-masters-mobile.png", fullPage: true, animations: "disabled" });
+  await choose("Record type", "Individual");
+  await selected("Age group", "18-24");
+  assert.deepEqual(await dimensions(), mobileDimensions, "Mixed and individual Masters keep the same mobile filter geometry");
+  await choose("Gender", "Men");
+  await choose("View", "USA Swimming");
+  await selected("Course", "SCY");
+  await selected("Age group", "11–12");
+  await choose("Gender", "Boys");
+  assert.equal(urlSelection().gender, "M");
+  assert.deepEqual(await dimensions(), mobileDimensions, "USA Swimming keeps all mobile filter sections");
+  await page.screenshot({ path: "/private/tmp/velocity-records-mobile.png", fullPage: true, animations: "disabled" });
+  await trigger("Age group").click();
+  await page.screenshot({ path: "/private/tmp/velocity-records-filters-mobile.png", fullPage: false, animations: "disabled" });
+  await trigger("Age group").press("Escape");
+  await page.getByRole("radio", { name: "Use dark color theme", exact: true }).check();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.screenshot({ path: "/private/tmp/velocity-records-mobile-dark.png", fullPage: true, animations: "disabled" });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+
+  await choose("View", "Hall of Fame");
+  await selected("View", "Hall of Fame");
+  for (const label of ["Course", "Age group", "Record type", "Gender"]) await disabled(label);
+  await selected("Course", "All courses");
+  await selected("Age group", "All ages");
+  await selected("Record type", "All records");
+  assert.deepEqual(urlSelection(), { view: "hall-of-fame" });
+  assert.deepEqual(await dimensions(), mobileDimensions, "Hall of Fame keeps the same mobile filter geometry");
+  assert.equal(await page.getByRole("heading", { name: "Hall of Fame", exact: true }).count(), 0);
+  assert.equal(await page.getByText("Top 10, including ties, by appearances in Velocity’s current records.", { exact: true }).count(), 0);
+  assert.equal(await page.getByText("All courses and age groups. Individual and relay records count once per athlete in each record category.", { exact: true }).count(), 0);
+  const leaderboardNames = ["USA Swimming women", "USA Swimming men", "US Masters women", "US Masters men"];
+  for (const name of leaderboardNames) {
+    const table = page.getByRole("table", { name, exact: true });
+    await table.waitFor();
+    assert.ok(await table.getByRole("row").count() > 1, `${name} contains ranked record holders`);
+  }
+  assert.equal(await page.getByRole("table").count(), 4);
+  for (const width of [390, 320, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Hall of Fame fits ${width}px`);
+    for (const name of leaderboardNames) {
+      const bounds = await page.getByRole("table", { name, exact: true }).boundingBox();
+      assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= width + 1, `${name} stays within ${width}px`);
+    }
+    if (width === 1440) assert.deepEqual(await dimensions(), desktopDimensions, "Hall of Fame retains all four desktop filter sections");
+    if (width !== 320) await page.screenshot({ path: `/private/tmp/velocity-records-hall-of-fame-${width}.png`, fullPage: true, animations: "disabled" });
+  }
+  await choose("View", "USA Swimming");
+  await selected("Course", "SCY");
+  await selected("Age group", "11–12");
+  await choose("View", "US Masters");
+  await selected("Course", "LCM");
+  await selected("Age group", "18-24");
+  assert.deepEqual(dataRequests, [], "Switching views, including Hall of Fame, and filters performs no browser database/API reads");
+  assert.deepEqual(filterNavigations, [], "Filter changes and history navigation do not trigger document or RSC requests");
+  trackFilterNavigations = false;
+
+  await page.goto(mastersShareUrl);
+  await selected("View", "US Masters");
+  await selected("Course", "SCM");
+  await selected("Record type", "Mixed relays");
+  await selected("Relay age group", "120-159");
   await page.reload();
-  await records
-    .getByRole("button", {
-      name: "LCM 13–14 records",
-      exact: true,
-      pressed: true,
-    })
-    .waitFor();
-  assert.equal(await records.getAttribute("data-mobile-gender"), "M");
-  assert.equal(
-    await records.getByRole("region", { name: /record table$/ }).count(),
-    1,
-  );
-  const reopened = await page.context().newPage();
-  await reopened.goto(base + "/tools/times?view=records");
-  const reopenedRecords = reopened.getByRole("region", {
-    name: "Records",
-    exact: true,
-  });
-  await reopenedRecords
-    .getByRole("button", {
-      name: "LCM 13–14 records",
-      exact: true,
-      pressed: true,
-    })
-    .waitFor();
-  assert.equal(await reopenedRecords.getAttribute("data-mobile-gender"), "M");
-  await reopened.close();
-  assert.equal(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-    true,
-  );
+  await selected("View", "US Masters");
+  await selected("Course", "SCM");
+  await selected("Relay age group", "120-159");
+  await page.getByRole("region", { name: "SCM 120-159 record table", exact: true }).waitFor();
+  await page.goto(clubShareUrl);
+  await selected("View", "USA Swimming");
+  await selected("Course", "LCM");
+  await selected("Age group", "11–12");
+  await page.goto(base + "/records?view=hall-of-fame");
+  await selected("View", "Hall of Fame");
+  assert.equal(await page.getByRole("table").count(), 4);
+
+  for (const [from, target] of [["/tools/records", "/records"], ["/tools/masters", "/records?team=masters"], ["/tools/times?view=records", "/records"]]) {
+    const redirect = await page.request.get(base + from, { maxRedirects: 0 });
+    assert.equal(redirect.status(), 308);
+    assert.ok(redirect.headers().location.includes(target));
+  }
+  await page.goto(base + "/tools/masters");
+  await page.getByRole("region", { name: "Masters records", exact: true }).waitFor();
+  await selected("View", "US Masters");
   assert.deepEqual(errors, []);
-  console.log(
-    "Team records: live API, default and remembered board/gender, course/age rows, render-all, stored selections, ranking links, and mobile card layout passed.",
-  );
+  console.log("Public records passed: shareable filter URLs, reload and Back/Forward restoration, stable desktop/mobile filter dimensions, disabled controls, four Hall of Fame leaderboards without intro copy, preserved program selections, anonymous access, keyboard dismissal, relay age rules, dark theme, legacy redirects, and zero filter-triggered record or navigation requests.");
 } finally {
   await browser.close();
 }

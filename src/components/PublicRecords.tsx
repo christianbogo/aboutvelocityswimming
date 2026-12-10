@@ -1,0 +1,197 @@
+"use client";
+
+import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { RecordsBoard } from "@/components/collection/TeamRecords";
+import SelectionDropdown from "@/components/collection/TimesSelectionDropdown";
+import selectionStyles from "@/components/collection/TimesSelectionDropdown.module.css";
+import { mastersRecordGroups } from "@/features/swimming/domain/masters-records";
+import { ageGroups, recordCourses } from "@/features/swimming/domain/times";
+import type { PublicRecordsData, RecordsSelection } from "@/lib/records/types";
+import {
+  defaultRecordsSelection,
+  normalizeRecordsSelection,
+  readRecordsLocation,
+  writeRecordsLocation,
+  type RecordsView,
+} from "@/lib/records/url-state";
+import RecordsHallOfFame from "./RecordsHallOfFame";
+import s from "./PublicRecords.module.css";
+
+type Program = "club" | "masters";
+
+function RecordFilter<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  displayValue,
+  disabled = false,
+}: {
+  label: string;
+  value: T;
+  options: ReadonlyArray<readonly [T, string]>;
+  onChange: (value: T) => void;
+  displayValue?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <SelectionDropdown
+      label={label}
+      selection={displayValue ?? options.find(([key]) => key === value)?.[1] ?? value}
+      disabled={disabled}
+    >
+      {(close) => options.map(([key, text]) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={value === key}
+          onClick={() => {
+            onChange(key);
+            close();
+          }}
+        >
+          {text}
+        </button>
+      ))}
+    </SelectionDropdown>
+  );
+}
+
+export default function PublicRecords({
+  records,
+}: {
+  records: PublicRecordsData;
+}) {
+  const params = useSearchParams();
+  const { view, selection } = readRecordsLocation(params, records);
+  const hallOfFame = view === "hall-of-fame";
+  const program = view === "masters" ? "masters" : "club";
+  const [selections, setSelections] = useState<
+    Record<Program, RecordsSelection>
+  >(() => ({
+    club: defaultRecordsSelection("club"),
+    masters: defaultRecordsSelection("masters"),
+  }));
+  const board = records[program];
+  const masters = program === "masters";
+  const disabled = hallOfFame || !board;
+  const courses = masters
+    ? recordCourses
+    : recordCourses.filter(([course]) => course !== "SCM");
+  const groups: [string, string][] = masters
+    ? mastersRecordGroups(selection.course, selection.relay, board?.records ?? {}).map((group) => [group, group])
+    : ageGroups.map(([key, label]) => [
+        key,
+        key === "8&U" ? "8 & under" : key === "19&O" ? "19 & over" : label,
+      ]);
+  const names = new Map(
+    (board?.races ?? []).map((race) => [
+      race.athleteId,
+      race.athleteName || race.athleteId,
+    ]),
+  );
+
+  function navigate(nextView: RecordsView, nextSelection: RecordsSelection) {
+    const url = new URL(window.location.href);
+    url.search = writeRecordsLocation(url.searchParams, nextView, nextSelection).toString();
+    if (url.href !== window.location.href) {
+      // Native history updates useSearchParams without a server navigation.
+      window.history.pushState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+  }
+
+  function updateView(nextView: RecordsView) {
+    if (nextView === view) return;
+    if (!hallOfFame) setSelections((previous) => ({ ...previous, [program]: selection }));
+    const nextSelection = nextView === "hall-of-fame"
+      ? selection
+      : normalizeRecordsSelection(nextView, selections[nextView], records[nextView]?.records);
+    navigate(nextView, nextSelection);
+  }
+
+  function updateSelection(update: Partial<RecordsSelection>) {
+    if (disabled) return;
+    const next = normalizeRecordsSelection(program, { ...selection, ...update }, board?.records);
+    setSelections((previous) => ({ ...previous, [program]: next }));
+    navigate(view, next);
+  }
+
+  return (
+    <div className={s.content} data-public-records="">
+      <section
+        className={`${selectionStyles.filterPanel} ${s.filters}`}
+        aria-label="Records filters"
+      >
+        <RecordFilter
+          label="View"
+          value={view}
+          options={[["club", "USA Swimming"], ["masters", "US Masters"], ["hall-of-fame", "Hall of Fame"]]}
+          onChange={updateView}
+        />
+        <RecordFilter
+          label="Course"
+          value={selection.course}
+          displayValue={hallOfFame ? "All courses" : selection.course}
+          options={courses}
+          disabled={disabled}
+          onChange={(course) => updateSelection({ course })}
+        />
+        <RecordFilter
+          label={masters && selection.relay ? "Relay age group" : "Age group"}
+          value={selection.ageGroup}
+          displayValue={hallOfFame ? "All ages" : undefined}
+          options={groups}
+          disabled={disabled}
+          onChange={(ageGroup) => updateSelection({ ageGroup })}
+        />
+        <RecordFilter
+          label="Record type"
+          value={selection.mixed ? "mixed" : selection.relay ? "relay" : "individual"}
+          displayValue={!masters ? "All records" : undefined}
+          options={[["individual", "Individual"], ["relay", "Relays"], ["mixed", "Mixed relays"]]}
+          disabled={disabled || !masters}
+          onChange={(type) => updateSelection({ relay: type !== "individual", mixed: type === "mixed" })}
+        />
+        <div className={s.genderFilter}>
+          <RecordFilter
+            label="Gender"
+            value={selection.mobileGender}
+            displayValue={hallOfFame ? "Women & men" : selection.mixed ? "Mixed" : undefined}
+            options={[["F", masters ? "Women" : "Girls"], ["M", masters ? "Men" : "Boys"]]}
+            disabled={disabled || selection.mixed}
+            onChange={(mobileGender) => updateSelection({ mobileGender })}
+          />
+        </div>
+      </section>
+      {hallOfFame ? <RecordsHallOfFame records={records} /> : board ? (
+        <>
+          <RecordsBoard
+            publicView
+            masters={masters}
+            races={board.races}
+            recordBoard={board.records}
+            updatedAt={board.recordsUpdatedAt}
+            names={names}
+            selection={selection}
+            onSelectionChange={updateSelection}
+          />
+          {masters && selection.relay && (
+            <p className={s.note}>
+              {selection.course === "SCY"
+                ? "Relay age groups are based on the youngest swimmer."
+                : "Relay age groups are based on the swimmers’ combined ages."}
+            </p>
+          )}
+        </>
+      ) : (
+        <div className={s.message} role="status">
+          <h2>
+            {masters ? "US Masters" : "USA Swimming"} records are temporarily unavailable
+          </h2>
+          <p>Please try again in a few minutes.</p>
+        </div>
+      )}
+    </div>
+  );
+}

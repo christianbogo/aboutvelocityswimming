@@ -2,22 +2,21 @@
 
 import { Suspense } from "react";
 import TimeStandards, {
-  TimeStandardsSummary,
-  TimeStandardsSummarySkeleton,
   TimeStandardsSkeleton,
   useTimeStandardsSelection,
 } from "./TimeStandards";
-import { TimesConfigurationNotice } from "./TimesNotices";
 import { useStandards } from "./use-standards";
-import s from "./TimesDatabase.module.css";
+import s from "./StandardsPage.module.css";
+
+function StandardsHeading() {
+  return <h1 className="sr-only">Time standards</h1>;
+}
 
 export function StandardsSkeleton() {
   return (
     <main className={s.page} data-standards-page="" aria-busy="true">
-      <header className={s.toolHeader}>
-        <TimeStandardsSummarySkeleton />
-      </header>
-      <div className={`${s.content} ${s.standardsContent}`}>
+      <div className={s.content}>
+        <StandardsHeading />
         <TimeStandardsSkeleton />
       </div>
     </main>
@@ -33,24 +32,13 @@ export default function StandardsPage() {
 }
 
 function StandardsContent() {
-  const standards = useStandards();
+  const standards = useStandards(true, true, true);
   const selection = useTimeStandardsSelection(standards.sets);
   return (
-    <main className={s.page} data-times-page="" data-standards-page="">
-      <header className={s.toolHeader}>
-        {standards.loading && !selection.set ? (
-          <TimeStandardsSummarySkeleton />
-        ) : (
-          <TimeStandardsSummary state={selection} />
-        )}
-      </header>
-      <div className={`${s.content} ${s.standardsContent}`}>
-        <TimesConfigurationNotice />
-        <div className={s.workspace}>
-          <div className={s.main}>
-            <TimeStandards query={standards} state={selection} />
-          </div>
-        </div>
+    <main className={s.page} data-standards-page="">
+      <div className={s.content}>
+        <StandardsHeading />
+        <TimeStandards query={standards} state={selection} />
       </div>
     </main>
   );

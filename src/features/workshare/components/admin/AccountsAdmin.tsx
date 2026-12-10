@@ -37,12 +37,14 @@ import { AccountPaneDivider } from "./AccountPaneDivider";
 import { RegistrationPanel } from "./RegistrationPanel";
 import { AthletesPanel } from "./AthletesPanel";
 import { loadTrainingGroups, type TrainingGroup } from "../../lib/athletes";
+import { SettingsPanel } from "./SettingsPanel";
 
-const adminTabs = ["accounts", "athletes", "tickets", "registration"] as const;
+const adminTabs = ["accounts", "athletes", "tickets", "registration", "settings"] as const;
 
 export function AccountsAdmin() {
   const [groups, setGroups] = useState<TrainingGroup[]>([]);
   const [registrationBusy, setRegistrationBusy] = useState(false);
+  const [settingsBusy, setSettingsBusy] = useState(false);
   const [athleteEditing, setAthleteEditing] = useState(false);
   const [accounts, setAccounts] = useState<WorkshareAccount[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,6 +64,7 @@ export function AccountsAdmin() {
   } | null>(null);
   const params = useSearchParams();
   const tab = adminTabs.find((value) => value === params.get("tab")) ?? "accounts";
+  const needsAccountData = tab !== "settings";
   const showSeasonControls = tab === "accounts" || tab === "tickets";
   const season =
     seasons.find((item) => item.id === params.get("season")) ??
@@ -164,8 +167,9 @@ export function AccountsAdmin() {
     setActiveEditor(null);
     setNewAccount(null);
   }
-  useUpdateBlocker(loading);
+  useUpdateBlocker(loading && needsAccountData);
   useEffect(() => {
+    if (!needsAccountData) return;
     const controller = new AbortController();
     void Promise.all([
       loadWorkshareAccounts(controller.signal),
@@ -173,6 +177,7 @@ export function AccountsAdmin() {
       loadTrainingGroups(controller.signal),
     ])
       .then(([data, loadedSeasons, loadedGroups]) => {
+        if (controller.signal.aborted) return;
         setGroups(loadedGroups);
         setAccounts(data);
         setSeasons(loadedSeasons);
@@ -188,9 +193,9 @@ export function AccountsAdmin() {
         }
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, needsAccountData]);
   useEffect(() => {
-    if (!season) return;
+    if (!season || !needsAccountData) return;
     const controller = new AbortController();
     void loadAccountSummaries(season.id, controller.signal)
       .then((data) => {
@@ -216,19 +221,19 @@ export function AccountsAdmin() {
           }));
       });
     return () => controller.abort();
-  }, [season, ticketRevision]);
+  }, [season, ticketRevision, needsAccountData]);
   useEffect(() => {
-    if (!season || params.get("season") === season.id) return;
+    if (!needsAccountData || !season || params.get("season") === season.id) return;
     const query = new URLSearchParams(window.location.search);
     query.set("season", season.id);
     window.history.replaceState(null, "", `?${query}`);
-  }, [season, params]);
+  }, [season, params, needsAccountData]);
   const locked =
     activeEditor !== null ||
     ticketEditing ||
     composer !== null ||
     seasonDialog ||
-    athleteEditing || registrationBusy;
+    athleteEditing || registrationBusy || settingsBusy;
   const seasonSelector = (
     <label className="relative grid gap-1 text-xs font-semibold leading-4">
       <span className="sr-only">Workshare season</span>
@@ -364,7 +369,8 @@ export function AccountsAdmin() {
                     ? "Accounts"
                     : value === "athletes"
                       ? "Athletes"
-                      : value === "registration" ? "Registration" : "Tickets"}
+                      : value === "registration" ? "Registration"
+                        : value === "settings" ? "Settings" : "Tickets"}
                 </button>
               ))}
             </div>
@@ -441,7 +447,9 @@ export function AccountsAdmin() {
           aria-labelledby={`${tabId}-${tab}`}
           className={styles.tabPanel}
         >
-          {tab === "registration" ? (
+          {tab === "settings" ? (
+            <SettingsPanel onBusyChange={setSettingsBusy} />
+          ) : tab === "registration" ? (
             <RegistrationPanel
               onBusyChange={setRegistrationBusy}
               onApproved={() => { setAttempt((value) => value + 1); ticketsChanged(); }}

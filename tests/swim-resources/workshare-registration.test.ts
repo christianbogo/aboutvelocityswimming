@@ -4,7 +4,7 @@ import { strToU8, zipSync } from "fflate";
 import { parseRegistrationWorkbook } from "@/features/workshare/lib/registration-workbook";
 import { planRegistration } from "@/features/workshare/lib/registration-plan";
 import type { RegistrationRow } from "@/features/workshare/lib/registration";
-import { emptyAccount } from "@/features/workshare/lib/accounts";
+import { emptyAccount, type WorkshareAccount } from "@/features/workshare/lib/accounts";
 
 const source: RegistrationRow = {
   row: 2,
@@ -182,5 +182,167 @@ describe("TeamUnify registration", () => {
       [],
     );
     expect(shared.every((p) => !!p.change.manual && !p.save)).toBe(true);
+  });
+});
+
+describe("remembered registration declines", () => {
+  const aligned = {
+    ...existing,
+    athletes: [{ ...existing.athletes[0], trainingGroup: source.group }],
+  };
+  const lowercaseAccount = {
+    ...source,
+    accountName: source.accountName.toLowerCase(),
+  };
+  const lowercaseAthlete = {
+    ...source,
+    athleteName: source.athleteName.toLowerCase(),
+  };
+
+  function remember(change: ReturnType<typeof planRegistration>[number]) {
+    expect(change.change.ruleKeys?.length).toBeGreaterThan(0);
+    return new Set(change.change.ruleKeys);
+  }
+
+  it("keeps ordinary decision keys compatible with previously reviewed requests", () => {
+    expect(planRegistration([source], [existing])[0].change.key).toBe(
+      "1c0557321523c7d49f123f26901bc39b016c3b9942a6188b65007c9c1e64e25e",
+    );
+  });
+
+  it("remembers exact account capitalization without hiding later email changes", () => {
+    const original = planRegistration([lowercaseAccount], [aligned]);
+    expect(original).toHaveLength(1);
+    const remembered = remember(original[0]);
+    expect(planRegistration([lowercaseAccount], [aligned], remembered)).toEqual([]);
+
+    const emails = [...source.emails, "second@example.test"];
+    const changed = planRegistration(
+      [{ ...lowercaseAccount, emails }],
+      [aligned],
+      remembered,
+    );
+    expect(changed).toHaveLength(1);
+    expect(changed[0].change.fields).toEqual([
+      {
+        label: "Emails",
+        before: source.emails.join(", "),
+        after: emails.join(", "),
+      },
+    ]);
+    expect(changed[0].save).toEqual({ ...aligned, emails });
+  });
+
+  it("preserves corrected athlete names when approving a later practice-group change", () => {
+    const original = planRegistration([lowercaseAthlete], [aligned]);
+    expect(original).toHaveLength(1);
+    const remembered = remember(original[0]);
+    expect(planRegistration([lowercaseAthlete], [aligned], remembered)).toEqual([]);
+
+    const changed = planRegistration(
+      [{ ...lowercaseAthlete, group: "Juniors" }],
+      [aligned],
+      remembered,
+    );
+    expect(changed).toHaveLength(1);
+    expect(changed[0].change.fields).toEqual([
+      { label: "Practice group", before: source.group, after: "Juniors" },
+    ]);
+    expect(changed[0].save).toEqual({
+      ...aligned,
+      athletes: [{ ...aligned.athletes[0], trainingGroup: "Juniors" }],
+    });
+    expect(planRegistration([lowercaseAthlete], [aligned])).toHaveLength(1);
+  });
+
+  it("matches stable account and athlete IDs despite export row and contact ordering changes", () => {
+    const secondaryEmail = "second@example.test";
+    const emails = [...source.emails, secondaryEmail];
+    const account = { ...aligned, emails };
+    const row = {
+      ...lowercaseAthlete,
+      accountName: lowercaseAccount.accountName,
+      emails,
+    };
+    const original = planRegistration([row], [account]);
+    expect(original).toHaveLength(2);
+    const remembered = new Set(original.flatMap((p) => [...remember(p)]));
+    expect(
+      planRegistration(
+        [{ ...row, row: 47, primaryEmail: secondaryEmail, emails: [...emails].reverse() }],
+        [account],
+        remembered,
+      ),
+    ).toEqual([]);
+  });
+
+  it("does not suppress a different account or different account-name before/after values", () => {
+    const remembered = remember(planRegistration([lowercaseAccount], [aligned])[0]);
+    for (const [row, account] of [
+      [lowercaseAccount, { ...aligned, id: "another-family" }],
+      [lowercaseAccount, { ...aligned, fullName: source.accountName.toUpperCase() }],
+      [{ ...source, accountName: source.accountName.toUpperCase() }, aligned],
+    ] satisfies [RegistrationRow, WorkshareAccount][]) {
+      const changed = planRegistration([row], [account], remembered);
+      expect(changed).toHaveLength(1);
+      expect(changed[0].change.fields[0].label).toBe("Account name");
+    }
+  });
+
+  it("does not suppress a different athlete or different athlete-name before/after values", () => {
+    const remembered = remember(planRegistration([lowercaseAthlete], [aligned])[0]);
+    for (const [row, account] of [
+      [lowercaseAthlete, { ...aligned, id: "another-family" }],
+      [lowercaseAthlete, {
+        ...aligned,
+        athletes: [{ ...aligned.athletes[0], id: "another-athlete" }],
+      }],
+      [lowercaseAthlete, {
+        ...aligned,
+        athletes: [{ ...aligned.athletes[0], fullName: source.athleteName.toUpperCase() }],
+      }],
+      [{ ...source, athleteName: source.athleteName.toUpperCase() }, aligned],
+    ] satisfies [RegistrationRow, WorkshareAccount][]) {
+      const changed = planRegistration([row], [account], remembered);
+      expect(changed).toHaveLength(1);
+      expect(changed[0].change.fields[0].label).toBe("Name");
+    }
+  });
+
+  it("remembers every field in a declined request while allowing a newly changed field", () => {
+    const row = { ...lowercaseAthlete, group: "Juniors" };
+    const original = planRegistration([row], [aligned]);
+    expect(original[0].change.fields).toHaveLength(2);
+    const remembered = remember(original[0]);
+    expect(remembered.size).toBe(2);
+    expect(planRegistration([row], [aligned], remembered)).toEqual([]);
+
+    const changed = planRegistration(
+      [{ ...row, group: "Seniors" }],
+      [aligned],
+      remembered,
+    );
+    expect(changed[0].change.fields).toEqual([
+      { label: "Practice group", before: source.group, after: "Seniors" },
+    ]);
+    expect(changed[0].save!.athletes[0]).toEqual({
+      ...aligned.athletes[0],
+      trainingGroup: "Seniors",
+    });
+  });
+
+  it("remembers whole create requests without suppressing a different household or changed request", () => {
+    const original = planRegistration([source], []);
+    expect(original[0].change.title).toBe("Create account");
+    const remembered = remember(original[0]);
+    expect(remembered.size).toBe(1);
+    expect(planRegistration([{ ...source, row: 62 }], [], remembered)).toEqual([]);
+    for (const row of [
+      { ...source, accountName: "Different Family" },
+      { ...source, group: "Juniors" },
+      { ...source, primaryEmail: "different@example.test", emails: ["different@example.test"] },
+    ]) {
+      expect(planRegistration([row], [], remembered)).toHaveLength(1);
+    }
   });
 });

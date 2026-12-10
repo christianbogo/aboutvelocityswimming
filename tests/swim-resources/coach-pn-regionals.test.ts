@@ -102,15 +102,16 @@ describe("2027 PN Age Group Regionals published standards", () => {
 
   it("compares actual meter distances and does not invent an LCM 100 IM cut", () => {
     expect(assess("500-free", [swim("400_FR_LCM", 315890)])).toMatchObject({ status: "qualified", cut: { eventCode: "400_FR_LCM", timeMs: 315890 } });
-    expect(assess("500-free", [swim("400_FR_SCM", 309690)]).status).toBe("qualified");
+    expect(assess("500-free", [swim("400_FR_SCM", 309690)]).status).toBe("no-time");
     expect(assess("1650-free", [swim("1500_FR_LCM", 1297190)]).status).toBe("qualified");
     expect(assess("500-free", [swim("500_FR_LCM", 300000)]).status).toBe("no-time");
     expect(assess("100-im", [swim("100_IM_LCM", 60000)]).status).toBe("no-time");
-    expect(assess("100-im", [swim("100_IM_SCM", 76190)]).status).toBe("qualified");
+    expect(assess("100-im", [swim("100_IM_SCM", 76190)]).status).toBe("no-time");
   });
 
   it("keeps unusual published values and distinguishes missing data from no match", () => {
-    expect(assess("50-fly", [swim("50_FL_SCM", 30190)], { ...athlete, age: 15 })).toMatchObject({ status: "qualified", cut: { timeMs: 30190 } });
+    expect(meet.events.find(event => event.id === "50-fly")?.cuts).toContainEqual(expect.objectContaining({ gender: "F", eventCode: "50_FL_SCM", timeMs: 30190 }));
+    expect(assess("50-fly", [swim("50_FL_SCM", 30190)], { ...athlete, age: 15 }).status).toBe("no-time");
     expect(assess("100-breast", [swim("100_BR_SCY", 72190)], { ...athlete, age: 15 }).status).toBe("qualified");
     expect(assess("100-breast", [swim("100_BR_SCY", 72190)], { ...athlete, age: 14 }).status).toBe("close");
     expect(assess("50-free", []).status).toBe("no-time");

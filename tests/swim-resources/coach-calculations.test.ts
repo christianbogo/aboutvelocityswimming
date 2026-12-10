@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMeetReport } from "@/lib/coach/calculate";
+import { bestCourseGapPercent, buildMeetReport, isAlreadyIn } from "@/lib/coach/calculate";
 import { coachMeets } from "@/lib/coach/meets";
 import { validateMeet, validateMeets } from "@/lib/coach/validate";
 import type { CoachAthlete, CoachSnapshot, CoachSwim, MeetDefinition } from "@/lib/coach/types";
@@ -43,6 +43,39 @@ describe("Coach live qualification", () => {
     expect(event([swim("50_FR_SCY", 27295)]).status).toBe("close");
     expect(event([swim("50_FR_SCY", 27300)]).status).toBe("outside");
   });
+  it("retains both course situations even when one has the closer cut", () => {
+    const assessment = event([swim("50_FR_SCY", 27295), swim("50_FR_LCM", 30600)]);
+    expect(assessment.courseComparisons).toMatchObject({
+      SCY: { course: "SCY", swim: { timeMs: 27295 }, cut: { timeMs: 26500 }, gapMs: 795, gapPercent: 3 },
+      LCM: { course: "LCM", swim: { timeMs: 30600 }, cut: { timeMs: 30000 }, gapMs: 600, gapPercent: 2 },
+    });
+    expect(event([swim("50_FR_LCM", 30000)]).courseComparisons?.SCY).toMatchObject({ swim: null, cut: { timeMs: 26500 }, gapMs: null, gapPercent: null });
+  });
+  it("sorts by the strongest signed percentage across SCY and LCM, with untimed events last", () => {
+    const ahead = event([swim("50_FR_SCY", 26500), swim("50_FR_LCM", 27000)]);
+    expect(ahead.swim?.eventCode).toBe("50_FR_SCY");
+    expect(bestCourseGapPercent(ahead)).toBe(-10);
+    const exact = event([swim("50_FR_SCY", 26500)]);
+    const close = event([swim("50_FR_SCY", 27030), swim("50_FR_LCM", 30900)]);
+    const outside = event([swim("50_FR_SCY", 30000)]);
+    const missing = event([]);
+    expect([missing, outside, close, exact, ahead].sort((a, b) => bestCourseGapPercent(a) - bestCourseGapPercent(b)))
+      .toEqual([ahead, exact, close, outside, missing]);
+    expect(isAlreadyIn(report([swim("50_FR_SCY", 26500)]).athletes[0])).toBe(true);
+    expect(isAlreadyIn(report([swim("50_FR_SCY", 27030)]).athletes[0])).toBe(false);
+  });
+  it("keeps per-course counterparts and qualifying-window rules without making up missing standards", () => {
+    const distance = event([swim("500_FR_SCY", 350000), swim("400_FR_LCM", 310000)], "500-free");
+    expect(distance.courseComparisons?.SCY.swim?.eventCode).toBe("500_FR_SCY");
+    expect(distance.courseComparisons?.LCM.swim?.eventCode).toBe("400_FR_LCM");
+    expect(distance.courseComparisons?.LCM.cut?.eventCode).toBe("400_FR_LCM");
+    const window = { ...meet, qualificationStart: "2026-10-01", qualificationEnd: "2026-11-30" };
+    const assessment = event([swim("50_FR_SCY", 25000, { date: "2026-09-30" }), swim("50_FR_LCM", 29000)], "50-free", window);
+    expect(assessment.courseComparisons?.SCY.swim).toBeNull();
+    expect(assessment.courseComparisons?.LCM.swim?.timeMs).toBe(29000);
+    const noMeters = { ...meet, events: meet.events.map(target => ({ ...target, cuts: target.cuts.filter(cut => cut.eventCode.endsWith("_SCY")) })) };
+    expect(event([swim("50_FR_LCM", 25000)], "50-free", noMeters).courseComparisons?.LCM).toMatchObject({ swim: null, cut: null, gapPercent: null });
+  });
   it("recalculates qualified and bonus eligibility when live times change", () => {
     const before = report([swim("50_FR_SCY", 26600)]).athletes[0];
     expect(before.bonusLimit).toBe(0);
@@ -80,9 +113,9 @@ describe("Coach live qualification", () => {
     expect(event([swim("50_FR_SCY", 25000, { date: "2026-12-02" })]).status).toBe("no-time");
     for (const value of [0, -1, NaN]) expect(event([swim("50_FR_SCY", value)]).status).toBe("no-time");
   });
-  it("flags provenance uncertainty and keeps close nonqualifiers separate", () => {
+  it("trusts recorded times and keeps close nonqualifiers separate", () => {
     const qualified = report([swim("50_FR_SCY", 25000, { officialAssumed: true }), swim("100_FR_SCY", 60000)]);
-    expect(qualified.summary).toMatchObject({ qualified: 1, close: 0, needsReview: 1 });
+    expect(qualified.summary).toMatchObject({ qualified: 1, close: 0, needsReview: 0 });
     expect(report([swim("50_FR_SCY", 26600)]).summary).toMatchObject({ qualified: 0, close: 1 });
   });
 });
@@ -106,7 +139,7 @@ describe("Coach maximum-time eligibility", () => {
     minAge: 0, maxAge: 14, entryEventCodes: ["50_BK_SCY", "50_BK_SCM", "50_BK_LCM"],
     cuts: [
       { gender: "F" as const, eventCode: "50_BK_SCY", timeMs: 37390, minAge: 13, maxAge: 14 },
-      { gender: "F" as const, eventCode: "100_BK_SCM", timeMs: 84690, minAge: 13, maxAge: 14 },
+      { gender: "F" as const, eventCode: "100_BK_LCM", timeMs: 84690, minAge: 13, maxAge: 14 },
     ],
   };
   const jr: MeetDefinition = { ...meet, rules: { ...meet.rules, qualificationMode: "maximum", estimatedEntryTimes: true, bonusLimit: 0 }, events: [target] };
@@ -116,11 +149,19 @@ describe("Coach maximum-time eligibility", () => {
   it("uses either cut at equality and keeps the entry swim separate", () => {
     expect(assess([swim("50_BK_SCY", 37390)]).status).toBe("dequalified");
     const seed = swim("50_BK_SCY", 37400);
-    expect(assess([seed, swim("100_BK_SCM", 84690)])).toMatchObject({
-      status: "dequalified", swim: { eventCode: "100_BK_SCM" }, entrySwim: seed, bonusEligible: false,
+    expect(assess([seed, swim("100_BK_LCM", 84690)])).toMatchObject({
+      status: "dequalified", swim: { eventCode: "100_BK_LCM" }, entrySwim: seed, bonusEligible: false,
     });
-    expect(assess([seed, swim("100_BK_SCM", 84691)])).toMatchObject({ status: "close", gapMs: 10 });
-    expect(assess([swim("100_BK_SCM", 84691)])).toMatchObject({ status: "eligible", entrySwim: null });
+    expect(assess([seed, swim("100_BK_LCM", 84691)])).toMatchObject({ status: "close", gapMs: 10 });
+    expect(assess([swim("100_BK_LCM", 84691)])).toMatchObject({ status: "eligible", entrySwim: null });
+  });
+
+  it("does not pair a seed with an alternate-distance cut when the comparison swim is missing", () => {
+    const seed = swim("50_BK_LCM", 45000);
+    expect(assess([seed])).toMatchObject({
+      status: "eligible", entrySwim: seed,
+      courseComparisons: { LCM: { swim: null, cut: { eventCode: "100_BK_LCM", timeMs: 84690 }, gapMs: null, gapPercent: null } },
+    });
   });
 
   it("allows estimated first-time entries and open events without dequalifying cuts", () => {
@@ -178,13 +219,13 @@ describe("2027 IES Junior Championships source review", () => {
 describe("2027 Boise Senior Zones source review", () => {
   const boise = coachMeets.find((candidate): candidate is MeetDefinition => candidate.state !== "scheduled" && candidate.id === "wz-scy-seniors-boise-2027")!;
 
-  it("offers the 16 scheduled events with SCY, SCM and LCM standards", () => {
+  it("retains all published standards but uses only SCY and LCM for Velocity", () => {
     expect(boise.events).toHaveLength(16);
     expect(boise.events.some(item => item.id === "1000-free")).toBe(false);
     expect(boise.events.flatMap(item => item.cuts)).toHaveLength(120);
-    expect(event([swim("200_IM_SCM", 150790)], "200-im", boise).status).toBe("qualified");
-    expect(event([swim("200_IM_SCM", 150800)], "200-im", boise).status).toBe("close");
-    expect(event([swim("200_IM_SCM", 136990, { gender: "M" })], "200-im", boise, { ...athlete, gender: "M" }).status).toBe("qualified");
+    expect(event([swim("200_IM_SCM", 150790)], "200-im", boise).status).toBe("no-time");
+    expect(event([swim("200_IM_SCM", 150800)], "200-im", boise).status).toBe("no-time");
+    expect(event([swim("200_IM_SCM", 136990, { gender: "M" })], "200-im", boise, { ...athlete, gender: "M" }).status).toBe("no-time");
     expect(event([swim("800_FR_LCM", 605990)], "1650-free", boise).status).toBe("qualified");
     expect(event([swim("1000_FR_SCY", 684190)], "1650-free", boise).status).toBe("qualified");
   });
@@ -198,11 +239,11 @@ describe("2027 Boise Senior Zones source review", () => {
   it("requires an actual event time for a bonus and retains it separately from an alternate-distance comparison", () => {
     const swims = [swim("50_FR_SCY", 26090), swim("100_FL_SCY", 62000)];
     expect(event(swims, "50-fly", boise)).toMatchObject({ status: "close", bonusEligible: false, entrySwim: null });
-    const entry = swim("50_FL_SCM", 40000, { officialAssumed: true });
+    const entry = swim("50_FL_LCM", 40000, { officialAssumed: true });
     expect(event([...swims, entry], "50-fly", boise)).toMatchObject({
       status: "close", bonusEligible: true, swim: { eventCode: "100_FL_SCY" }, entrySwim: entry,
     });
-    expect(report([...swims, entry], boise).athletes[0].issues).toContain("Some displayed swims have assumed official status; verify their source before entry.");
+    expect(report([...swims, entry], boise).athletes[0].issues).toEqual([]);
     expect(report(swims, boise).athletes[0].bonusLimit).toBe(2);
     expect(event(swims, "100-back", boise).bonusEligible).toBe(false);
     expect(event([...swims, swim("400_IM_SCY", 400000)], "400-im", boise).bonusEligible).toBe(false);

@@ -1,11 +1,5 @@
-import RecordsPage from "@/components/collection/RecordsPage";
-import { toolDirectory } from "@/lib/tool-directory";
-
-export const metadata = {
-  title: "Records | Velocity Swimming",
-  description: toolDirectory.records.description,
-};
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <RecordsPage />;
+  redirect("/records");
 }

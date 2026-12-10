@@ -87,7 +87,7 @@ export function RegistrationPanel({
             action,
             key: change?.key,
             revision: review.revision,
-            expected: list === "pending" ? null : list,
+            expected: change?.decision ?? (list === "pending" ? null : list),
             source,
           }),
         }),
@@ -99,7 +99,11 @@ export function RegistrationPanel({
           ? "Export ready for review."
           : action === "approve"
             ? "Roster change applied."
-            : "Review updated.",
+            : action === "always_declined"
+              ? "These exact changes will be automatically declined in future exports."
+              : action === "restore" && change?.decision === "always_declined"
+                ? "Always decline removed. Matching changes can be reviewed again."
+                : "Review updated.",
       );
       setReview(await getReview());
     } catch (cause) {
@@ -124,6 +128,10 @@ export function RegistrationPanel({
           <p className="mt-1 text-sm text-text-secondary">
             Upload a full TeamUnify registration export. Review additions,
             edits, and missing registrations before applying them.
+          </p>
+          <p className="mt-1 text-sm text-text-secondary">
+            Always decline remembers these exact changes for the same account or
+            athlete in future exports. Undo it from the Declined list.
           </p>
         </div>
         <input
@@ -219,6 +227,11 @@ export function RegistrationPanel({
                   : ""}
               </p>
               <h3 className="font-semibold">{change.title}</h3>
+              {change.decision === "always_declined" && (
+                <p className="mt-1 text-xs font-semibold text-text-secondary">
+                  Always declined
+                </p>
+              )}
             </div>
             {change.manual && <p className="text-sm">{change.manual}</p>}
             <table className="w-full table-fixed text-left text-xs">
@@ -288,13 +301,28 @@ export function RegistrationPanel({
                     )
                   }
                 >
-                  {change.current
-                    ? "Return to pending"
-                    : list === "archived"
-                      ? "Mark resolved"
-                      : "Clear decision"}
+                  {change.decision === "always_declined"
+                    ? "Stop always declining"
+                    : change.current
+                      ? "Return to pending"
+                      : list === "archived"
+                        ? "Mark resolved"
+                        : "Clear decision"}
                 </Button>
               )}
+              {!change.manual && change.decision !== "always_declined" &&
+                (list === "pending" ||
+                  change.current ||
+                  !!change.ruleKeys?.length) && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => void act("always_declined", change)}
+                  >
+                    Always decline
+                  </Button>
+                )}
               {change.accountId && (
                 <Button
                   size="sm"

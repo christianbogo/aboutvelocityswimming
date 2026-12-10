@@ -1,0 +1,43 @@
+.hall { min-width: 0; }
+.program + .program { margin-top: 2.5rem; }
+.program h2 { margin: 0 0 1rem; font-size: 1.4rem; letter-spacing: -.02em; }
+.boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.board {
+  min-width: 0;
+  align-self: start;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.board h3 {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  background: var(--background-alt);
+  border-bottom: 1px solid var(--border);
+  font-size: 1rem;
+}
+.table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: left; font-size: .85rem; }
+.table th, .table td { padding: .85rem .75rem; border-bottom: 1px solid var(--border); }
+.table thead th {
+  color: var(--text-muted);
+  font-size: .65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+.table th:first-child, .table td:first-child { width: 3.75rem; padding-left: 1.25rem; }
+.table th:last-child, .table td:last-child { width: 6rem; padding-right: 1.25rem; text-align: right; }
+.table tbody th { overflow-wrap: anywhere; font-weight: 550; }
+.table tbody tr:last-child > * { border-bottom: 0; }
+.table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--accent) 3%, var(--surface)); }
+.rank { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.count { color: var(--accent); font-size: 1rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.note { margin: .8rem 0 0; color: var(--text-muted); font-size: .75rem; line-height: 1.6; }
+.empty { margin: 0; padding: 1.25rem; color: var(--text-muted); background: var(--background-alt); font-size: .85rem; line-height: 1.6; border-radius: 12px; }
+@container times-workspace (max-width: 680px) {
+  .boards { grid-template-columns: 1fr; gap: 1rem; }
+  .table th:first-child, .table td:first-child { width: 3rem; padding-left: 1rem; }
+  .table th:last-child, .table td:last-child { width: 5rem; padding-right: 1rem; }
+  .board h3 { padding-inline: 1rem; }
+}

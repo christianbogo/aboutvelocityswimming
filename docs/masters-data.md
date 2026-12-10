@@ -2,8 +2,10 @@
 
 Masters careers use `masters_athletes`, `masters_meets`, and `masters_results`.
 They never create or modify club athletes, club swims, or club record projections.
-The Masters page is `/tools/masters`, below Records. Admin can link one roster
-athlete to a club profile, a Masters profile, or both; each link remains independent.
+Masters records are on the public `/records?team=masters` page; old
+`/tools/masters` links redirect there. See [public records](public-records.md) for
+server caching and refresh behavior. Admin can link one roster athlete to a club
+profile, a Masters profile, or both; each link remains independent.
 
 Only races representing **Velocity Swimming (`VS`) at that meet** are included.
 A swimmer's present club membership does not establish representation for older

@@ -11,6 +11,7 @@ import type {
 import { timesExpiry } from "@/features/swimming/domain/cache-policy";
 import { diagnosticCode } from "@/lib/request-diagnostics";
 import { normalizeRace } from "@/features/swimming/domain/times";
+import { invalidatePublicRecords } from "@/lib/records/server";
 const tag = "ies-times";
 let generation = 0;
 class InvalidatedTimesRead extends Error {}
@@ -22,6 +23,7 @@ const pendingCached = new Map<
 export function invalidateTimes() {
   generation++;
   revalidateTag(tag, { expire: 0 });
+  invalidatePublicRecords();
 }
 const readCached = unstable_cache(
   async (url: string, key: string, kind: TimesKind, serialized: string) => {

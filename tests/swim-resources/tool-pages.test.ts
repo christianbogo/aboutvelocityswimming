@@ -8,6 +8,10 @@ vi.mock("next/navigation", () => ({
   },
 }));
 import LegacyTimesPage from "@/app/tools/(collection)/times/page";
+import LegacyRecordsPage from "@/app/tools/(collection)/records/page";
+import LegacyMastersPage from "@/app/tools/(collection)/masters/page";
+import LegacyStandardsPage from "@/app/tools/(collection)/standards/page";
+import nextConfig from "../../next.config";
 import LegacyOverviewPage from "@/app/tools/(collection)/times/overview/page";
 import WorkshareEntry from "@/app/tools/(workshare)/workshare/page";
 import WorkshareOverview from "@/app/tools/(workshare)/workshare/overview/page";
@@ -36,9 +40,6 @@ describe("independent times tools", () => {
       ["team", "/tools/team"],
       ["my-times", "/tools/my-times"],
       ["rankings", "/tools/rankings"],
-      ["records", "/tools/records"],
-      ["masters", "/tools/masters"],
-      ["standards", "/tools/standards"],
     ]);
     for (const [id] of tools) {
       expect(getToolPages(id)).toEqual([]);
@@ -49,9 +50,6 @@ describe("independent times tools", () => {
       "team",
       "my-times",
       "rankings",
-      "records",
-      "masters",
-      "standards",
       "admin",
       "data",
     ]);
@@ -92,16 +90,50 @@ describe("independent times tools", () => {
     }
   });
 
+  it("redirects records bookmarks to the public site before Tools authentication", async () => {
+    expect(() => LegacyRecordsPage()).toThrow("/records");
+    expect(() => LegacyMastersPage()).toThrow("/records?team=masters");
+    const redirects = await nextConfig("phase-development-server").redirects!();
+    expect(redirects).toContainEqual({
+      source: "/tools/records", destination: "/records", permanent: true,
+    });
+    expect(redirects).toContainEqual({
+      source: "/tools/masters", destination: "/records?team=masters", permanent: true,
+    });
+    expect(redirects).toContainEqual({
+      source: "/tools/times",
+      has: [{ type: "query", key: "view", value: "records" }],
+      destination: "/records", permanent: true,
+    });
+  });
+
   it("redirects the retired overview directly to Times", () => {
     expect(() => LegacyOverviewPage()).toThrow("/tools/my-times");
+  });
+
+  it("redirects standards bookmarks to the public site before Tools authentication", async () => {
+    expect(() => LegacyStandardsPage()).toThrow("/standards");
+    const redirects = await nextConfig("phase-development-server").redirects!();
+    expect(redirects).toContainEqual({
+      source: "/tools/standards", destination: "/standards", permanent: true,
+    });
+    expect(redirects).toContainEqual({
+      source: "/tools/times",
+      has: [{ type: "query", key: "view", value: "standards" }],
+      destination: "/standards", permanent: true,
+    });
+    expect(redirects).toContainEqual({
+      source: "/tools/swim-resources/standards/:kind(usa|champ)",
+      destination: "/standards", permanent: true,
+    });
   });
 
   it("redirects old bookmarks without losing selections or repeated parameters", async () => {
     for (const [view, path] of [
       ["my-times", "/tools/my-times"],
       ["rankings", "/tools/rankings"],
-      ["records", "/tools/records"],
-      ["standards", "/tools/standards"],
+      ["records", "/records"],
+      ["standards", "/standards"],
       ["unknown", "/tools/rankings"],
       [undefined, "/tools/rankings"],
     ]) {
@@ -130,9 +162,6 @@ it("shows released tools to members and reserves drafts for the owner", () => {
     "team",
     "my-times",
     "rankings",
-    "records",
-    "masters",
-    "standards",
   ]);
   expect(
     getAvailableTools({ signedIn: true, allTools: false, staff: true }).map(
@@ -142,9 +171,6 @@ it("shows released tools to members and reserves drafts for the owner", () => {
     "team",
     "my-times",
     "rankings",
-    "records",
-    "masters",
-    "standards",
     "admin",
   ]);
   expect(
@@ -155,9 +181,6 @@ it("shows released tools to members and reserves drafts for the owner", () => {
     "team",
     "my-times",
     "rankings",
-    "records",
-    "masters",
-    "standards",
     "data",
   ]);
 });

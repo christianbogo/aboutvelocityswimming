@@ -54,6 +54,25 @@ describe("Coach report text", () => {
     expect(formatGroupReport(meet, result, "close", { ...options, closePercent: 1 })).not.toContain("Alice Example");
     expect(formatGroupReport(meet, result, "close", { ...options, closePercent: 1 })).toContain("0 swimmers");
   });
+  it("excludes swimmers already in by default and includes them when requested", () => {
+    const people = [athlete, { ...athlete, id: "b", athleteId: "b", name: "Still Chasing" }];
+    const result = rows([
+      swim("50_FR_SCY", 25000), swim("100_FR_SCY", 60000),
+      swim("100_FR_SCY", 60000, { athleteId: "b", id: "b-result" }),
+    ], meet, people);
+    const close = formatGroupReport(meet, result, "close", options);
+    expect(close).toContain("Still Chasing");
+    expect(close).not.toContain("Alice Example");
+    const everyone = formatGroupReport(meet, result, "close", { ...options, includeAlreadyIn: true });
+    expect(everyone).toContain("Still Chasing");
+    expect(everyone).toContain("Alice Example");
+    expect(formatAthleteReport(meet, result[0], options)).toContain("100 free: 1:00.00 SCY");
+  });
+  it("includes the other course's actual time, cut and signed gap in copied details", () => {
+    const result = rows([swim("50_FR_SCY", 26500), swim("50_FR_LCM", 30600)]);
+    const text = formatAthleteReport(meet, result[0], options);
+    expect(text).toContain("26.50 SCY; cut 26.50 SCY; 30.60 LCM; cut 30.00 LCM; +0.60 (+2.00%)");
+  });
   it("groups the full meet by athlete without empty athlete sections", () => {
     const people = [athlete, { ...athlete, id: "b", athleteId: "b", name: "Bob Example", gender: "M" as const }];
     const result = rows([swim("50_FR_SCY", 25000)], meet, people);
@@ -79,10 +98,10 @@ describe("Coach report text", () => {
     expect(text).not.toContain("not qualified");
     expect(formatAthleteReport(meet, result[0], options)).toContain("No linked results profile");
   });
-  it("flags assumed official status on the specific copied swim", () => {
+  it("trusts recorded times in copied event and group reports", () => {
     const result = rows([swim("50_FR_SCY", 25000, { officialAssumed: true })]);
-    expect(formatEventReport(meet, result, "50-free", options)).toContain("verify time");
-    expect(formatGroupReport(meet, result, "qualified", options)).toContain("verify time");
+    expect(formatEventReport(meet, result, "50-free", options)).not.toContain("verify time");
+    expect(formatGroupReport(meet, result, "qualified", options)).not.toContain("verify time");
   });
   it("distinguishes maximum-time eligibility, close to dequalifying, and dequalified swimmers", () => {
     const definition: MeetDefinition = {
@@ -97,6 +116,7 @@ describe("Coach report text", () => {
     expect(text).toContain("Close swimmers remain eligible");
     expect(text).toContain("8 individual events total");
     expect(text).not.toContain("Bonus options");
+    expect(formatGroupReport(definition, close, "close", options)).toContain("Alice Example");
     const tooFast = rows([swim("50_FR_SCY", 26000)], definition);
     expect(formatGroupReport(definition, tooFast, "qualified", options)).toContain("0 swimmers");
     expect(formatEventReport(definition, tooFast, "50-free", options)).toContain("Dequalified events\n- Alice");
@@ -160,29 +180,17 @@ describe("Coach report text", () => {
     expect(text).toContain("dequalifying cut 26.50 SCY");
     expect(text).not.toContain("Still Eligible");
   });
-  it("copies concrete verification races and preserves missing-profile checks", () => {
-    const people = [athlete, { ...athlete, id: "b", athleteId: null, name: "Unknown Athlete" }];
-    const result = rows([swim("50_FR_SCY", 25000, { officialAssumed: true, sourceUrl: "https://example.com/results.pdf" })], meet, people);
-    const text = formatGroupReport(meet, result, "review", options);
-    expect(text).toContain("Verification - 2 swimmers");
-    expect(text).toContain("50 free: 25.00 SCY; Nov 14, 2026; Fall Meet");
-    expect(text).toContain("https://example.com/results.pdf");
-    expect(text).toContain("Unknown Athlete");
-    expect(text).toMatch(/profile/i);
-    expect(text).toMatch(/official/i);
-    expect(text).not.toContain("private-result-id");
-  });
   it("copies the actual Boise bonus event time rather than its alternate-distance comparison", () => {
     const boise = coachMeets.find((item): item is MeetDefinition => item.id === "wz-scy-seniors-boise-2027" && item.state !== "scheduled")!;
     const result = rows([
       swim("50_FR_SCY", 26090, { id: "qualifier" }),
       swim("100_FL_SCY", 62000, { id: "comparison" }),
-      swim("50_FL_SCM", 40000, { id: "entry", officialAssumed: true }),
+      swim("50_FL_LCM", 40000, { id: "entry", officialAssumed: true }),
     ], boise);
     const bonusText = formatGroupReport(boise, result, "bonuses", options);
-    expect(bonusText).toContain("50 fly: 40.00 SCM; verify time");
+    expect(bonusText).toContain("50 fly: 40.00 LCM");
     expect(bonusText).not.toContain("50 fly: 1:02.00");
-    expect(formatGroupReport(boise, result, "close", options)).toContain("50 fly: 1:02.00 SCY (100y fly); cut 1:01.09 SCY");
+    expect(formatGroupReport(boise, result, "close", { ...options, includeAlreadyIn: true })).toContain("50 fly: 1:02.00 SCY (100y fly); cut 1:01.09 SCY");
     for (const text of [bonusText, formatTeamReport(boise, result, options), formatEventReport(boise, result, "50-fly", options), formatAthleteReport(boise, result[0], options)]) {
       expect(text).toContain(boise.reportNotice);
     }

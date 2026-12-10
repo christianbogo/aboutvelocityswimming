@@ -22,7 +22,10 @@ import s from "./TeamRecords.module.css";
 import loadingStyles from "./TimesLoading.module.css";
 import { SkeletonText, SkeletonStatus } from "./LoadingSkeleton";
 import RelayLineup from "./RelayLineup";
-import { useRecordsSelection } from "./use-records-selection";
+import {
+  useRecordsSelection,
+  type RecordsSelection,
+} from "./use-records-selection";
 
 const clubCourses = recordCourses.filter(
   (entry): entry is (typeof recordCourses)[0] | (typeof recordCourses)[1] =>
@@ -65,7 +68,7 @@ function RecordCell({
   names: Map<string, string>;
   selection: RecordSelection;
   ageLabel: string;
-  onRecord: (selection: RecordSelection) => void;
+  onRecord?: (selection: RecordSelection) => void;
 }) {
   const gender =
     selection.gender === "X"
@@ -138,16 +141,20 @@ function RecordCell({
                 <div className={s.recordName}>
                   <RelayLineup race={race} />
                 </div>
-                <button
-                  className={s.time}
-                  onClick={() => onRecord(selection)}
-                  aria-label={label}
-                >
-                  {time}
-                </button>
+                {onRecord ? (
+                  <button
+                    className={s.time}
+                    onClick={() => onRecord(selection)}
+                    aria-label={label}
+                  >
+                    {time}
+                  </button>
+                ) : (
+                  <span className={s.time}>{time}</span>
+                )}
                 <span className={s.recordYear}>{year}</span>
               </div>
-            ) : (
+            ) : onRecord ? (
               <button
                 key={race.id}
                 className={s.recordBoard}
@@ -157,9 +164,13 @@ function RecordCell({
               >
                 {contents}
               </button>
+            ) : (
+              <div key={race.id} className={s.recordBoard}>
+                {contents}
+              </div>
             );
           })
-        ) : selection.relay ? (
+        ) : selection.relay && onRecord ? (
           <button
             className={`${s.recordBoard} ${s.missing}`}
             onClick={() => onRecord(selection)}
@@ -190,7 +201,29 @@ export function TeamRecordsSkeleton({
     />
   );
 }
-export default function TeamRecords({
+interface TeamRecordsProps {
+  masters?: boolean;
+  races: Race[];
+  recordBoard?: Record<string, string[]>;
+  updatedAt?: string | null;
+  names: Map<string, string>;
+  onRecord?: (selection: RecordSelection) => void;
+  ready?: boolean;
+  loading?: boolean;
+}
+
+export default function TeamRecords(props: TeamRecordsProps) {
+  const [selection, onSelectionChange] = useRecordsSelection(props.masters);
+  return (
+    <RecordsBoard
+      {...props}
+      selection={selection}
+      onSelectionChange={onSelectionChange}
+    />
+  );
+}
+
+export function RecordsBoard({
   races,
   recordBoard = emptyRecordBoard,
   updatedAt,
@@ -199,18 +232,15 @@ export default function TeamRecords({
   ready = true,
   loading = false,
   masters = false,
-}: {
-  masters?: boolean;
-  races: Race[];
-  recordBoard?: Record<string, string[]>;
-  updatedAt?: string | null;
-  names: Map<string, string>;
-  onRecord: (selection: RecordSelection) => void;
-  ready?: boolean;
-  loading?: boolean;
+  selection,
+  onSelectionChange: updateSelection,
+  publicView = false,
+}: TeamRecordsProps & {
+  selection: RecordsSelection;
+  onSelectionChange: (update: Partial<RecordsSelection>) => void;
+  publicView?: boolean;
 }) {
   const prefix = useId().replaceAll(":", "");
-  const [selection, updateSelection] = useRecordsSelection(masters);
   const {
     course: selectedCourse,
     ageGroup: selectedGroup,
@@ -244,7 +274,9 @@ export default function TeamRecords({
           ? race.team === MASTERS_TEAM_ID &&
             race.relay === relayMode &&
             (mixed ? race.gender === "X" : race.gender !== "X")
-          : race.course !== "SCM" && (!race.relay || race.gender !== "X"),
+          : race.team !== MASTERS_TEAM_ID &&
+            race.course !== "SCM" &&
+            (!race.relay || race.gender !== "X"),
       ),
     [races, masters, relayMode, mixed],
   );
@@ -289,7 +321,7 @@ export default function TeamRecords({
     `${prefix}-${course}${group ? `-${group.replace(/[^a-z0-9]/gi, "")}` : ""}`;
   return (
     <section
-      className={`${s.records} ${masters ? s.masters : ""}`}
+      className={`${s.records} ${masters ? s.masters : ""} ${publicView ? s.publicRecords : ""}`}
       aria-label={masters ? "Masters records" : "Records"}
       aria-busy={loading}
       data-mobile-gender={mobileGender}
@@ -297,111 +329,119 @@ export default function TeamRecords({
       data-mixed={(masters && mixed) || undefined}
     >
       {loading && <SkeletonStatus>Loading team records…</SkeletonStatus>}
-      <div id={`${prefix}-top`} className={s.controls}>
-        {masters && (
-          <div
-            className={s.kindToggle}
-            role="group"
-            aria-label="Masters record type"
-          >
-            {(
-              [
-                [false, false, "Individual"],
-                [true, false, "Relays"],
-                [true, true, "Mixed relays"],
-              ] as const
-            ).map(([relay, mixedMode, label]) => (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={relayMode === relay && mixed === mixedMode}
-                onClick={() =>
-                  updateSelection({ relay, mixed: mixedMode, showAll: false })
-                }
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-        <nav className={s.jumpLinks} aria-label="Record sections">
-          {visibleCourses.map(([course, label]) => (
+      {!publicView && (
+        <div id={`${prefix}-top`} className={s.controls}>
+          {masters && (
             <div
-              className={s.jumpRow}
-              style={
-                masters
-                  ? ({
-                      "--record-groups": groupsForCourse(course).length,
-                    } as CSSProperties)
-                  : undefined
-              }
-              data-course={course}
-              key={course}
+              className={s.kindToggle}
               role="group"
-              aria-label={`${label} navigation`}
+              aria-label="Masters record type"
             >
-              <button
-                type="button"
-                className={s.courseLink}
-                title={label}
-                aria-label={`${label} records`}
-                aria-pressed={!showAll && selectedCourse === course}
-                onClick={() => updateSelection({ course, showAll: false })}
-              >
-                {course}
-              </button>
-              {groupsForCourse(course).map(([key, text]) => (
+              {(
+                [
+                  [false, false, "Individual"],
+                  [true, false, "Relays"],
+                  [true, true, "Mixed relays"],
+                ] as const
+              ).map(([relay, mixedMode, label]) => (
                 <button
-                  key={key}
+                  key={label}
                   type="button"
-                  aria-label={`${course} ${text} records`}
-                  aria-pressed={
-                    !showAll &&
-                    selectedCourse === course &&
-                    selectedGroup === key
-                  }
+                  aria-pressed={relayMode === relay && mixed === mixedMode}
                   onClick={() =>
-                    updateSelection({ course, ageGroup: key, showAll: false })
+                    updateSelection({ relay, mixed: mixedMode, showAll: false })
                   }
                 >
-                  {text}
+                  {label}
                 </button>
               ))}
             </div>
-          ))}
-        </nav>
-        <div className={s.courseToggle} role="group" aria-label="Record course">
-          {visibleCourses.map(([course, label]) => (
-            <button
-              key={course}
-              type="button"
-              title={label}
-              aria-pressed={selectedCourse === course}
-              onClick={() => updateSelection({ course, showAll: false })}
-            >
-              {course}
-            </button>
-          ))}
-        </div>
-        {(ready || loading) && !mixed && (
-          <div
-            className={s.genderToggle}
-            role="group"
-            aria-label="Record gender"
-          >
-            {genders.map(([gender, label]) => (
-              <button
-                key={gender}
-                type="button"
-                aria-pressed={mobileGender === gender}
-                onClick={() => updateSelection({ mobileGender: gender })}
+          )}
+          <nav className={s.jumpLinks} aria-label="Record sections">
+            {visibleCourses.map(([course, label]) => (
+              <div
+                className={s.jumpRow}
+                style={
+                  masters
+                    ? ({
+                        "--record-groups": groupsForCourse(course).length,
+                      } as CSSProperties)
+                    : undefined
+                }
+                data-course={course}
+                key={course}
+                role="group"
+                aria-label={`${label} navigation`}
               >
-                {label}
-              </button>
+                <button
+                  type="button"
+                  className={s.courseLink}
+                  title={label}
+                  aria-label={`${label} records`}
+                  aria-pressed={!showAll && selectedCourse === course}
+                  onClick={() => updateSelection({ course, showAll: false })}
+                >
+                  {course}
+                </button>
+                {groupsForCourse(course).map(([key, text]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-label={`${course} ${text} records`}
+                    aria-pressed={
+                      !showAll &&
+                      selectedCourse === course &&
+                      selectedGroup === key
+                    }
+                    onClick={() =>
+                      updateSelection({ course, ageGroup: key, showAll: false })
+                    }
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
             ))}
-          </div>
-        )}
-      </div>
+          </nav>
+          {!publicView && (
+            <div
+              className={s.courseToggle}
+              role="group"
+              aria-label="Record course"
+            >
+              {visibleCourses.map(([course, label]) => (
+                <button
+                  key={course}
+                  type="button"
+                  title={label}
+                  aria-pressed={selectedCourse === course}
+                  onClick={() => updateSelection({ course, showAll: false })}
+                >
+                  {course}
+                </button>
+              ))}
+            </div>
+          )}
+          {(ready || loading) && !mixed && (
+            <div
+              className={s.genderToggle}
+              role="group"
+              aria-label="Record gender"
+            >
+              {genders.map(([gender, label]) => (
+                <button
+                  key={gender}
+                  type="button"
+                  aria-pressed={mobileGender === gender}
+                  onClick={() => updateSelection({ mobileGender: gender })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {(ready || loading) && (
         <>
           {!loading && ready && !records.size && (
@@ -625,16 +665,18 @@ export default function TeamRecords({
             ))}
         </>
       )}
-      <div className={s.footer}>
-        <button
-          type="button"
-          className={s.renderAll}
-          aria-pressed={showAll}
-          onClick={() => updateSelection({ showAll: true })}
-        >
-          Render all records
-        </button>
-      </div>
+      {!publicView && (
+        <div className={s.footer}>
+          <button
+            type="button"
+            className={s.renderAll}
+            aria-pressed={showAll}
+            onClick={() => updateSelection({ showAll: true })}
+          >
+            Render all records
+          </button>
+        </div>
+      )}
     </section>
   );
 }

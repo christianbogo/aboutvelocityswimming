@@ -3,105 +3,18 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { formatSwimTime } from "@/features/swim-resources/lib/domain/swim-time";
-import { MotivationalRankIcon } from "./MotivationalRankIcon";
-import {
-  motivationalRankForRace,
-  motivationalRanks,
-} from "./motivational-ranks";
-import { eventLabel, type Race } from "./times-data";
+import { motivationalRanks } from "./motivational-ranks";
 import {
   buildTeamOverview,
-  buildTeamMeet,
   profileAges,
   rankTeamRoster,
   type RankCounts,
-  type TeamData,
 } from "./team-data";
 import { pointsForRank } from "./rank-points";
-import { useTeamData, useTeamMeet } from "./use-team-data";
+import { useTeamData } from "./use-team-data";
 import { useStandards } from "./use-standards";
-import type { StandardSet } from "@/features/swim-resources/types/schema";
+import { athleteHref, Counts, SwimList } from "./TeamReportParts";
 import s from "./TeamPage.module.css";
-
-function athleteHref(id: string) {
-  return `/tools/my-times?${new URLSearchParams({ myAthlete: id })}`;
-}
-function Counts({
-  counts,
-  changes = false,
-  showIcons = true,
-}: {
-  counts: RankCounts;
-  changes?: boolean;
-  showIcons?: boolean;
-}) {
-  return (
-    <span className={changes ? s.additionCounts : s.counts}>
-      {motivationalRanks.map(({ tier, name }) => {
-        const count = counts[tier] ?? 0;
-        const value = changes && count > 0 ? `+${count}` : String(count);
-        if (changes && count <= 0) return null;
-        return (
-          <span
-            key={tier}
-            className={s.count}
-            title={`${name}: ${value}`}
-            aria-label={`${name}: ${value}`}
-          >
-            {showIcons && (
-              <MotivationalRankIcon tier={tier} size={23} decorative />
-            )}
-            <span className={count > 0 && changes ? s.positive : undefined}>
-              {value}
-            </span>
-          </span>
-        );
-      })}
-    </span>
-  );
-}
-function SwimList({
-  races,
-  sets,
-  names = false,
-}: {
-  races: Race[];
-  sets: StandardSet[];
-  names?: boolean;
-}) {
-  return (
-    <ul className={s.swims}>
-      {races.map((race) => {
-        const rank = motivationalRankForRace(race, sets);
-        return (
-          <li key={race.id}>
-            <span className={s.swimName}>
-              {names && (
-                <Link href={athleteHref(race.athleteId)}>
-                  {race.athleteName || "Athlete"}
-                </Link>
-              )}
-              <span>
-                {eventLabel(race.event)} <small>{race.course}</small>
-              </span>
-            </span>
-            <strong>
-              {race.status === "OK" ? formatSwimTime(race.time) : race.status}
-            </strong>
-            <span className={s.swimRank}>
-              {rank ? (
-                <MotivationalRankIcon tier={rank.rank.tier} size={24} />
-              ) : (
-                <span aria-label="Unranked">—</span>
-              )}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 export default function TeamPage() {
   const standards = useStandards(true, false);
@@ -307,101 +220,10 @@ export default function TeamPage() {
                 </p>
               )}
             </section>
-            <MeetBreakdown data={data} sets={standards.sets} />
           </>
         )
       )}
     </main>
-  );
-}
-
-function MeetBreakdown({
-  data,
-  sets,
-}: {
-  data: TeamData;
-  sets: StandardSet[];
-}) {
-  const [meet, setMeet] = useState("");
-  const result = useTeamMeet(data, meet);
-  const overview = useMemo(
-    () => (result.data ? buildTeamMeet(result.data, data.roster, sets) : null),
-    [result.data, data.roster, sets],
-  );
-  return (
-    <section aria-labelledby="team-meet" aria-busy={result.loading}>
-      <div className={s.sectionHeading}>
-        <h2 id="team-meet">Meet Breakdown</h2>
-        {!!data.meets.length && (
-          <select
-            aria-label="Meet"
-            value={result.id}
-            onChange={(event) => setMeet(event.target.value)}
-          >
-            {data.meets.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name || "Unnamed meet"} · {item.date}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-      {result.error && (
-        <div className={s.notice} role="alert">
-          {result.error} <button onClick={result.retry}>Retry meet</button>
-        </div>
-      )}
-      {result.loading ? (
-        <p className={s.loading} role="status">
-          Loading meet breakdown…
-        </p>
-      ) : result.data?.meet && overview ? (
-        <div className={s.meet}>
-          <AdditionChart
-            counts={overview.changes}
-            athletes={
-              overview.athletes.filter(
-                (athlete) => athlete.additions.length > 0,
-              ).length
-            }
-          />
-          <SwimList
-            races={overview.meetHighlights.map(
-              (highlight) => highlight.event.race,
-            )}
-            sets={sets}
-            names
-          />
-          <details className={s.expand} key={result.data?.meet.id}>
-            <summary>
-              All athletes <span>{overview.athletes.length}</span>
-              <ChevronDown size={15} />
-            </summary>
-            {overview.athletes.map((athlete) => (
-              <details key={athlete.athleteId} className={s.meetAthlete}>
-                <summary>
-                  <span className={s.groupName}>
-                    <ChevronDown size={15} />
-                    <strong>{athlete.name}</strong>
-                  </span>
-                  {athlete.additions.length ? (
-                    <Counts counts={athlete.changes} changes />
-                  ) : (
-                    <small>No new ranks</small>
-                  )}
-                </summary>
-                <div className={s.meetSwims}>
-                  <Link href={athleteHref(athlete.athleteId)}>View Times</Link>
-                  <SwimList races={athlete.swims} sets={sets} />
-                </div>
-              </details>
-            ))}
-          </details>
-        </div>
-      ) : !result.error ? (
-        <p className={s.empty}>No meet results yet.</p>
-      ) : null}
-    </section>
   );
 }
 
@@ -466,55 +288,5 @@ function RankDistribution({
         <p className={s.empty}>No ranked event bests for linked athletes yet.</p>
       )}
     </article>
-  );
-}
-
-function AdditionChart({
-  counts,
-  athletes,
-}: {
-  counts: RankCounts;
-  athletes: number;
-}) {
-  const total = Object.values(counts).reduce((a, b) => a + b, 0);
-  const max = Math.max(1, ...Object.values(counts));
-  return (
-    <div className={s.additions}>
-      <div className={s.additionsHeading}>
-        <strong>+{total}</strong>
-        <div>
-          <h3>Ranks added</h3>
-          <p>
-            {athletes} swimmer{athletes === 1 ? "" : "s"} earned a first rank or
-            moved up in an event.
-          </p>
-        </div>
-      </div>
-      {total ? (
-        <div className={s.additionBars}>
-          {motivationalRanks
-            .filter((rank) => counts[rank.tier] > 0)
-            .map((rank) => (
-              <div key={rank.tier} className={s.additionBar}>
-                <span>
-                  <MotivationalRankIcon tier={rank.tier} size={24} decorative />
-                  {rank.name}
-                </span>
-                <div className={s.barTrack}>
-                  <span
-                    style={{
-                      width: `${(counts[rank.tier] / max) * 100}%`,
-                      background: rank.color,
-                    }}
-                  />
-                </div>
-                <strong>+{counts[rank.tier]}</strong>
-              </div>
-            ))}
-        </div>
-      ) : (
-        <p className={s.empty}>No new ranks at this meet.</p>
-      )}
-    </div>
   );
 }

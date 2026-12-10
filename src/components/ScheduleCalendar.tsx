@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CALENDAR_TIME_ZONE, CALENDAR_URL, eventsOnDay, monthDays, type CalendarEvent } from "@/lib/calendar-shared";
 import styles from "./ScheduleCalendar.module.css";
+import { CalendarContentSkeleton } from "./ScheduleCalendarSkeleton";
 
 const timeFormatter = new Intl.DateTimeFormat("en-US", { timeZone: CALENDAR_TIME_ZONE, hour: "numeric", minute: "2-digit" });
 const dayFormatter = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
@@ -174,7 +175,7 @@ export default function ScheduleCalendar({ initialMonth, today, initialEvents, i
   function clearFilters() { setSearch(""); }
 
   return (
-    <section className={styles.calendar} aria-label="Team calendar">
+    <section className={styles.calendar} aria-label="Team calendar" aria-busy={loading}>
       <div className={styles.toolbar}>
         <div className={styles.navigation}>
           <div className={styles.arrows}><button type="button" aria-label="Previous month" disabled={month === "1900-01"} onClick={() => moveMonth(-1)}>‹</button><button type="button" aria-label="Next month" disabled={month === "2099-12"} onClick={() => moveMonth(1)}>›</button></div>
@@ -208,7 +209,7 @@ export default function ScheduleCalendar({ initialMonth, today, initialEvents, i
         </div>
       </div> : null}
 
-      {loading ? <div className={styles.message} aria-busy="true"><span className={styles.loadingDot} />Finding your time in the water…</div> : result?.error && !hasSavedEvents ? (
+      {loading ? <CalendarContentSkeleton view={view} dayCount={days.length} selectedDay={Boolean(selectedDay)} /> : result?.error && !hasSavedEvents ? (
         <div className={styles.message} role="alert"><h3>We couldn’t load the calendar.</h3><p>{result.error}</p><button type="button" onClick={() => void loadMonth(month, true)}>Try again</button><a href={CALENDAR_URL} target="_blank" rel="noopener noreferrer">Open Google Calendar ↗</a></div>
       ) : (
         <>

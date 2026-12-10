@@ -37,10 +37,17 @@ export interface CoachAthlete {
 export interface CoachSwim { id: string; athleteId: string; eventCode: string; gender: Gender; timeMs: number; date: string; meetName: string; officialAssumed: boolean; sourceUrl: string | null }
 export interface CoachSnapshot { athletes: CoachAthlete[]; swims: CoachSwim[]; exclusionSwims?: CoachSwim[]; latestSwimDate: string | null }
 export type EventStatus = "qualified" | "eligible" | "dequalified" | "age-ineligible" | "meet-ineligible" | "close" | "outside" | "no-time" | "unknown";
+export type CoachCourse = "SCY" | "LCM";
+export interface CourseComparison {
+  course: CoachCourse; swim: CoachSwim | null; cut: MeetCut | null;
+  gapMs: number | null; gapPercent: number | null;
+}
 export interface EventAssessment {
   eventId: string; status: EventStatus; swim: CoachSwim | null; cut: MeetCut | null;
   gapMs: number | null; gapPercent: number | null; bonusEligible: boolean;
   entrySwim?: CoachSwim | null;
+  /** Actual swims against their own course standards; no converted times. */
+  courseComparisons?: Record<CoachCourse, CourseComparison>;
 }
 export interface AthleteAssessment {
   athlete: CoachAthlete; events: EventAssessment[]; qualifiedCount: number; closeCount: number;

@@ -70,7 +70,7 @@ export function TimeStandardsSummarySkeleton() {
 
 export function TimeStandardsSkeleton() {
   return (
-    <section className={s.page} aria-label="Standards" aria-busy="true">
+    <section className={`${s.page} ${s.reference}`} aria-label="Standards" aria-busy="true">
       <SkeletonStatus>Loading approved standards…</SkeletonStatus>
       <div
         className={`${s.skeletonContent} ${loadingStyles.pulse}`}
@@ -79,16 +79,16 @@ export function TimeStandardsSkeleton() {
       >
         <div className={`${selectionStyles.filterPanel} ${s.filterPanel}`}>
           <div
-            className={`${selectionStyles.skeletonFilter} ${s.standardField}`}
+            className={`${selectionStyles.skeletonFilter} ${s.standardField} ${s.skeletonControl}`}
           >
             <span className={selectionStyles.selectionLabel}>Standard</span>
             <SkeletonText width="70%" height={13} />
           </div>
           <div className={s.filterChoices}>
-            {["Course", "Gender", "Age group", "Tier"].map((label) => (
+            {["Course", "Age group", "Gender", "Tier"].map((label) => (
               <div
                 key={label}
-                className={`${selectionStyles.dropdown} ${selectionStyles.skeletonFilter}`}
+                className={`${selectionStyles.dropdown} ${selectionStyles.skeletonFilter} ${s.skeletonControl}`}
               >
                 <span className={selectionStyles.selectionLabel}>{label}</span>
                 <SkeletonText width="70%" height={13} />
@@ -195,7 +195,7 @@ function StandardPicker({
           Standard
         </span>
         <span id={`${id}-value`} className={selectionStyles.selectionValue}>
-          {selected.name}
+          <span className={s.standardName} title={selected.name}>{selected.name}</span>
           <ChevronDown size={16} aria-hidden="true" />
         </span>
       </button>
@@ -219,7 +219,7 @@ function StandardPicker({
           <h2 id={`${id}-title`}>Standard</h2>
           <button
             type="button"
-            className={timesStyles.button}
+            className={s.closeButton}
             aria-label="Close standard picker"
             onClick={() => dialog.current?.close()}
           >
@@ -295,18 +295,18 @@ export default function TimeStandards({
   }
   if (loading && !error && (!set || !filters)) return <TimeStandardsSkeleton />;
   return (
-    <section className={s.page} aria-label="Standards" aria-busy={loading}>
+    <section className={`${s.page} ${s.reference}`} aria-label="Standards" aria-busy={loading}>
       {loading && <SkeletonStatus>Updating approved standards…</SkeletonStatus>}
       {error && (
-        <p role="alert">
+        <p className={s.message} role="alert">
           {error} <button onClick={retry}>Try again</button>
         </p>
       )}
       {!hasBackendConfiguration && (
-        <p>Standards are unavailable while the database is disconnected.</p>
+        <p className={s.message} role="status">Time standards are temporarily unavailable. Please try again later.</p>
       )}
       {!loading && !error && hasBackendConfiguration && !set && (
-        <p>No approved time standards yet.</p>
+        <p className={s.message} role="status">No time standards are currently displayed.</p>
       )}
       {set && filters && (
         <>
@@ -327,14 +327,15 @@ export default function TimeStandards({
               {(
                 [
                   ["course", "Course", filters.courses],
-                  ["gender", "Gender", filters.genders],
                   ["age", "Age group", filters.ages],
+                  ["gender", "Gender", filters.genders],
                   ["tier", "Tier", filters.tiers],
                 ] as const
               ).map(([key, label, values]) => (
                 <SelectionDropdown
                   key={key}
                   label={label}
+                  disabled={values.length < 2}
                   selection={
                     key === "gender"
                       ? (genderLabels[filters.selection[key]] ??
@@ -393,6 +394,7 @@ export default function TimeStandards({
                       <div
                         key={key}
                         className={s.chip}
+                        data-missing={!cut || undefined}
                         aria-label={`${eventName}: ${time ?? "No published cut"}`}
                       >
                         <span className={s.distance}>

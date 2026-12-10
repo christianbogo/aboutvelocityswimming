@@ -10,9 +10,10 @@
 .accountLink:hover {
   text-decoration: underline;
 }
-.manage {
-  display: flex;
+.page .athleteAction {
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.4rem;
   width: 100%;
   min-height: 44px;
@@ -22,17 +23,20 @@
   background: transparent;
   color: var(--text-main);
   font: inherit;
+  font-family: var(--font-heading);
   font-size: 0.8rem;
+  font-weight: 600;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+  transition: all var(--transition-normal);
 }
-.manage:hover {
+.page .athleteAction:hover {
   background: var(--background-alt);
 }
-.manage {
-  color: var(--accent);
-  border-top: 1px solid var(--border);
+.page .athleteAction:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
 }
 .yearRange {
   display: grid;

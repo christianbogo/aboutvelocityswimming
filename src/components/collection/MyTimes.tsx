@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, UserRound } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { ArrowUpRight, Search, UserRound } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "@/features/auth/context";
 import { formatSwimTime } from "@/features/swim-resources/lib/domain/swim-time";
 import {
@@ -34,6 +34,7 @@ import RaceView from "./RaceView";
 import { SkeletonText } from "./LoadingSkeleton";
 import SelectionDropdown from "./TimesSelectionDropdown";
 import selectionStyles from "./TimesSelectionDropdown.module.css";
+import FindAthleteDialog from "./FindAthleteDialog";
 
 export type MyTimesRankingSelection = {
   event: string;
@@ -84,6 +85,8 @@ function MyTimesResults({
     ? (selectedView as "bests-grid" | "history" | "race")
     : "highlights";
   const [athleteId, setAthleteId] = useTimesSelection("myAthlete", "");
+  const [findAthleteOpen, setFindAthleteOpen] = useState(false);
+  const athleteTrigger = useRef<HTMLButtonElement>(null);
   const [filters, setFilters] = useTimesSelection("myFilters", defaultFilters);
   const athletes = [
     ...(preferences.primaryAthlete ? [preferences.primaryAthlete] : []),
@@ -99,8 +102,10 @@ function MyTimesResults({
   } | null>(null);
   const [lookupAttempt, setLookupAttempt] = useState(0);
   const needsLookup = Boolean(athleteId && !followed);
+  const resolved = sharedAthlete?.id === athleteId ? sharedAthlete : null;
+  const lookupResolved = resolved !== null;
   useEffect(() => {
-    if (!needsLookup) return;
+    if (!needsLookup || lookupResolved) return;
     const controller = new AbortController();
     void loadAccountAthlete(athleteId, controller.signal).then(
       (athlete) => {
@@ -113,8 +118,7 @@ function MyTimesResults({
       },
     );
     return () => controller.abort();
-  }, [athleteId, needsLookup, lookupAttempt]);
-  const resolved = sharedAthlete?.id === athleteId ? sharedAthlete : null;
+  }, [athleteId, needsLookup, lookupAttempt, lookupResolved]);
   const athlete = athleteId ? (followed ?? resolved?.athlete) : athletes[0];
   if (needsLookup && resolved?.athlete) athletes.push(resolved.athlete);
   const course = (["ALL", "SCY", "LCM", "SCM"] as const).find(
@@ -209,6 +213,27 @@ function MyTimesResults({
     });
   }
 
+  function selectAthlete(item: AccountAthlete) {
+    setSharedAthlete({ id: item.id, athlete: item, failed: false });
+    setAthleteId(item.id);
+    setFilters({ ...defaultFilters, course });
+  }
+
+  function closeAthleteSearch() {
+    setFindAthleteOpen(false);
+    requestAnimationFrame(() => athleteTrigger.current?.focus());
+  }
+
+  const athleteSearch = findAthleteOpen && (
+    <FindAthleteDialog
+      onClose={closeAthleteSearch}
+      onSelect={(item) => {
+        selectAthlete(item);
+        closeAthleteSearch();
+      }}
+    />
+  );
+
   if (needsLookup && !resolved) return <MyTimesLoading />;
   if (needsLookup && !athlete)
     return (
@@ -243,6 +268,16 @@ function MyTimesResults({
         <Link href="/tools" className={s.accountLink}>
           Choose your athletes <ArrowUpRight size={16} aria-hidden="true" />
         </Link>
+        <button
+          ref={athleteTrigger}
+          type="button"
+          className={s.accountLink}
+          aria-haspopup="dialog"
+          onClick={() => setFindAthleteOpen(true)}
+        >
+          Find athlete <Search size={16} aria-hidden="true" />
+        </button>
+        {athleteSearch}
       </div>
     );
 
@@ -288,7 +323,11 @@ function MyTimesResults({
             ))
           }
         </SelectionDropdown>
-        <SelectionDropdown label="Athlete" selection={athlete.name}>
+        <SelectionDropdown
+          label="Athlete"
+          selection={athlete.name}
+          triggerRef={athleteTrigger}
+        >
           {(close) => (
             <>
               {athletes.map((item) => (
@@ -297,17 +336,27 @@ function MyTimesResults({
                   type="button"
                   aria-pressed={athlete.id === item.id}
                   onClick={() => {
-                    setAthleteId(item.id);
-                    setFilters({ ...defaultFilters, course });
+                    selectAthlete(item);
                     close();
                   }}
                 >
                   {item.name}
                 </button>
               ))}
-              <Link href="/tools" className={s.manage}>
+              <Link href="/tools" className={s.athleteAction}>
                 Manage athletes <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
+              <button
+                type="button"
+                className={s.athleteAction}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  close();
+                  setFindAthleteOpen(true);
+                }}
+              >
+                Find athlete <Search size={15} aria-hidden="true" />
+              </button>
             </>
           )}
         </SelectionDropdown>
@@ -441,6 +490,7 @@ function MyTimesResults({
           </>
         )}
       </section>
+      {athleteSearch}
       {view === "history" ? (
         <SwimHistory
           key={`${athlete.id}-${course}`}
