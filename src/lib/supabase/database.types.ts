@@ -75,6 +75,7 @@ export type Database = {
           meet_id: string
           kind: string
           club_code: string
+          subgroup_code: string | null
           date_precision: string
           race_date: string
           course: string
@@ -93,6 +94,7 @@ export type Database = {
           meet_id: string
           kind: string
           club_code: string
+          subgroup_code?: string | null
           date_precision?: string
           race_date: string
           course: string
@@ -111,6 +113,7 @@ export type Database = {
           meet_id?: string
           kind?: string
           club_code?: string
+          subgroup_code?: string | null
           date_precision?: string
           race_date?: string
           course?: string

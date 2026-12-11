@@ -29,14 +29,25 @@ USMS swimmer IDs identify careers; names are display labels, not identity keys.
 See [Wenatchee source research](masters/wenatchee-sources.md) for code evidence,
 discovered archives, and collection limits.
 
+Historical national results sometimes aggregate several local groups under
+Hydropower Masters Swim Club (`HMS`). HMS is **not** a Wenatchee alias. An explicit
+regional result can establish Wenatchee attribution for a single matched USMS
+occurrence: its national `club_code` remains `HMS`, and `subgroup_code` preserves
+the exact local token (`WVM`, `WVM-IW`, `WVM-12`, `Wenatchee Valley`, or
+`Wenatchee Valley-35`). Direct VS/WVM/WENM rows have
+no subgroup. An HMS row without reviewed subgroup evidence is rejected.
+
 ## Source and coverage
 
-On **December 11, 2026**, 134 verified WENM entries from 11 meets (2015–2023)
-were imported, including ten individual swimmer identities and one relay-only
-identity. There are 118 entries eligible for the displayed record categories.
-All imports passed preview and application with zero errors. Older WVM source
-documents are preserved privately for per-result identity and subgroup review;
-they are not yet included in the public board. See the
+On **December 11, 2026**, the completed Wenatchee import contained **605 entries
+from 25 meets**, spanning March 2, 2008 through January 21, 2023: 582 individual
+entries, 23 relays, and 36 individual swimmer identities. There are **560 entries
+eligible for the displayed record categories**. The total combines 134 direct
+WENM entries, 90 reviewed 2013 HMS/WVM-12 entries, and 381 additional historical
+entries from 13 meets with per-result subgroup evidence. Every batch passed
+preview and application with zero errors; held or unreviewed archive rows were
+not imported. Original VS and WENM result/evidence digests, the VS record board,
+and the 80,540 youth swims and 723 youth profiles remained unchanged. See the
 [source and coverage audit](masters/wenatchee-sources.md) for meet links and gaps.
 
 The source is the rendered USMS results site, collected in a signed-in browser:
@@ -188,6 +199,57 @@ finish. USMS allows properly approved initial splits to become official times,
 but reviewing that eligibility needs a dedicated path; the badge alone is not
 silently promoted to a full race. See the
 [USMS Records and Tabulation policy](https://www.usms.org/-/media/usms/pdfs/guide%20to%20operations%20-%20gto/top%2010%20and%20rec%20and%20tab/rectab_policy.pdf).
+
+## Reviewed historical subgroups
+
+Keep the original national club-page capture unchanged. Prepare a private,
+versioned review with the exact USMS meet ID, local meet dates/course, a review
+timestamp, and a complete inventory of matched and held local result rows.
+Each matched row needs a visual source review, original PDF URL and file SHA-256,
+page/line, exact local club token, event heading, and surrounding row text.
+The PDF file path is relative to the review file and its bytes are rehashed.
+
+```sh
+npm run masters:import -- parse-reviewed \
+  --input "$masters_dir/source-historical.json" \
+  --review "$masters_dir/historical-matches.json" \
+  --output "$masters_dir/packet-historical.json"
+```
+
+The parser first validates all swimmers and rows on the complete HMS page, then
+selects only reviewed occurrences. It requires a unique match in both the full
+national capture and the complete local inventory (including held rows), using
+kind, event, course, category, age group, time/status and exact swimmer name/age.
+Name normalization only handles case, whitespace, periods and surname-first
+ordering; it does not drop middle initials or infer identities. Relays require
+all four ordered names, ages and categories. A published national team letter
+must match; when unavailable, the evidence explicitly records that fact and
+preserves the local letter without inventing a national one.
+
+Historical captures can include empty or duplicate swimmer headings. Their
+observed `athleteSections` retain the heading HTML and actual table indices, so
+table ownership does not depend on heading order. Missing global swimmer IDs
+may remain among excluded umbrella rows; every selected individual and relay
+member must have an actual global USMS ID. Meet-specific swimmer IDs cannot
+substitute for career identities.
+
+The evidence parser accepts only the reviewed printed layouts: separate fields,
+place-prefixed names, age plus club token, name plus age, and numbered relay legs.
+Raw lines remain unchanged. Full stroke names and an explicit trailing `Mixed`
+heat label normalize through a finite event grammar; the printed category still
+determines gender. Incomplete held identities and unknown annotated times remain
+possible collisions when their performance fields overlap a selected row.
+Unresolved result mentions block the review, and annotated held rows cannot be
+selected through that collision check.
+
+The original national row/heading and local PDF evidence stay together in the
+private source payload. The database rechecks the matching fields and preserves
+owner-only authorization, transaction previews, stable USMS occurrence IDs,
+duplicate retries and conflict rejection. Existing direct-club packets receive
+no new canonical fields. The public record projection includes eligible reviewed
+subgroups in Wenatchee and combined scopes without exposing review provenance.
+Capture/selected/excluded/held counts describe this review only; excluded umbrella
+rows and unresolved local rows do not establish an absence of Wenatchee swims.
 
 Every entry retains a hashed private source payload with the original row HTML
 and meet header. Individual entries also retain the original swimmer heading,
