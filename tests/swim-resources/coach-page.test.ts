@@ -82,8 +82,8 @@ it("restores URL filters and expanded athlete on navigation and shows both cours
   fireEvent.click(screen.getByRole("button", { name: /^Near Swimmer/ }));
   expect(new URLSearchParams(window.location.search).get("athlete")).toBe("Near");
   const table = screen.getByRole("table");
-  expect(within(table).getByRole("columnheader", { name: /SCY/ })).toBeTruthy();
-  expect(within(table).getByRole("columnheader", { name: /LCM/ })).toBeTruthy();
+  expect(within(table).getByRole("columnheader", { name: /^SCY/ })).toBeTruthy();
+  expect(within(table).getByRole("columnheader", { name: /^LCM/ })).toBeTruthy();
   const first = within(table).getAllByRole("row")[1];
   expect(first.textContent).toContain("100 back");
   const free = within(table).getAllByRole("row")[2];

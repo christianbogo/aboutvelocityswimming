@@ -5,7 +5,7 @@ import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/shared/Button";
 import styles from "./CoachPage.module.css";
 
-export default function CopyReportButton({ label, getText, disabled = false, title, iconOnly = false, buttonText = label, textLabel = "Report text" }: {
+export default function CopyReportButton({ label, getText, disabled = false, title, iconOnly = false, buttonText = label, textLabel = "Report text", className }: {
   label: string;
   getText: () => string;
   disabled?: boolean;
@@ -13,6 +13,7 @@ export default function CopyReportButton({ label, getText, disabled = false, tit
   iconOnly?: boolean;
   buttonText?: string;
   textLabel?: string;
+  className?: string;
 }) {
   const [copied, setCopied] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -44,7 +45,7 @@ export default function CopyReportButton({ label, getText, disabled = false, tit
   }
   return <>
     {iconOnly ? <button type="button" className={styles.copyIcon} aria-label={label} title={copied ? "Copied" : title ?? label} disabled={disabled || copying} onClick={() => void copy()}>{copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}</button>
-      : <Button type="button" variant="outline" size="sm" aria-label={label} title={title} disabled={disabled || copying} onClick={() => void copy()}>{copying ? "Copying…" : copied ? "Copied" : buttonText}</Button>}
+      : <Button type="button" variant="outline" size="sm" className={className} aria-label={label} title={title} disabled={disabled || copying} onClick={() => void copy()}>{copying ? "Copying…" : copied ? "Copied" : buttonText}</Button>}
     <span className="sr-only" role="status">{copied ? `${label}: copied to clipboard.` : ""}</span>
     <dialog ref={dialog} className={styles.copyDialog} aria-label={label} onCancel={() => setFallback(null)} onClose={() => setFallback(null)}>
       <div className={styles.detailHeading}><h3>{label}</h3><Button type="button" variant="outline" size="sm" onClick={() => setFallback(null)}>Close</Button></div>

@@ -11,13 +11,14 @@
 .heading h2 { font-size: 1.125rem; font-weight: 650; }
 .heading p { margin-top: 0.25rem; color: var(--text-muted); font-size: 0.8rem; line-height: 1.5; }
 .close { display: flex; align-items: center; justify-content: center; flex: none; height: 40px; width: 40px; border-radius: 0.5rem; }
-.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0 1.25rem 0.75rem; border-bottom: 1px solid var(--border); color: var(--text-muted); font-size: 0.75rem; }
-.toolbar button, .notice button { min-height: 36px; padding: 0.375rem 0.625rem; border-radius: 0.5rem; color: var(--accent); background: var(--background-alt); font-weight: 600; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; padding: 0 1.25rem 0.75rem; border-bottom: 1px solid var(--border); color: var(--text-muted); font-size: 0.75rem; }
+.historyControls { padding: 0.5rem 0; font-size: 0.75rem; }
+.toolbar button, .historyControls button, .notice button { min-height: 36px; padding: 0.375rem 0.625rem; border-radius: 0.5rem; color: var(--accent); background: var(--background-alt); font-weight: 600; }
 .scroller { position: relative; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.5rem 1.25rem 1.25rem; }
-.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline { --rail-left: 0.3rem; list-style: none; margin: 0; padding: 0; background: linear-gradient(var(--border), var(--border)) var(--rail-left) 0 / 1px 100% no-repeat; }
 .month { padding: 1rem 0 0.5rem 1.25rem; font-size: 0.75rem; font-weight: 650; color: var(--text-muted); }
-.item { position: relative; margin-left: 0.3rem; padding: 0.25rem 0 0.25rem 1rem; border-left: 1px solid var(--border); }
-.item::before { content: ""; position: absolute; top: 1.5rem; left: -4px; width: 7px; height: 7px; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); }
+.item { position: relative; margin-left: var(--rail-left); padding: 0.25rem 0 0.25rem 1rem; }
+.item::before { content: ""; position: absolute; top: 1.5rem; left: -3px; width: 7px; height: 7px; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); }
 .meet { display: flex; flex-direction: column; gap: 0.25rem; width: 100%; padding: 0.75rem 0.875rem; border: 1px solid transparent; border-radius: 0.75rem; text-align: left; }
 .meet:hover { background: var(--background-alt); }
 .meet[aria-current] { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border-color: var(--accent); }
@@ -27,7 +28,7 @@
 .kind { color: var(--text-muted); font-size: 0.75rem; }
 .divider { padding: 0.875rem 0 0.375rem; }
 .today { display: flex; align-items: center; gap: 0.5rem; color: var(--accent); font-size: 0.75rem; font-weight: 600; }
-.today::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.today::before { content: ""; flex: none; width: 8px; height: 8px; margin-left: calc(var(--rail-left) - 3.5px); border-radius: 50%; background: var(--accent); }
 .today::after { content: ""; flex: 1; height: 1px; background: color-mix(in srgb, var(--accent) 35%, var(--border)); }
 .today time { font-size: 0.7rem; color: var(--text-muted); font-weight: 400; }
 .loading, .notice { padding: 0.75rem 1.25rem; color: var(--text-muted); font-size: 0.8rem; line-height: 1.5; }
