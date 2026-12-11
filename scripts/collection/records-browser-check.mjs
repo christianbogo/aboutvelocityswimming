@@ -38,6 +38,9 @@ try {
     await trigger(label).click();
     await options(label).getByRole("button", { name: value, exact: true }).click();
     await options(label).waitFor({ state: "hidden" });
+    // A closing menu can leave the pointer over another filter, opening its
+    // hover menu. Park outside the panel before the next interaction or resize.
+    await page.mouse.move(0, 0);
   }
   async function selected(label, value) {
     await filters.getByRole("button", { name: `${label}: ${value}`, exact: true }).waitFor();
@@ -55,6 +58,8 @@ try {
     });
   }
   async function disabled(label) {
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     assert.equal(await trigger(label).isDisabled(), true, `${label} is unavailable but remains visible`);
     await trigger(label).hover();
     assert.equal(await options(label).count(), 0, `${label} cannot open on hover`);
@@ -100,7 +105,19 @@ try {
   await page.getByRole("region", { name: "Masters records", exact: true }).waitFor();
   await selected("Course", "SCY");
   await selected("Age group", "18-24");
-  assert.deepEqual(await dimensions(), desktopDimensions, "USA Swimming and Masters keep the same desktop filter geometry");
+  await selected("Masters group", "VS Masters");
+  const mastersDesktopDimensions = await dimensions();
+  assert.equal(mastersDesktopDimensions.slots.length, 5);
+  await choose("Masters group", "Wenatchee Valley Masters");
+  assert.equal(urlSelection().group, "wenatchee");
+  const wenatcheeShareUrl = page.url();
+  await choose("Masters group", "All Wenatchee Masters");
+  assert.equal(urlSelection().group, "all");
+  await page.goBack();
+  await selected("Masters group", "Wenatchee Valley Masters");
+  await page.goForward();
+  await selected("Masters group", "All Wenatchee Masters");
+  await choose("Masters group", "VS Masters");
   await trigger("Course").click();
   assert.equal(await options("Course").getByRole("button").count(), 3);
   await options("Course").getByRole("button", { name: "Short course meters", exact: true }).click();
@@ -110,9 +127,9 @@ try {
   await selected("Relay age group", "72-99");
   await choose("Relay age group", "120-159");
   await page.getByRole("region", { name: "SCM 120-159 record table", exact: true }).waitFor();
-  assert.deepEqual(urlSelection(), { view: "masters", course: "SCM", age: "120-159", gender: "F", type: "mixed" });
+  assert.deepEqual(urlSelection(), { view: "masters", course: "SCM", age: "120-159", gender: "F", type: "mixed", group: "vs" });
   const mastersShareUrl = page.url();
-  assert.deepEqual(await dimensions(), desktopDimensions, "Mixed relays retain the desktop filter geometry");
+  assert.deepEqual(await dimensions(), mastersDesktopDimensions, "Mixed relays retain the desktop filter geometry");
   await choose("Course", "Short course yards");
   await selected("Relay age group", "18+");
   await choose("Course", "Long course meters");
@@ -128,22 +145,31 @@ try {
     const menu = await options("Relay age group").boundingBox();
     assert.ok(menu && menu.x >= 0 && menu.x + menu.width <= width + 1, `Age menu stays within ${width}px`);
     await options("Relay age group").getByRole("button", { name: "120-159", exact: true }).click();
+    await page.mouse.move(0, 0);
+    await trigger("Masters group").click();
+    const groupMenu = await options("Masters group").boundingBox();
+    assert.ok(groupMenu && groupMenu.x >= 0 && groupMenu.x + groupMenu.width <= width + 1, `Masters group menu stays within ${width}px`);
+    await options("Masters group").getByRole("button", { name: "Wenatchee Valley Masters", exact: true }).click();
+    await page.mouse.move(0, 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Wenatchee Masters fits ${width}px`);
+    await choose("Masters group", "VS Masters");
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  const mobileDimensions = await dimensions();
-  assert.equal(mobileDimensions.slots.length, 5);
+  const mastersMobileDimensions = await dimensions();
+  assert.equal(mastersMobileDimensions.slots.length, 6);
   await disabled("Gender");
   await page.screenshot({ path: "/private/tmp/velocity-masters-mobile.png", fullPage: true, animations: "disabled" });
   await choose("Record type", "Individual");
   await selected("Age group", "18-24");
-  assert.deepEqual(await dimensions(), mobileDimensions, "Mixed and individual Masters keep the same mobile filter geometry");
+  assert.deepEqual(await dimensions(), mastersMobileDimensions, "Mixed and individual Masters keep the same mobile filter geometry");
   await choose("Gender", "Men");
   await choose("View", "USA Swimming");
   await selected("Course", "SCY");
   await selected("Age group", "11–12");
   await choose("Gender", "Boys");
   assert.equal(urlSelection().gender, "M");
-  assert.deepEqual(await dimensions(), mobileDimensions, "USA Swimming keeps all mobile filter sections");
+  const mobileDimensions = await dimensions();
+  assert.equal(mobileDimensions.slots.length, 5, "USA Swimming keeps all mobile filter sections");
   await page.screenshot({ path: "/private/tmp/velocity-records-mobile.png", fullPage: true, animations: "disabled" });
   await trigger("Age group").click();
   await page.screenshot({ path: "/private/tmp/velocity-records-filters-mobile.png", fullPage: false, animations: "disabled" });
@@ -187,10 +213,15 @@ try {
   await choose("View", "US Masters");
   await selected("Course", "LCM");
   await selected("Age group", "18-24");
+  await selected("Masters group", "VS Masters");
   assert.deepEqual(dataRequests, [], "Switching views, including Hall of Fame, and filters performs no browser database/API reads");
   assert.deepEqual(filterNavigations, [], "Filter changes and history navigation do not trigger document or RSC requests");
   trackFilterNavigations = false;
 
+  await page.goto(wenatcheeShareUrl);
+  await selected("Masters group", "Wenatchee Valley Masters");
+  await page.reload();
+  await selected("Masters group", "Wenatchee Valley Masters");
   await page.goto(mastersShareUrl);
   await selected("View", "US Masters");
   await selected("Course", "SCM");
@@ -218,7 +249,7 @@ try {
   await page.getByRole("region", { name: "Masters records", exact: true }).waitFor();
   await selected("View", "US Masters");
   assert.deepEqual(errors, []);
-  console.log("Public records passed: shareable filter URLs, reload and Back/Forward restoration, stable desktop/mobile filter dimensions, disabled controls, four Hall of Fame leaderboards without intro copy, preserved program selections, anonymous access, keyboard dismissal, relay age rules, dark theme, legacy redirects, and zero filter-triggered record or navigation requests.");
+  console.log("Public records passed: three Masters groups, shareable filter URLs, reload and Back/Forward restoration, responsive desktop/mobile filters, disabled controls, four Hall of Fame leaderboards without intro copy, preserved program selections, anonymous access, keyboard dismissal, relay age rules, dark theme, legacy redirects, and zero filter-triggered record or navigation requests.");
 } finally {
   await browser.close();
 }

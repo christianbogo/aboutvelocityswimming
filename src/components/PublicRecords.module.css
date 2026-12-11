@@ -13,6 +13,9 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-bottom: 1.5rem;
 }
+.mastersFilters {
+  grid-template-columns: 1fr 1.5fr 1fr 1fr 1fr;
+}
 .filters .genderFilter {
   display: none;
 }

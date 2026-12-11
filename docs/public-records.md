@@ -1,8 +1,9 @@
 # Public team records
 
 `/records` is the public club and Masters record board. It does not require an
-account. Both boards, including every available course and age group, arrive in
-the server-rendered page. The program, course, age, gender and relay controls only
+account. The club board and three Masters group boards, including every available
+course and age group, arrive in the server-rendered page. The program, Masters
+group, course, age, gender and relay controls only
 filter that snapshot in the browser; they do not request results from the API or
 database. Existing `/tools/records` and `/tools/masters` links redirect here.
 
@@ -10,8 +11,10 @@ database. Existing `/tools/records` and `/tools/masters` links redirect here.
 
 Record filters are represented in the URL: `view=club`, `view=masters`, or
 `view=hall-of-fame`, with `course`, `age`, and `gender` for record boards and
-`type=individual|relay|mixed` for Masters. For example,
-`/records?view=masters&course=LCM&age=120-159&gender=F&type=mixed` opens that
+`type=individual|relay|mixed` and `group=vs|wenatchee|all` for Masters. The Masters
+group dropdown offers **VS Masters**, **Wenatchee Valley Masters**, and
+**All Wenatchee Masters**; absent or unknown group values default to VS. For example,
+`/records?view=masters&group=wenatchee&course=LCM&age=120-159&gender=F&type=mixed` opens that
 Masters relay category directly. The gender parameter preserves the phone's
 gender selection; desktop boards continue to show both women and men.
 
@@ -34,11 +37,16 @@ with the publishable key. It uses neither a user session nor an administrative
 key. Club records come from `ies_team_records_board`, which reads the stored
 winning-result projection and validates its holders against current public and
 moderation visibility. Masters records come from `masters_records_board`, which
-calculates winners inside Postgres and returns only those winners.
+calculates winners inside Postgres and returns only those winners. It is called
+separately with `velocity-masters`, `wenatchee-valley-masters`, and
+`all-wenatchee-masters`. The combined group calculates the fastest time across
+both teams for each record category, preserving ties. Team-specific boards are
+calculated independently, so a faster swim by the other group cannot suppress a
+team’s own record. Each race retains its actual canonical team.
 
-Each program has one Next Data Cache entry, shared across visitors and persistent
+The club and each Masters group have one Next Data Cache entry, shared across visitors and persistent
 across deployments, with five-minute revalidation. Normal visits reuse those
-entries; refreshing both boards uses one club and one Masters RPC, rather than a
+entries; refreshing all boards uses one club and three Masters RPCs, rather than a
 query for every visitor or filter combination. Concurrent requests in one server
 worker share the in-flight read; separate cold workers can each make a read.
 The cache key includes the database configuration so local, preview and production
@@ -47,7 +55,7 @@ databases cannot share results accidentally.
 The server explicitly selects race display fields and relay member names. It
 omits split arrays, linked member profile IDs, source/import provenance and any
 future unrecognized RPC fields from the serialized page. Private archive data is
-never queried. A failed program is independent of the other: the successful board
+never queried. A failed board is independent of the others: a successful board
 remains visible, while a failed initial read reports unavailability instead of
 pretending there are no records. Failures are not cached as empty boards.
 
@@ -92,7 +100,9 @@ not add extra credit. It includes every displayed course and age, independent of
 the visitor's current filters, and excludes hidden overlapping club age buckets,
 club SCM/mixed records and the same unsupported events hidden by the record board.
 
-USA Swimming and US Masters each have women and men lists. Public athlete IDs
+USA Swimming and US Masters each have women and men lists. The Hall of Fame’s
+US Masters lists continue to use VS records, independent of the Masters group
+selected on the records view. Public athlete IDs
 keep distinct people separate; relay names without IDs resolve only through a
 unique exact full-name match (ignoring case and whitespace), or remain grouped by
 reported name and category when no matching ID exists. Ambiguous matches and
@@ -114,7 +124,8 @@ Existing database
 record tests continue to verify tie handling, relay groups and public eligibility.
 
 `npm run test:records:browser` (also used by `test:masters:browser`) checks the
-public page without signing in: defaults, dropdowns, Masters relay age changes,
+public page without signing in: defaults, all three Masters group dropdown choices,
+group sharing and history navigation, Masters relay age changes,
 legacy redirects, dark theme, and layouts down to 320px. It also asserts that no
 browser records API or Supabase data requests occur while using the filters.
 Set `VELOCITY_TEST_URL` to a running local app; the check is read-only and can

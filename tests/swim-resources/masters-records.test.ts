@@ -7,6 +7,8 @@ import TeamRecords from "@/components/collection/TeamRecords";
 import MastersPage from "@/components/collection/MastersPage";
 import {
   MASTERS_TEAM_ID,
+  WENATCHEE_MASTERS_TEAM_ID,
+  ALL_WENATCHEE_MASTERS_TEAM_ID,
   mastersAgeGroups,
   mastersRecordEvents,
   mastersResultDate,
@@ -103,7 +105,7 @@ it("shows the published meet range when a race day is unavailable", () => {
   );
 });
 
-it("restricts queries to Masters groups, exact events and VS", () => {
+it("restricts queries to Masters groups, exact events and verified teams", () => {
   const input = new URL(
     mastersUrl({
       course: "SCM",
@@ -114,7 +116,6 @@ it("restricts queries to Masters groups, exact events and VS", () => {
     }),
     "http://localhost",
   ).searchParams;
-  input.set("team", "another-team");
   expect(parseMastersQuery(input)).toEqual({
     kind: "rankings",
     input: {
@@ -126,7 +127,14 @@ it("restricts queries to Masters groups, exact events and VS", () => {
       relay: true,
     },
   });
+  for (const team of [WENATCHEE_MASTERS_TEAM_ID, ALL_WENATCHEE_MASTERS_TEAM_ID]) {
+    const scoped = new URLSearchParams(input);
+    scoped.set("team", team);
+    expect(parseMastersQuery(scoped).input.team).toBe(team);
+    expect(parseMastersQuery(new URLSearchParams({ team })).input.team).toBe(team);
+  }
   for (const [key, value] of [
+    ["team", "another-team"],
     ["ageGroup", "13-14"],
     ["ageGroup", "19&O"],
     ["ageGroup", "18+"],

@@ -9,6 +9,12 @@ import { mastersRecordGroups } from "@/features/swimming/domain/masters-records"
 import { ageGroups, recordCourses } from "@/features/swimming/domain/times";
 import type { PublicRecordsData, RecordsSelection } from "@/lib/records/types";
 import {
+  mastersGroupBoard,
+  mastersGroupLabel,
+  mastersRecordGroups as mastersGroups,
+  normalizeMastersGroup,
+} from "@/lib/records/masters-groups";
+import {
   defaultRecordsSelection,
   normalizeRecordsSelection,
   readRecordsLocation,
@@ -73,8 +79,9 @@ export default function PublicRecords({
     club: defaultRecordsSelection("club"),
     masters: defaultRecordsSelection("masters"),
   }));
-  const board = records[program];
   const masters = program === "masters";
+  const mastersGroup = normalizeMastersGroup(selection.mastersGroup);
+  const board = masters ? mastersGroupBoard(records, mastersGroup) : records.club;
   const disabled = hallOfFame || !board;
   const courses = masters
     ? recordCourses
@@ -106,13 +113,19 @@ export default function PublicRecords({
     if (!hallOfFame) setSelections((previous) => ({ ...previous, [program]: selection }));
     const nextSelection = nextView === "hall-of-fame"
       ? selection
-      : normalizeRecordsSelection(nextView, selections[nextView], records[nextView]?.records);
+      : normalizeRecordsSelection(nextView, selections[nextView], (nextView === "masters"
+        ? mastersGroupBoard(records, normalizeMastersGroup(selections.masters.mastersGroup))
+        : records.club)?.records);
     navigate(nextView, nextSelection);
   }
 
   function updateSelection(update: Partial<RecordsSelection>) {
-    if (disabled) return;
-    const next = normalizeRecordsSelection(program, { ...selection, ...update }, board?.records);
+    // Group selection stays available when an individual board failed to load.
+    if (disabled && update.mastersGroup === undefined) return;
+    const nextBoard = masters
+      ? mastersGroupBoard(records, normalizeMastersGroup(update.mastersGroup ?? mastersGroup))
+      : records.club;
+    const next = normalizeRecordsSelection(program, { ...selection, ...update }, nextBoard?.records);
     setSelections((previous) => ({ ...previous, [program]: next }));
     navigate(view, next);
   }
@@ -120,7 +133,7 @@ export default function PublicRecords({
   return (
     <div className={s.content} data-public-records="">
       <section
-        className={`${selectionStyles.filterPanel} ${s.filters}`}
+        className={`${selectionStyles.filterPanel} ${s.filters} ${masters ? s.mastersFilters : ""}`}
         aria-label="Records filters"
       >
         <RecordFilter
@@ -129,6 +142,14 @@ export default function PublicRecords({
           options={[["club", "USA Swimming"], ["masters", "US Masters"], ["hall-of-fame", "Hall of Fame"]]}
           onChange={updateView}
         />
+        {masters && (
+          <RecordFilter
+            label="Masters group"
+            value={mastersGroup}
+            options={mastersGroups}
+            onChange={(mastersGroup) => updateSelection({ mastersGroup })}
+          />
+        )}
         <RecordFilter
           label="Course"
           value={selection.course}
@@ -169,6 +190,7 @@ export default function PublicRecords({
           <RecordsBoard
             publicView
             masters={masters}
+            mastersGroup={mastersGroup}
             races={board.races}
             recordBoard={board.records}
             updatedAt={board.recordsUpdatedAt}
@@ -187,7 +209,7 @@ export default function PublicRecords({
       ) : (
         <div className={s.message} role="status">
           <h2>
-            {masters ? "US Masters" : "USA Swimming"} records are temporarily unavailable
+            {masters ? mastersGroupLabel(mastersGroup) : "USA Swimming"} records are temporarily unavailable
           </h2>
           <p>Please try again in a few minutes.</p>
         </div>

@@ -11,9 +11,51 @@ test('normalizes exact VS representation with stable IDs, source age and meet da
   assert.equal(r.meet.endDate,'2024-06-02');assert.match(r.source.sha256,/^[a-f\d]{64}$/);
   assert.equal(packet.summary.athletes,1);
 });
-test('non-VS pages and truncated result tables fail closed',()=>{
-  const wrong=capture();wrong.captures[0].url=wrong.captures[0].url.replace('/VS','/UC35');assert.throws(()=>normalizeCapture(wrong),/exact VS/);
+test('unsupported club pages and truncated result tables fail closed',()=>{
+  const wrong=capture();wrong.captures[0].url=wrong.captures[0].url.replace('/VS','/UC35');assert.throws(()=>normalizeCapture(wrong),/exact supported club/);
   const missing=capture();missing.captures[0].tables=[];assert.throws(()=>normalizeCapture(missing),/count mismatch/);
+});
+test('WVM and WENM preserve exact source codes and verified club headings',()=>{
+  for(const code of ['WVM','WENM']) {
+    const input=capture(),c=input.captures[0];
+    c.url=c.url.replace('/VS',`/${code}`);
+    c.text=c.text.replace('Velocity Swimming\nVS',`Wenatchee Valley Masters\n${code}`);
+    input.details=[{url:'/results/swim?s=123',tables:[`<table><tbody><tr><th>Club:</th><td>Wenatchee Valley Masters (${code})</td></tr></tbody></table>`]}];
+    const packet=normalizeCapture(input),result=packet.results[0];
+    assert.equal(result.clubCode,code);
+    assert.equal(result.meet.sourceUrl,'https://www.usms.org/results/meets/20240601TESTL');
+    assert.deepEqual(result.source.payload.clubHeader,{code,name:'Wenatchee Valley Masters',url:c.url});
+    assert.deepEqual(packet.summary.clubCodes,{[code]:1});
+    input.details[0].tables[0]=input.details[0].tables[0].replace(`(${code})`,'(VS)');
+    assert.throws(()=>normalizeCapture(input),/Detail club mismatch/);
+    input.details=[];
+    c.text=c.text.replace('Wenatchee Valley Masters','Unrelated Masters');
+    assert.throws(()=>normalizeCapture(input),/club heading mismatch/);
+  }
+});
+test('Wenatchee relays keep their published team letter',()=>{
+  const input=capture(),c=input.captures[0];
+  c.url=c.url.replace('/VS','/WVM');
+  c.text=c.text.replace('Velocity Swimming\nVS','Wenatchee Valley Masters\nWVM').replace('0 relays','1 relays');
+  c.tables.push({html:table('<tr><td>Mixed 200 Free Relay 120-159</td><td></td><td>1</td><td><a href="/results/swim?s=456">2:01.02</a></td></tr>')});
+  input.details=[{url:'/results/swim?s=456',tables:["<table><tbody><tr><th>Club:</th><td>WVM</td></tr><tr><th>Relay Team:</th><td>WVM 'C'Mixed 120-159</td></tr></tbody></table>"]}];
+  const result=normalizeCapture(input).results[1];
+  assert.equal(result.clubCode,'WVM');
+  assert.equal(result.relayName,'C');
+});
+test('source Split badges retain a distinct split entry without changing the event or source evidence',()=>{
+  const input=capture(),c=input.captures[0];
+  c.tables[0].html=c.tables[0].html.replace('50 Free','800 Free<span class="ml-2">Split</span>');
+  const packet=normalizeCapture(input),result=packet.results[0];
+  assert.equal(result.event,'800_FR');
+  assert.equal(result.split,true);
+  assert.equal(result.id,'swim-123');
+  assert.equal(result.timeMs,29410);
+  assert.match(result.source.payload.rowHtml,/800 Free<span class="ml-2">Split<\/span>/);
+  assert.equal(packet.summary.splitEntries,1);
+  assert.equal(normalizeCapture(capture()).results[0].split,undefined);
+  c.tables[0].html=c.tables[0].html.replace('<span class="ml-2">Split</span>','Split');
+  assert.throws(()=>normalizeCapture(input),/Unsupported USMS event/);
 });
 test('same displayed name keeps each source swimmer age and category',()=>{
   const input=capture(),c=input.captures[0];

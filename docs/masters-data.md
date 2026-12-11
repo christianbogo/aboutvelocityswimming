@@ -1,4 +1,4 @@
-# Velocity Masters results
+# Wenatchee Masters results
 
 Masters careers use `masters_athletes`, `masters_meets`, and `masters_results`.
 They never create or modify club athletes, club swims, or club record projections.
@@ -7,16 +7,42 @@ Masters records are on the public `/records?team=masters` page; old
 server caching and refresh behavior. Admin can link one roster athlete to a club
 profile, a Masters profile, or both; each link remains independent.
 
-Only races representing **Velocity Swimming (`VS`) at that meet** are included.
+Records support three scopes: **VS Masters** (`velocity-masters`), **Wenatchee
+Valley Masters** (`wenatchee-valley-masters`), and **All Wenatchee Masters**
+(`all-wenatchee-masters`). The combined scope calculates the fastest eligible
+swims across both groups, retaining ties; it does not append two record lists.
+
+Accepted meet-time representation is explicitly limited to:
+
+| Source code | Exact source club name | Record group |
+| --- | --- | --- |
+| VS | Velocity Swimming | VS Masters |
+| WVM | Wenatchee Valley Masters | Wenatchee Valley Masters |
+| WENM | Wenatchee Valley Masters | Wenatchee Valley Masters |
+
+The original code remains in `masters_results.club_code` and source evidence.
 A swimmer's present club membership does not establish representation for older
 races. Results representing another program or an unattached code are excluded.
+Additional aliases require source evidence and an explicit importer/database
+update; spelling similarities or a swimmer's identity never establish an alias.
 USMS swimmer IDs identify careers; names are display labels, not identity keys.
+See [Wenatchee source research](masters/wenatchee-sources.md) for code evidence,
+discovered archives, and collection limits.
 
 ## Source and coverage
 
+On **December 11, 2026**, 134 verified WENM entries from 11 meets (2015–2023)
+were imported, including ten individual swimmer identities and one relay-only
+identity. There are 118 entries eligible for the displayed record categories.
+All imports passed preview and application with zero errors. Older WVM source
+documents are preserved privately for per-result identity and subgroup review;
+they are not yet included in the public board. See the
+[source and coverage audit](masters/wenatchee-sources.md) for meet links and gaps.
+
 The source is the rendered USMS results site, collected in a signed-in browser:
 
-- Club results: `https://www.usms.org/results/meets/{meetId}/club/VS`
+- Club results: `https://www.usms.org/results/meets/{meetId}/club/{code}`
+  where `code` is `VS`, `WVM`, or `WENM`
 - Swimmer results: `https://www.usms.org/results/individual-results?SwimmerID={id}`
 - Individual result details: `https://www.usms.org/results/swim?s={id}`
 
@@ -25,7 +51,8 @@ pages through the documented CUA browser tools. It does not call hidden endpoint
 read browser internals, or export credentials, cookies, or browser storage. The
 local capture helper only receives a JSON snapshot through its form.
 
-Coverage checked on **December 8, 2026**:
+VS coverage checked on **December 8, 2026** (these counts do not describe
+Wenatchee Valley Masters coverage):
 
 | Captured scope | Count |
 | --- | ---: |
@@ -73,8 +100,9 @@ rendered page, and read the current tool documentation before invoking its DOM
 evaluation method. Wait until the expected meet/club heading and result tables
 are visible: USMS loads asynchronously. Pace navigations about one second apart
 and stop to inspect any access error rather than retrying aggressively. On a
-loaded VS club page, use this **read-only evaluation**. `observedClubPath` is the
-exact `/results/meets/{meetId}/club/VS` link already observed in the browser.
+loaded club page, use this **read-only evaluation**, substituting its exact
+verified heading for the VS example below. `observedClubPath` is the
+exact `/results/meets/{meetId}/club/{code}` link already observed in the browser.
 The ordered swimmer-heading links must stay in the same order as the
 individual tables; relay tables follow them. Do not include repeated profile links
 from relay lineups in `links`.
@@ -142,10 +170,24 @@ npm run masters:import -- parse \
 npm run masters:import -- summary --input "$masters_dir/packet.json"
 ```
 
-Parsing verifies the exact VS page and heading, roster count, individual and relay
+Parsing verifies the exact supported club page and matching name/code heading,
+roster count, individual and relay
 counts, stable swimmer IDs, supported source times, and distinct source occurrences.
 When details are available, club and final time must agree with the club page.
 Published DQ, NS, SCR, DNF, and EXH entries survive without a ranking time.
+WVM/WENM imports require the matching source club heading and URL in their hashed
+evidence. The original VS occurrence IDs and packets remain retry-compatible.
+Packet summaries include counts by original club code for coverage review.
+
+An individual row with USMS's separate **Split** badge is retained with
+`split: true`, its own USMS result ID, and the original row HTML. It is not a
+full-distance finish. Records and rankings exclude it before selecting winners,
+consistent with `validPerformance`; the stored race marks it ineligible for
+calculations. This differs from cumulative split arrays attached to a normal
+finish. USMS allows properly approved initial splits to become official times,
+but reviewing that eligibility needs a dedicated path; the badge alone is not
+silently promoted to a full race. See the
+[USMS Records and Tabulation policy](https://www.usms.org/-/media/usms/pdfs/guide%20to%20operations%20-%20gto/top%2010%20and%20rec%20and%20tab/rectab_policy.pdf).
 
 Every entry retains a hashed private source payload with the original row HTML
 and meet header. Individual entries also retain the original swimmer heading,
@@ -225,3 +267,6 @@ npm run test:workshare:database
 Database checks require the local Supabase stack. They test separate identities,
 owner authorization, source privacy, duplicate/conflict handling, age groups,
 outcomes, records, rankings, and independent Admin profile links.
+They also verify WVM/WENM grouping, source-heading requirements, separate VS
+winners, combined winners and ties, per-group update timestamps, and exclusion
+of unsupported aliases.

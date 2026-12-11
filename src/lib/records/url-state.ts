@@ -1,6 +1,7 @@
 import { mastersRecordGroups } from "@/features/swimming/domain/masters-records";
 import { ageGroups } from "@/features/swimming/domain/times";
 import type { PublicRecordsData, RecordProgram, RecordsSelection } from "./types";
+import { mastersGroupBoard, normalizeMastersGroup } from "./masters-groups";
 
 export type RecordsView = RecordProgram | "hall-of-fame";
 
@@ -12,6 +13,7 @@ export function defaultRecordsSelection(program: RecordProgram): RecordsSelectio
     showAll: false,
     relay: false,
     mixed: false,
+    ...(program === "masters" ? { mastersGroup: "vs" as const } : {}),
   };
 }
 
@@ -39,6 +41,7 @@ export function normalizeRecordsSelection(
     showAll: false,
     relay,
     mixed: relay && selection.mixed === true,
+    ...(masters ? { mastersGroup: normalizeMastersGroup(selection.mastersGroup) } : {}),
   };
 }
 
@@ -54,6 +57,7 @@ export function readRecordsLocation(
     return { view, selection: defaultRecordsSelection("club") };
   const defaults = defaultRecordsSelection(view);
   const type = params.get("type");
+  const mastersGroup = normalizeMastersGroup(params.get("group"));
   return {
     view,
     selection: normalizeRecordsSelection(view, {
@@ -63,7 +67,8 @@ export function readRecordsLocation(
       mobileGender: params.get("gender") === "M" ? "M" : "F",
       relay: type === "relay" || type === "mixed",
       mixed: type === "mixed",
-    }, records[view]?.records),
+      mastersGroup,
+    }, (view === "masters" ? mastersGroupBoard(records, mastersGroup) : records.club)?.records),
   };
 }
 
@@ -76,13 +81,15 @@ export function writeRecordsLocation(
   const next = new URLSearchParams(params);
   next.delete("team");
   next.set("view", view);
-  for (const key of ["course", "age", "gender", "type"]) next.delete(key);
+  for (const key of ["course", "age", "gender", "type", "group"]) next.delete(key);
   if (view !== "hall-of-fame") {
     next.set("course", selection.course);
     next.set("age", selection.ageGroup);
     next.set("gender", selection.mobileGender);
-    if (view === "masters")
+    if (view === "masters") {
       next.set("type", selection.mixed ? "mixed" : selection.relay ? "relay" : "individual");
+      next.set("group", normalizeMastersGroup(selection.mastersGroup));
+    }
   }
   return next;
 }

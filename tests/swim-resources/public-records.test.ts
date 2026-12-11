@@ -70,6 +70,8 @@ const fasterUnused: Race = {
   time: 50000,
 };
 const board: PublicRecordsData = {
+  mastersWenatchee: null,
+  mastersAll: null,
   club: {
     races: [club, masters, fasterUnused],
     records: { "SCY:13-14:100_FR:F": [club.id, masters.id] },
@@ -197,6 +199,49 @@ it("opens the Masters destination from a legacy bookmark", () => {
   const view = render(createElement(PublicRecords, { records: board }));
   expect(filter(view, "View").getAttribute("aria-label")).toBe("View: US Masters");
   expect(filter(view, "Age group").getAttribute("aria-label")).toBe("Age group: 18-24");
+  expect(filter(view, "Masters group").getAttribute("aria-label")).toBe("Masters group: VS Masters");
+});
+
+it("switches Masters groups without cross-group holders, preserves URLs and keeps failed groups escapable", () => {
+  const wenatchee: Race = { ...masters, id: "wenatchee-record", athleteId: "wenatchee-athlete", athleteName: "Wenatchee Holder", team: "wenatchee-valley-masters", time: 55000 };
+  const wenatcheeBoard = {
+    ...board.masters!,
+    races: [wenatchee, masters],
+    records: { "SCM:25-29:100_FR:F": [wenatchee.id, masters.id] },
+  };
+  const allBoard = { ...wenatcheeBoard, records: { "SCM:25-29:100_FR:F": [wenatchee.id] } };
+  const data = { ...board, mastersWenatchee: wenatcheeBoard, mastersAll: allBoard };
+  window.history.replaceState(null, "", "/records?view=masters&course=SCM&age=25-29");
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const view = render(createElement(PublicRecords, { records: data }));
+  expect(view.getAllByText("Masters Holder").length).toBeGreaterThan(0);
+  choose(view, "Masters group", "Wenatchee Valley Masters");
+  expect(view.getAllByText("Wenatchee Holder").length).toBeGreaterThan(0);
+  expect(view.queryByText("Masters Holder")).toBeNull();
+  expect(new URLSearchParams(window.location.search).get("group")).toBe("wenatchee");
+  expect(filter(view, "Age group").getAttribute("aria-label")).toBe("Age group: 25-29");
+  choose(view, "Masters group", "All Wenatchee Masters");
+  expect(view.getAllByText("Wenatchee Holder").length).toBeGreaterThan(0);
+  expect(view.queryByText("Masters Holder")).toBeNull();
+  const shared = window.location.pathname + window.location.search;
+  choose(view, "View", "Hall of Fame");
+  expect(view.queryByRole("button", { name: /^Masters group:/ })).toBeNull();
+  expect(view.getByText("Masters Holder")).toBeTruthy();
+  expect(new URLSearchParams(window.location.search).has("group")).toBe(false);
+  choose(view, "View", "US Masters");
+  expect(filter(view, "Masters group").getAttribute("aria-label")).toBe("Masters group: All Wenatchee Masters");
+  act(() => {
+    window.history.replaceState(null, "", shared.replace("group=all", "group=wenatchee"));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  expect(filter(view, "Masters group").getAttribute("aria-label")).toBe("Masters group: Wenatchee Valley Masters");
+  view.rerender(createElement(PublicRecords, { records: { ...data, mastersWenatchee: null } }));
+  expect(view.getByRole("status").textContent).toContain("Wenatchee Valley Masters records are temporarily unavailable");
+  expect(filter(view, "Masters group").hasAttribute("disabled")).toBe(false);
+  choose(view, "Masters group", "VS Masters");
+  expect(view.getAllByText("Masters Holder").length).toBeGreaterThan(0);
+  expect(fetch).not.toHaveBeenCalled();
 });
 
 it("keeps the available program browsable when the other program fails", () => {
@@ -294,7 +339,7 @@ it("shares every active filter and restores externally navigated selections", ()
   choose(view, "Gender", "Women");
   const shared = new URL(window.location.href);
   expect(Object.fromEntries(shared.searchParams)).toEqual({
-    view: "masters", course: "SCM", age: "25-29", type: "individual", gender: "F", utm_source: "team",
+    view: "masters", course: "SCM", age: "25-29", type: "individual", group: "vs", gender: "F", utm_source: "team",
   });
   expect(shared.hash).toBe("#results");
   expect(view.getAllByText("Masters Holder").length).toBeGreaterThan(0);

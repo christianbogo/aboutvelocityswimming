@@ -2,8 +2,8 @@ import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { parseArgs } from 'node:util';
-import { normalizeCapture, summarize, batchSql, hash } from './import-core.mjs';
-const help = `Masters results CLI (VS representation only)
+import { normalizeCapture, summarize, batchSql, hash, mastersClubs } from './import-core.mjs';
+const help = `Masters results CLI (verified VS, WVM and WENM representation)
   parse --input capture.json --output packet.json
   summary --input packet.json
   preview --input packet.json --output preview.json [--config private.json]
@@ -34,7 +34,10 @@ if(command==='parse') {
   if(input.schemaVersion!==1 || !Array.isArray(input.results))throw new Error('Expected a normalized Masters packet.');
   // Packet integrity is rechecked against per-result evidence, even for SQL export.
   for(const row of input.results) {
-    if(row.clubCode!=='VS' || row.source?.sha256!==hash(row.source?.payload))throw new Error('Packet source evidence mismatch.');
+    if(!Object.hasOwn(mastersClubs,row.clubCode) || row.source?.sha256!==hash(row.source?.payload))throw new Error('Packet source evidence mismatch.');
+    if(row.clubCode!=='VS' && (row.source.payload?.clubHeader?.code!==row.clubCode
+      || row.source.payload?.clubHeader?.name!==mastersClubs[row.clubCode]
+      || row.source.payload?.clubHeader?.url!==`/results/meets/${row.meet.id}/club/${row.clubCode}`))throw new Error('Packet club representation evidence mismatch.');
   }
   if(command==='summary'){console.log(JSON.stringify(summarize(input.results)));process.exit(0);}
   const batches=[];let batch=[];

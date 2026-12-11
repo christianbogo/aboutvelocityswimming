@@ -1,6 +1,12 @@
 import { recordEvents, type Race } from "./times";
 
 export const MASTERS_TEAM_ID = "velocity-masters";
+export const WENATCHEE_MASTERS_TEAM_ID = "wenatchee-valley-masters";
+export const ALL_WENATCHEE_MASTERS_TEAM_ID = "all-wenatchee-masters";
+export type MastersTeam =
+  | typeof MASTERS_TEAM_ID
+  | typeof WENATCHEE_MASTERS_TEAM_ID
+  | typeof ALL_WENATCHEE_MASTERS_TEAM_ID;
 export type MastersCourse = "SCY" | "SCM" | "LCM";
 
 export function mastersResultDate(race: {
@@ -112,7 +118,10 @@ export function parseMastersQuery(params: URLSearchParams) {
   const kind = params.get("view") ?? "records_board";
   if (kind !== "records_board" && kind !== "rankings")
     throw new Error("Invalid Masters view.");
-  const input: Record<string, string | boolean> = { team: MASTERS_TEAM_ID };
+  const team = params.get("team") ?? MASTERS_TEAM_ID;
+  if (![MASTERS_TEAM_ID, WENATCHEE_MASTERS_TEAM_ID, ALL_WENATCHEE_MASTERS_TEAM_ID].includes(team))
+    throw new Error("Invalid Masters team.");
+  const input: Record<string, string | boolean> = { team };
   if (kind === "rankings") {
     const course = params.get("course") ?? "";
     const relay = params.get("relay") ?? "false";
@@ -143,6 +152,7 @@ export function parseMastersQuery(params: URLSearchParams) {
 }
 
 export function mastersUrl(selection?: {
+  team?: MastersTeam;
   course: string;
   ageGroup: string;
   event: string;

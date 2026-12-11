@@ -6,15 +6,16 @@ import {
 } from "@/features/swimming/domain/times";
 import {
   isMastersAgeGroup,
-  MASTERS_TEAM_ID,
   mastersRecordEvents,
 } from "@/features/swimming/domain/masters-records";
 import type {
   HallOfFameEntry,
+  MastersRecordGroup,
   PublicRecordBoard,
   RecordProgram,
   RecordsHallOfFame,
 } from "./types";
+import { mastersGroupIncludesTeam } from "./masters-groups";
 
 type Gender = "F" | "M";
 type Holder = { id: string; name: string; genders: Set<Gender>; date: string };
@@ -54,10 +55,12 @@ function topTen(holders: Map<string, CountedHolder>): HallOfFameEntry[] {
 export function buildRecordsHallOfFame(
   board: Pick<PublicRecordBoard, "races" | "records">,
   program: RecordProgram,
+  mastersGroup: MastersRecordGroup = "vs",
 ): RecordsHallOfFame {
   const masters = program === "masters";
-  const team = masters ? MASTERS_TEAM_ID : VELOCITY_TEAM_ID;
-  const eligible = board.races.filter((race) => race.team === team && validPerformance(race));
+  const eligible = board.races.filter((race) => (masters
+    ? mastersGroupIncludesTeam(mastersGroup, race.team)
+    : race.team === VELOCITY_TEAM_ID) && validPerformance(race));
   const byId = new Map(eligible.map((race) => [race.id, race]));
   const known = new Map<string, Holder>();
   const names = new Map<string, Set<string>>();

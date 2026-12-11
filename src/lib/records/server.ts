@@ -2,12 +2,13 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { VELOCITY_TEAM_ID } from "@/features/swim-resources/lib/domain/entities";
-import { MASTERS_TEAM_ID } from "@/features/swimming/domain/masters-records";
 import { validPerformance, type Race } from "@/features/swimming/domain/times";
 import type { Database } from "@/lib/supabase/database.types";
 import { diagnosticCode } from "@/lib/request-diagnostics";
 import { buildRecordsHallOfFame } from "./hall-of-fame";
+import { mastersGroupIncludesTeam, mastersGroupTeams } from "./masters-groups";
 import type {
+  MastersRecordGroup,
   PublicRecordBoard,
   PublicRecordsData,
   RecordProgram,
@@ -58,6 +59,7 @@ async function readDatabase(
   url: string,
   key: string,
   program: RecordProgram,
+  mastersGroup: MastersRecordGroup,
 ): Promise<PublicRecordBoard> {
   // No cookies, account session, or privileged key is involved in this read.
   const client = createClient<Database>(url, key, {
@@ -70,7 +72,7 @@ async function readDatabase(
       fetch: (url, init) => fetch(url, { ...init, cache: "no-store" }),
     },
   });
-  const team = program === "club" ? VELOCITY_TEAM_ID : MASTERS_TEAM_ID;
+  const team = program === "club" ? VELOCITY_TEAM_ID : mastersGroupTeams[mastersGroup];
   const { data, error } = await client
     .rpc(
       program === "club" ? "ies_team_records_board" : "masters_records_board",
@@ -91,7 +93,9 @@ async function readDatabase(
   )
     throw new Error("Invalid public records response");
   const eligibleRaces = board.races.filter(
-    (race) => race.team === team && validPerformance(race),
+    (race) => (program === "masters"
+      ? mastersGroupIncludesTeam(mastersGroup, race.team)
+      : race.team === team) && validPerformance(race),
   );
   const races = eligibleRaces.map(displayRace);
   const ids = new Set(races.map((race) => race.id));
@@ -107,19 +111,19 @@ async function readDatabase(
     records,
     recordsUpdatedAt:
       typeof board.recordsUpdatedAt === "string" ? board.recordsUpdatedAt : null,
-    hallOfFame: buildRecordsHallOfFame({ races: eligibleRaces, records }, program),
+    hallOfFame: buildRecordsHallOfFame({ races: eligibleRaces, records }, program, mastersGroup),
   };
 }
 
 // The repository does not enable Cache Components. This persistent Next Data
 // Cache is shared across requests/deployments, unlike a process-only memo.
 const readCached = unstable_cache(
-  async (url: string, key: string, program: RecordProgram) => {
+  async (url: string, key: string, program: RecordProgram, mastersGroup: MastersRecordGroup = "vs") => {
     const startedGeneration = generation;
-    const requestKey = JSON.stringify([url, key, program, startedGeneration]);
+    const requestKey = JSON.stringify([url, key, program, mastersGroup, startedGeneration]);
     let read = pendingDatabase.get(requestKey);
     if (!read) {
-      read = readDatabase(url, key, program);
+      read = readDatabase(url, key, program, mastersGroup);
       pendingDatabase.set(requestKey, read);
     }
     try {
@@ -130,22 +134,23 @@ const readCached = unstable_cache(
       if (pendingDatabase.get(requestKey) === read) pendingDatabase.delete(requestKey);
     }
   },
-  ["velocity-public-records-v3"],
+  ["velocity-public-records-v4"],
   { tags: [tag], revalidate: 300 },
 );
 
 export async function readPublicRecordBoard(
   program: RecordProgram,
+  mastersGroup: MastersRecordGroup = "vs",
 ): Promise<PublicRecordBoard> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) throw new Error("Public records database is not configured.");
   for (let attempt = 0; attempt < 2; attempt++) {
     const startedGeneration = generation;
-    const requestKey = JSON.stringify([url, key, program, startedGeneration]);
+    const requestKey = JSON.stringify([url, key, program, mastersGroup, startedGeneration]);
     let read = pendingCache.get(requestKey);
     if (!read) {
-      read = readCached(url, key, program);
+      read = readCached(url, key, program, mastersGroup);
       pendingCache.set(requestKey, read);
     }
     try {
@@ -162,15 +167,21 @@ export async function readPublicRecordBoard(
 }
 
 export async function readPublicRecords(): Promise<PublicRecordsData> {
-  const programs = ["club", "masters"] as const;
-  const results = await Promise.allSettled(programs.map(readPublicRecordBoard));
-  const data: PublicRecordsData = { club: null, masters: null };
+  const boards = [
+    ["club", "club", "vs"],
+    ["masters", "masters", "vs"],
+    ["mastersWenatchee", "masters", "wenatchee"],
+    ["mastersAll", "masters", "all"],
+  ] as const;
+  const results = await Promise.allSettled(boards.map(([, program, group]) => readPublicRecordBoard(program, group)));
+  const data: PublicRecordsData = { club: null, masters: null, mastersWenatchee: null, mastersAll: null };
   results.forEach((result, index) => {
-    const program = programs[index];
-    if (result.status === "fulfilled") data[program] = result.value;
+    const [board, program, group] = boards[index];
+    if (result.status === "fulfilled") data[board] = result.value;
     else
       console.error("[velocity:records] public board unavailable", {
         program,
+        group,
         code: diagnosticCode(result.reason),
       });
   });

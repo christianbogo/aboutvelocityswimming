@@ -11,7 +11,7 @@ import { readRecordsLocation } from "@/lib/records/url-state";
 export const metadata: Metadata = {
   title: "Team Records | Velocity Swimming",
   description:
-    "Explore Velocity Swimming club and Masters team records by course and age group.",
+    "Explore Velocity Swimming and Wenatchee Valley Masters records by team, course and age group.",
   alternates: { canonical: "/records" },
 };
 
@@ -26,7 +26,7 @@ export default async function RecordsPage({
       const value = values[key];
       return (Array.isArray(value) ? value[0] : value) ?? null;
     },
-  }, { club: null, masters: null });
+  }, { club: null, masters: null, mastersWenatchee: null, mastersAll: null });
   return (
     <>
       <main className={styles.page}>

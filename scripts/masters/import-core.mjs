@@ -3,6 +3,12 @@ import { JSDOM } from 'jsdom';
 
 export const hash = (value) => createHash('sha256').update(typeof value === 'string' ? value : JSON.stringify(value)).digest('hex');
 const origin = 'https://www.usms.org';
+// Codes identify representation at the meet, never a swimmer's current club.
+export const mastersClubs = Object.freeze({
+  VS: 'Velocity Swimming',
+  WVM: 'Wenatchee Valley Masters',
+  WENM: 'Wenatchee Valley Masters',
+});
 const clean = (value) => value.replace(/\s+/g, ' ').trim();
 const fail = (message) => { throw new Error(message); };
 const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -24,11 +30,21 @@ export function eventCode(value) {
 }
 function tableRows(html) {
   const dom = new JSDOM(html);
-  const rows = [...dom.window.document.querySelectorAll('tbody tr')].map(row => ({
-    cells: [...row.querySelectorAll('td')].map(cell => clean(cell.textContent)),
-    links: [...row.querySelectorAll('a')].map(a => ({ text:clean(a.textContent), url:a.getAttribute('href') })),
-    html: row.outerHTML,
-  }));
+  const rows = [...dom.window.document.querySelectorAll('tbody tr')].map(row => {
+    const eventCell = row.querySelector('td')?.cloneNode(true);
+    // USMS renders this badge adjacent to the event without a separating space.
+    // Keep its meaning; it is not part of the event name or an ordinary finish.
+    const splitLabels = [...(eventCell?.querySelectorAll('span') ?? [])]
+      .filter(label => clean(label.textContent) === 'Split');
+    for (const label of splitLabels) label.remove();
+    return {
+      cells: [...row.querySelectorAll('td')].map(cell => clean(cell.textContent)),
+      eventText: clean(eventCell?.textContent ?? ''),
+      split: splitLabels.length > 0,
+      links: [...row.querySelectorAll('a')].map(a => ({ text:clean(a.textContent), url:a.getAttribute('href') })),
+      html: row.outerHTML,
+    };
+  });
   dom.window.close();
   return rows;
 }
@@ -67,15 +83,17 @@ export function normalizeCapture(snapshot) {
   const details=new Map((snapshot.details??[]).map(d=>[d.url,d]));
   for (const capture of snapshot.captures) {
     const path = capture.url;
-    if (!/^\/results\/meets\/[A-Za-z0-9_-]+\/club\/VS$/.test(path)) return fail('Capture must be the exact VS club results page.');
+    const clubCode = path.match(/^\/results\/meets\/[A-Za-z0-9_-]+\/club\/(VS|WVM|WENM)$/)?.[1];
+    if (!clubCode) return fail('Capture must be an exact supported club results page (VS, WVM or WENM).');
+    const clubName = mastersClubs[clubCode];
     const sourceLines=capture.text.split('\n').map(text=>({text,cleaned:clean(text)})).filter(line=>line.cleaned);
     const lines=sourceLines.map(line=>line.cleaned);
-    const vs=lines.indexOf('VS');
-    if (vs < 0 || lines[vs-1] !== 'Velocity Swimming') return fail('VS heading missing.');
-    const [name,dateText,course] = lines.slice(vs+1,vs+4);
+    const clubIndex=lines.indexOf(clubCode);
+    if (clubIndex < 0 || lines[clubIndex-1] !== clubName) return fail(`${clubCode} club heading mismatch.`);
+    const [name,dateText,course] = lines.slice(clubIndex+1,clubIndex+4);
     if (!['SCY','SCM','LCM'].includes(course)) return fail('Missing meet course.');
     const dates=dateText.split(' – ').map(parseDate);
-    const meet={id:path.split('/')[3],name,startDate:dates[0],endDate:dates.at(-1),course,sourceUrl:origin+path.replace('/club/VS','')};
+    const meet={id:path.split('/')[3],name,startDate:dates[0],endDate:dates.at(-1),course,sourceUrl:origin+path.replace(`/club/${clubCode}`,'')};
     const counts=lines.find(l=>/^\d+ swimmers ·/.test(l))?.match(/^(\d+) swimmers · (\d+) individual swims · (\d+) relays$/);
     if (!counts || Number(counts[1]) !== capture.links.length) return fail(`Roster count mismatch: ${path}`);
     let swims=0,relays=0;
@@ -95,6 +113,7 @@ export function normalizeCapture(snapshot) {
       const relay=tableIndex>=people.length;
       for (const row of tableRows(capture.tables[tableIndex].html)) {
         let athlete,gender,age,ageGroup,event,time,members=[];
+        if (relay && row.split) return fail('A relay row cannot be classified as an individual split.');
         if (relay) {
           relays++;
           const match=row.cells[0].match(/^(Women|Men\/Open|Men|Mixed) (.+ Relay) (\d+(?:-\d+|\+))$/);
@@ -107,28 +126,29 @@ export function normalizeCapture(snapshot) {
           if (members.length !== 4) warnings.push(`${meet.id}: relay has ${members.length} identified members`);
         } else {
           swims++; const person=people[tableIndex];athlete={usmsId:person.usmsId,name:person.name};gender=person.gender;age=person.age;
-          event=eventCode(row.cells[0]);ageGroup=row.cells[1];time=row.cells[3];
+          event=eventCode(row.eventText);ageGroup=row.cells[1];time=row.cells[3];
         }
         const status=['DQ','NS','SCR','DNF','EXH'].includes(time)?time:'OK';
         const swimLink=row.links.find(l=>l.url.startsWith('/results/swim?s='))?.url;
         const heatLink=row.links.find(l=>l.url.includes('/heat?'))?.url;
-        const occurrence=swimLink ? `swim-${new URL(swimLink,origin).searchParams.get('s')}` : `entry-${hash({meet:meet.id,athlete:athlete?.usmsId,event,gender,ageGroup,heatLink,members:members.map(m=>m.usmsId)}).slice(0,32)}`;
+        const occurrence=swimLink ? `swim-${new URL(swimLink,origin).searchParams.get('s')}` : `entry-${hash({meet:meet.id,athlete:athlete?.usmsId,event,gender,ageGroup,heatLink,members:members.map(m=>m.usmsId),...(clubCode==='VS'?{}:{clubCode}),...(row.split?{split:true}:{})}).slice(0,32)}`;
         if (seen.has(occurrence)) return fail(`Duplicate source occurrence: ${occurrence}`);
         seen.add(occurrence);
         const detail=details.get(swimLink), parsed=detailData(detail);
         const finalTime=status==='OK'?timeMs(time):undefined;
-        if (parsed.info?.['Club:'] && !['Velocity Swimming (VS)','VS'].includes(parsed.info['Club:'])) return fail(`Detail club mismatch: ${occurrence}`);
+        if (parsed.info?.['Club:'] && ![`${clubName} (${clubCode})`,clubCode].includes(parsed.info['Club:'])) return fail(`Detail club mismatch: ${occurrence}`);
         if (parsed.info?.['Final Time:'] && status==='OK' && timeMs(parsed.info['Final Time:'])!==finalTime) return fail(`Detail time mismatch: ${occurrence}`);
-        const relayName=relay ? parsed.info?.['Relay Team:']?.match(/^VS\s+'([A-Z]*)'/)?.[1] ?? '' : undefined;
+        const relayName=relay ? parsed.info?.['Relay Team:']?.match(new RegExp(`^${clubCode}\\s+'([A-Z]*)'`))?.[1] ?? '' : undefined;
         let splits=parsed.splits??[];
         const splitIssue=parsed.splitError || !consistentSplits(splits,event,finalTime)
           ? 'Inconsistent published splits omitted; raw detail retained.' : undefined;
         if(splitIssue){splits=[];warnings.push(`${occurrence}: ${splitIssue}`);}
-        const payload={rowHtml:row.html,meetHeader:{name,dateText,course},
+        const payload={rowHtml:row.html,meetHeader:{name,dateText,course},clubHeader:{code:clubCode,name:clubName,url:path},
           ...(!relay?{swimmerHeader:people[tableIndex].sourceHeader}:{}),
           ...(detail?{detail}:{}),...(splitIssue?{splitIssue}:{}),dateBasis:dates.length===1?'single-day-meet':'meet-range; exact swim date not published'};
-        results.push({id:occurrence,kind:relay?'relay':'swim',clubCode:'VS',meet, ...(athlete?{athlete,age}:{}),
+        results.push({id:occurrence,kind:relay?'relay':'swim',clubCode,meet, ...(athlete?{athlete,age}:{}),
           date:meet.startDate,datePrecision:meet.startDate===meet.endDate?'day':'meet',event,course,gender,ageGroup,status,
+          ...(row.split?{split:true}:{}),
           ...(status==='OK'?{timeMs:finalTime}:{}),round:parsed.round??'F',...(relay?{members,relayName}:{}),splits,
           source:{url:origin+(swimLink??path),sha256:hash(payload),capturedAt:snapshot.capturedAt,payload}});
       }
@@ -141,7 +161,8 @@ export function summarize(results) {
   return {results:results.length,individual:results.filter(r=>r.kind==='swim').length,relays:results.filter(r=>r.kind==='relay').length,
     athletes:new Set(results.flatMap(r=>r.athlete?[r.athlete.usmsId]:(r.members??[]).map(m=>m.usmsId).filter(Boolean))).size,
     meets:new Set(results.map(r=>r.meet.id)).size,statuses:Object.fromEntries([...new Set(results.map(r=>r.status))].map(s=>[s,results.filter(r=>r.status===s).length])),
-    withSplits:results.filter(r=>r.splits?.length).length};
+    withSplits:results.filter(r=>r.splits?.length).length,splitEntries:results.filter(r=>r.split).length,
+    clubCodes:Object.fromEntries([...new Set(results.map(r=>r.clubCode))].sort().map(code=>[code,results.filter(r=>r.clubCode===code).length]))};
 }
 export function batchSql(results, ownerId) {
   if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(ownerId)) return fail('Valid owner UUID required.');

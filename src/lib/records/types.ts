@@ -1,6 +1,7 @@
 import type { Race } from "@/features/swimming/domain/times";
 
 export type RecordProgram = "club" | "masters";
+export type MastersRecordGroup = "vs" | "wenatchee" | "all";
 
 export interface RecordsSelection {
   course: "SCY" | "LCM" | "SCM";
@@ -9,6 +10,7 @@ export interface RecordsSelection {
   showAll: boolean;
   relay: boolean;
   mixed: boolean;
+  mastersGroup?: MastersRecordGroup;
 }
 
 export interface HallOfFameEntry {
@@ -39,4 +41,6 @@ export interface PublicRecordBoard {
 export interface PublicRecordsData {
   club: PublicRecordBoard | null;
   masters: PublicRecordBoard | null;
+  mastersWenatchee: PublicRecordBoard | null;
+  mastersAll: PublicRecordBoard | null;
 }

@@ -58,8 +58,8 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://fixture.supabase.co");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "publishable-fixture");
   mocks.client.mockReturnValue({ rpc: mocks.rpc });
-  mocks.rpc.mockImplementation((name: string) => respond(
-    board(name === "masters_records_board" ? "velocity-masters" : "velocity-swimming"),
+  mocks.rpc.mockImplementation((_name: string, { input }: { input: { team: string } }) => respond(
+    board(input.team === "all-wenatchee-masters" ? "wenatchee-valley-masters" : input.team),
   ));
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -68,17 +68,25 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-it("shares one five-minute server snapshot per program across visitors", async () => {
+it("shares one five-minute server snapshot per program and Masters group across visitors", async () => {
   const first = await readPublicRecords();
   expect(first.club?.races[0].team).toBe("velocity-swimming");
   expect(first.masters?.races[0].team).toBe("velocity-masters");
+  expect(first.mastersWenatchee?.races[0].team).toBe("wenatchee-valley-masters");
+  expect(first.mastersAll?.races[0].team).toBe("wenatchee-valley-masters");
   expect(await readPublicRecords()).toEqual(first);
-  expect(mocks.rpc).toHaveBeenCalledTimes(2);
+  expect(mocks.rpc).toHaveBeenCalledTimes(4);
   expect(mocks.rpc).toHaveBeenCalledWith("ies_team_records_board", {
     input: { team: "velocity-swimming" },
   });
   expect(mocks.rpc).toHaveBeenCalledWith("masters_records_board", {
     input: { team: "velocity-masters" },
+  });
+  expect(mocks.rpc).toHaveBeenCalledWith("masters_records_board", {
+    input: { team: "wenatchee-valley-masters" },
+  });
+  expect(mocks.rpc).toHaveBeenCalledWith("masters_records_board", {
+    input: { team: "all-wenatchee-masters" },
   });
   expect(mocks.options).toEqual({ tags: ["public-records"], revalidate: 300 });
   expect(mocks.client.mock.calls[0][1]).toBe("publishable-fixture");
@@ -94,6 +102,22 @@ it("does not share cached data between different database configurations", async
   expect(mocks.rpc).toHaveBeenCalledTimes(2);
 });
 
+it("keeps Masters groups independent and accepts both canonical teams only for the combined board", async () => {
+  const vs = race("velocity-masters"), wenatchee = { ...race("wenatchee-valley-masters"), athleteId: "wenatchee-athlete" }, unrelated = race("other-masters");
+  mocks.rpc.mockImplementation((_name: string, { input }: { input: { team: string } }) => input.team === "wenatchee-valley-masters"
+    ? respond(null, { code: "57014" })
+    : respond({ races: [vs, wenatchee, unrelated], records: { "SCY:18-24:100_FR:F": [vs.id, wenatchee.id, unrelated.id] }, recordsUpdatedAt: null }));
+  const result = await readPublicRecords();
+  expect(result.masters?.races.map((entry) => entry.id)).toEqual([vs.id]);
+  expect(result.mastersWenatchee).toBeNull();
+  expect(result.mastersAll?.races.map((entry) => entry.id)).toEqual([vs.id, wenatchee.id]);
+  expect(result.mastersAll?.records["SCY:18-24:100_FR:F"]).toEqual([vs.id, wenatchee.id]);
+  expect(result.mastersAll?.hallOfFame.women[0].records).toBe(1);
+  expect(result.mastersAll?.hallOfFame.women).toHaveLength(2);
+  await readPublicRecords();
+  expect(mocks.rpc).toHaveBeenCalledTimes(5);
+});
+
 it("keeps the successful program when the other fails, and retries failures", async () => {
   mocks.rpc.mockImplementation((name: string) => name === "masters_records_board"
     ? respond(null, { code: "57014" }) : respond(board()));
@@ -101,9 +125,9 @@ it("keeps the successful program when the other fails, and retries failures", as
   expect(mocks.cache.size).toBe(1);
   mocks.rpc.mockImplementation(() => respond(board("velocity-masters")));
   expect((await readPublicRecords()).masters).not.toBeNull();
-  expect(mocks.rpc).toHaveBeenCalledTimes(3);
+  expect(mocks.rpc).toHaveBeenCalledTimes(7);
   expect(console.error).toHaveBeenCalledWith(
-    "[velocity:records] public board unavailable", { program: "masters", code: "57014" },
+    "[velocity:records] public board unavailable", { program: "masters", group: "vs", code: "57014" },
   );
 });
 

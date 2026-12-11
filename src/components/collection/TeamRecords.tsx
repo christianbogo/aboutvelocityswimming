@@ -14,10 +14,11 @@ import {
   type Race,
 } from "./times-data";
 import {
-  MASTERS_TEAM_ID,
   mastersRecordGroups,
   mastersRecordEvents,
 } from "@/features/swimming/domain/masters-records";
+import { mastersGroupIncludesTeam, mastersGroupLabel } from "@/lib/records/masters-groups";
+import type { MastersRecordGroup } from "@/lib/records/types";
 import s from "./TeamRecords.module.css";
 import loadingStyles from "./TimesLoading.module.css";
 import { SkeletonText, SkeletonStatus } from "./LoadingSkeleton";
@@ -203,6 +204,7 @@ export function TeamRecordsSkeleton({
 }
 interface TeamRecordsProps {
   masters?: boolean;
+  mastersGroup?: MastersRecordGroup;
   races: Race[];
   recordBoard?: Record<string, string[]>;
   updatedAt?: string | null;
@@ -232,6 +234,7 @@ export function RecordsBoard({
   ready = true,
   loading = false,
   masters = false,
+  mastersGroup = "vs",
   selection,
   onSelectionChange: updateSelection,
   publicView = false,
@@ -256,7 +259,7 @@ export function RecordsBoard({
         ["M", "Men"],
       ] as const)
     : recordGenders;
-  const teamName = masters ? "Velocity Swimming Masters" : VELOCITY_TEAM.name;
+  const teamName = masters ? mastersGroupLabel(mastersGroup) : VELOCITY_TEAM.name;
   const refreshed = updatedAt ? new Date(updatedAt) : null;
   const currentDate = refreshed?.toLocaleDateString("en-US", {
     month: "short",
@@ -271,14 +274,14 @@ export function RecordsBoard({
     () =>
       races.filter((race) =>
         masters
-          ? race.team === MASTERS_TEAM_ID &&
+          ? mastersGroupIncludesTeam(mastersGroup, race.team) &&
             race.relay === relayMode &&
             (mixed ? race.gender === "X" : race.gender !== "X")
-          : race.team !== MASTERS_TEAM_ID &&
+          : race.team === VELOCITY_TEAM.id &&
             race.course !== "SCM" &&
             (!race.relay || race.gender !== "X"),
       ),
-    [races, masters, relayMode, mixed],
+    [races, masters, mastersGroup, relayMode, mixed],
   );
   const records = useMemo(() => {
     const byId = new Map(visibleRaces.map((race) => [race.id, race]));

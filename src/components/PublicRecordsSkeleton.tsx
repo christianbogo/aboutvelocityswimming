@@ -12,7 +12,7 @@ import pageStyles from "./PublicRecords.module.css";
 import hallStyles from "./RecordsHallOfFame.module.css";
 import s from "./PublicRecordsSkeleton.module.css";
 
-const emptyRecords = { club: null, masters: null };
+const emptyRecords = { club: null, masters: null, mastersWenatchee: null, mastersAll: null };
 const emptyRaces: never[] = [];
 const emptyNames = new Map<string, string>();
 const keepSelection = () => {};
@@ -83,8 +83,9 @@ function RecordsPlaceholder({
     >
       <SkeletonStatus>Loading team records…</SkeletonStatus>
       <div aria-hidden="true">
-        <div className={`${selectionStyles.filterPanel} ${pageStyles.filters} ${loadingStyles.pulse}`} data-records-filter-skeleton="">
+        <div className={`${selectionStyles.filterPanel} ${pageStyles.filters} ${masters ? pageStyles.mastersFilters : ""} ${loadingStyles.pulse}`} data-records-filter-skeleton="">
           <FilterPlaceholder label="View" />
+          {masters && <FilterPlaceholder label="Masters group" />}
           <FilterPlaceholder label="Course" />
           <FilterPlaceholder label={masters && selection.relay ? "Relay age group" : "Age group"} />
           <FilterPlaceholder label="Record type" />
@@ -97,6 +98,7 @@ function RecordsPlaceholder({
               loading
               ready={false}
               masters={masters}
+              mastersGroup={selection.mastersGroup}
               races={emptyRaces}
               names={emptyNames}
               selection={selection}
