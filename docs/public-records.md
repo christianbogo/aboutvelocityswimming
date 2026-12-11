@@ -101,8 +101,10 @@ the visitor's current filters, and excludes hidden overlapping club age buckets,
 club SCM/mixed records and the same unsupported events hidden by the record board.
 
 USA Swimming and US Masters each have women and men lists. The Hall of Fame’s
-US Masters lists continue to use VS records, independent of the Masters group
-selected on the records view. Public athlete IDs
+US Masters lists use the All Wenatchee Masters board, covering VS Masters and
+Wenatchee Valley Masters, independent of the Masters group selected on the records
+view. Counts come from the winners of the combined board rather than the sum of
+the separate groups’ records. Public athlete IDs
 keep distinct people separate; relay names without IDs resolve only through a
 unique exact full-name match (ignoring case and whitespace), or remain grouped by
 reported name and category when no matching ID exists. Ambiguous matches and

@@ -71,7 +71,22 @@ const fasterUnused: Race = {
 };
 const board: PublicRecordsData = {
   mastersWenatchee: null,
-  mastersAll: null,
+  mastersAll: {
+    races: [masters, relay],
+    records: {
+      "SCM:25-29:100_FR:F": [masters.id],
+      "SCM:120-159:200_FR-R:X": [relay.id],
+    },
+    recordsUpdatedAt: "2026-12-10T12:00:00Z",
+    hallOfFame: {
+      women: [
+        { id: "wenatchee-athlete", name: "Wenatchee Holder", records: 15, individual: 13, relays: 2, rank: 1 },
+        { id: "masters-athlete", name: "Masters Holder", records: 3, individual: 2, relays: 1, rank: 2 },
+      ],
+      men: [{ id: "wenatchee-man", name: "Wenatchee Men Leader", records: 12, individual: 11, relays: 1, rank: 1 }],
+      unassignedRelayAppearances: 0,
+    },
+  },
   club: {
     races: [club, masters, fasterUnused],
     records: { "SCY:13-14:100_FR:F": [club.id, masters.id] },
@@ -209,7 +224,7 @@ it("switches Masters groups without cross-group holders, preserves URLs and keep
     races: [wenatchee, masters],
     records: { "SCM:25-29:100_FR:F": [wenatchee.id, masters.id] },
   };
-  const allBoard = { ...wenatcheeBoard, records: { "SCM:25-29:100_FR:F": [wenatchee.id] } };
+  const allBoard = { ...wenatcheeBoard, records: { "SCM:25-29:100_FR:F": [wenatchee.id] }, hallOfFame: board.mastersAll!.hallOfFame };
   const data = { ...board, mastersWenatchee: wenatcheeBoard, mastersAll: allBoard };
   window.history.replaceState(null, "", "/records?view=masters&course=SCM&age=25-29");
   const fetch = vi.fn();
@@ -228,6 +243,7 @@ it("switches Masters groups without cross-group holders, preserves URLs and keep
   choose(view, "View", "Hall of Fame");
   expect(view.queryByRole("button", { name: /^Masters group:/ })).toBeNull();
   expect(view.getByText("Masters Holder")).toBeTruthy();
+  expect(view.getByText("Wenatchee Holder")).toBeTruthy();
   expect(new URLSearchParams(window.location.search).has("group")).toBe(false);
   choose(view, "View", "US Masters");
   expect(filter(view, "Masters group").getAttribute("aria-label")).toBe("Masters group: All Wenatchee Masters");
@@ -289,8 +305,9 @@ it("shows all four server-ranked Hall of Fame lists without fetching or losing b
   for (const [name, athlete, count] of [
     ["USA Swimming women", "Club Holder", "12"],
     ["USA Swimming men", "Club Men Leader", "7"],
-    ["US Masters women", "Masters Holder", "8"],
-    ["US Masters men", "Masters Men Leader", "10"],
+    ["US Masters women", "Wenatchee Holder", "15"],
+    ["US Masters women", "Masters Holder", "3"],
+    ["US Masters men", "Wenatchee Men Leader", "12"],
   ]) {
     const table = within(view.getByRole("table", { name }));
     expect(table.getByText(athlete)).toBeTruthy();
@@ -299,6 +316,18 @@ it("shows all four server-ranked Hall of Fame lists without fetching or losing b
     expect(table.getByText(count)).toBeTruthy();
   }
   expect(view.getAllByRole("table")).toHaveLength(4);
+  expect(view.queryByText("Masters Men Leader")).toBeNull();
+  for (const group of ["VS Masters", "Wenatchee Valley Masters", "All Wenatchee Masters"]) {
+    choose(view, "View", "US Masters");
+    choose(view, "Masters group", group);
+    choose(view, "View", "Hall of Fame");
+    const women = within(view.getByRole("table", { name: "US Masters women" }));
+    expect(women.getByText("Wenatchee Holder")).toBeTruthy();
+    expect(women.getByText("Masters Holder")).toBeTruthy();
+    expect(women.getByText("3")).toBeTruthy();
+    expect(women.queryByText("8")).toBeNull();
+    expect(view.queryByText("Masters Men Leader")).toBeNull();
+  }
   choose(view, "View", "USA Swimming");
   expect(filter(view, "Course").getAttribute("aria-label")).toBe("Course: LCM");
   expect(filter(view, "Age group").getAttribute("aria-label")).toBe("Age group: 11–12");
@@ -308,10 +337,14 @@ it("shows all four server-ranked Hall of Fame lists without fetching or losing b
   expect(fetch).not.toHaveBeenCalled();
 });
 
-it("opens a Hall of Fame link and distinguishes an unavailable program", () => {
+it("keeps combined Hall of Fame availability independent of the VS board", () => {
   window.history.replaceState(null, "", "/records?view=hall-of-fame");
   const view = render(createElement(PublicRecords, { records: { ...board, masters: null } }));
   expect(filter(view, "View").getAttribute("aria-label")).toBe("View: Hall of Fame");
+  expect(view.getByRole("table", { name: "US Masters women" })).toBeTruthy();
+  expect(view.getByText("Wenatchee Holder")).toBeTruthy();
+  expect(view.queryByText(/temporarily unavailable/)).toBeNull();
+  view.rerender(createElement(PublicRecords, { records: { ...board, mastersAll: null } }));
   expect(view.getByRole("table", { name: "USA Swimming women" })).toBeTruthy();
   expect(view.getByRole("table", { name: "USA Swimming men" })).toBeTruthy();
   expect(view.queryByRole("table", { name: "US Masters women" })).toBeNull();

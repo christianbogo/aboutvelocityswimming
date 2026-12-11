@@ -69,7 +69,7 @@ export default function RecordsHallOfFame({ records }: { records: PublicRecordsD
   return (
     <section aria-label="Hall of Fame" className={s.hall}>
       <ProgramLeaders name="USA Swimming" board={records.club} />
-      <ProgramLeaders name="US Masters" board={records.masters} />
+      <ProgramLeaders name="US Masters" board={records.mastersAll} />
     </section>
   );
 }
