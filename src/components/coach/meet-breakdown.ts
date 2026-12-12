@@ -8,6 +8,7 @@ import {
   type TeamMember,
 } from "@/components/collection/team-data";
 import { compareEvents } from "@/components/collection/event-layout";
+import { motivationalRankForRace, motivationalRanks, type MotivationalRank } from "@/components/collection/motivational-ranks";
 import type { Race } from "@/components/collection/times-data";
 import type { StandardSet } from "@/features/swim-resources/types/schema";
 
@@ -25,6 +26,16 @@ export interface MeetSwimSummary {
   droppedCount: number;
   totalDroppedMs: number;
   comparableCount: number;
+}
+
+export interface MeetRankUp {
+  athleteId: string;
+  name: string;
+  comparison: MeetRaceComparison;
+  /** Rank of the same pre-meet best used in the time comparison. */
+  beforeRank: MotivationalRank | null;
+  afterRank: MotivationalRank;
+  ranksGained: number;
 }
 
 function day(value: string) {
@@ -71,6 +82,12 @@ function compareResults(a: MeetRaceComparison, b: MeetRaceComparison) {
     a.race.id.localeCompare(b.race.id);
 }
 
+/** Match the times visible in event tables, including flagged recorded times. */
+function compareEventResults(a: MeetRaceComparison, b: MeetRaceComparison) {
+  const time = ({ race }: MeetRaceComparison) => race.status === "OK" && Number.isFinite(race.time) && race.time > 0 ? race.time : Infinity;
+  return time(a) - time(b) || compareResults(a, b);
+}
+
 /**
  * Keep Team's rank gains and highlights while adding exact-course comparisons.
  * All result records stay visible, including starts without a usable time.
@@ -79,9 +96,10 @@ export function buildCoachMeetBreakdown(data: TeamMeetData, roster: TeamMember[]
   const ranks = buildTeamMeet(data, roster, sets);
   const start = data.meet ? day(data.meet.start) : null;
   const end = data.meet ? day(data.meet.date) : null;
-  const before = new Map(teamBests(data.before.filter(race =>
+  const eligibleBefore = data.before.filter(race =>
     comparableRace(race) && (!data.meet || (start && race.meetId !== data.meet.id && day(race.date)! < start)),
-  )).map(race => [raceKey(race), race]));
+  );
+  const before = new Map(teamBests(eligibleBefore).map(race => [raceKey(race), race]));
   const results: MeetRaceComparison[] = data.swims.map(race => {
     const candidate = before.get(raceKey(race));
     const raceDay = day(race.date);
@@ -120,7 +138,7 @@ export function buildCoachMeetBreakdown(data: TeamMeetData, roster: TeamMember[]
       sets,
     );
     return {
-      id, event, course, results: eventResults, ...summarize(eventResults),
+      id, event, course, results: [...eventResults].sort(compareEventResults), ...summarize(eventResults),
       swimmerCount: new Set(eventResults.filter(result => recordedStart(result.race)).map(result => result.race.athleteId)).size,
       changes: countRanks(additions, sets),
       additions,
@@ -129,5 +147,49 @@ export function buildCoachMeetBreakdown(data: TeamMeetData, roster: TeamMember[]
     };
   }).sort((a, b) => (a.averageDeltaPercent ?? Infinity) - (b.averageDeltaPercent ?? Infinity) ||
     compareEvents(a.event, b.event) || a.course.localeCompare(b.course) || a.id.localeCompare(b.id));
-  return { ...ranks, athletes, events, results, ...summarize(results) };
+  const summary = summarize(results);
+  const athleteCount = athletes.filter(athlete => athlete.swimCount > 0).length;
+  const mostImprovedAthletes = athletes.filter(athlete => athlete.totalDroppedMs > 0)
+    .sort((a, b) => b.totalDroppedMs - a.totalDroppedMs || a.name.localeCompare(b.name) || a.athleteId.localeCompare(b.athleteId));
+  const biggestTimeDrops = results.filter(result => result.deltaPercent !== null && result.deltaPercent < 0)
+    .sort((a, b) => a.deltaPercent! - b.deltaPercent! || compareResults(a, b));
+
+  // The feed provides the pre-meet best, not a complete rank history. Use that
+  // same baseline for the transition and the time comparison shown to coaches.
+  const rankLevel = (rank: MotivationalRank | null) => motivationalRanks.findIndex(item => item.tier === rank?.tier);
+  const rankableResults = results.filter(({ race }) => {
+    const raceDay = day(race.date);
+    return comparableRace(race) && (!data.meet || (start && end && raceDay && raceDay >= start && raceDay <= end));
+  });
+  // First recorded completions, not lifetime firsts; rounds share one event/course key.
+  const firstCompletionCount = new Set(rankableResults.filter(result => result.before === null).map(result => raceKey(result.race))).size;
+  const comparisons = new Map(rankableResults.map(comparison => [comparison.race.id, comparison]));
+  const names = new Map(athletes.map(athlete => [athlete.athleteId, athlete.name]));
+  const rankUps: MeetRankUp[] = rankAdditionRaces(eligibleBefore, rankableResults.map(result => result.race), sets).flatMap(race => {
+    const afterRank = motivationalRankForRace(race, sets)?.rank;
+    if (!afterRank) return [];
+    const comparison = comparisons.get(race.id)!;
+    const beforeRank = comparison.before ? motivationalRankForRace(comparison.before, sets)?.rank ?? null : null;
+    const ranksGained = rankLevel(afterRank) - rankLevel(beforeRank);
+    return ranksGained > 0 ? [{
+      athleteId: race.athleteId,
+      name: names.get(race.athleteId) || race.athleteName || "Unknown athlete",
+      comparison,
+      beforeRank,
+      afterRank,
+      ranksGained,
+    }] : [];
+  }).sort((a, b) => rankLevel(b.afterRank) - rankLevel(a.afterRank) || b.ranksGained - a.ranksGained ||
+    a.name.localeCompare(b.name) || compareResults(a.comparison, b.comparison));
+
+  return {
+    ...ranks, athletes, events, results, ...summary,
+    athleteCount,
+    firstCompletionCount,
+    averageSwimsPerAthlete: athleteCount ? summary.swimCount / athleteCount : 0,
+    averageBestsPerAthlete: athleteCount ? summary.droppedCount / athleteCount : 0,
+    mostImprovedAthletes,
+    biggestTimeDrops,
+    rankUps,
+  };
 }

@@ -1,68 +1,70 @@
-.breakdown.breakdown {
-  max-width: none;
-  margin: 0;
-  padding: 0;
-}
-.subtitle {
-  margin-top: 0.5rem;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-}
+.breakdown.breakdown { max-width: none; margin: 0; padding: 0; min-width: 0; }
 .breakdown h2 { white-space: normal; }
-.toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1.25rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--border);
-}
-.search.search { flex: 1 1 13rem; min-width: 0; width: auto; }
-.sort { display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.75rem; }
-.sort select {
-  max-width: 100%;
-  height: 44px;
-  padding: 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  color: var(--text-main);
-  background: var(--surface);
-  font: inherit;
-}
-.listHeading { display: flex; align-items: center; gap: 0.5rem; margin-top: 1.25rem; font-size: 0.875rem; }
-.listHeading span { color: var(--text-muted); font-size: 0.75rem; }
+.breakdown section + section { margin-top: 0; }
+.subtitle { margin-top: 0.5rem; color: var(--text-muted); font-size: 0.875rem; }
+.content { display: grid; gap: 1.5rem; }
+.overview, .feature, .panel, .rankBreakdown { min-width: 0; padding: 1.25rem; border: 1px solid var(--border); border-radius: 0.875rem; background: var(--surface); }
+.stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
+.stats > div { display: flex; flex-direction: column-reverse; gap: 0.25rem; }
+.stats dt { color: var(--text-muted); font-size: 0.75rem; }
+.stats dd { font-size: 1.75rem; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
 .note { margin: 0.5rem 0 1rem; color: var(--text-muted); font-size: 0.75rem; line-height: 1.6; }
-.items { border: 1px solid var(--border); border-radius: 0.625rem; overflow: hidden; }
-.item + .item { border-top: 1px solid var(--border); }
-.item > summary { padding: 0.875rem; min-height: 64px; }
-.item[open] > summary { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
-.item > summary:hover { background: var(--background-alt); }
-.athleteSummary { display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(0, 1fr) auto; gap: 0.75rem; align-items: center; }
-.eventSummary { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
-.identity { display: flex; align-items: center; min-width: 0; gap: 0.5rem; font-size: 0.875rem; overflow-wrap: anywhere; }
-.identity > svg { flex-shrink: 0; color: var(--text-muted); transition: transform 0.15s; }
-.item[open] > summary .identity > svg { transform: rotate(180deg); }
-.identity > span { min-width: 0; }
-.identity strong { font-weight: 600; }
-.identity strong small { white-space: nowrap; }
-.coverage { display: block; margin-top: 0.25rem; }
-.ranks { min-width: 0; }
-.metrics { display: grid; grid-template-columns: 2.5rem 3rem 6.5rem; align-items: center; gap: 0.625rem; }
-.metric { display: flex; flex-direction: column; align-items: flex-end; gap: 0.125rem; font-variant-numeric: tabular-nums; }
+.features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.feature h3 { font-size: 0.9375rem; }
+.featureList { margin: 0.875rem 0 0; padding: 0; list-style: none; }
+.featureList li { display: flex; align-items: center; gap: 0.625rem; height: 4.5rem; padding: 0.75rem 0; border-top: 1px solid var(--border); }
+.place { flex: 0 0 1rem; color: var(--text-muted); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
+.featureIdentity { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 0.25rem; font-size: 0.8125rem; overflow-wrap: anywhere; }
+.featureIdentity > a, .featureLine > a { font-weight: 600; }
+.featureIdentity > a, .featureLine > a { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.featureLine { display: flex; align-items: baseline; min-width: 0; gap: 0.25rem 0.375rem; }
+.featureLine > span { flex-shrink: 0; font-size: 0.6875rem; color: var(--text-muted); white-space: nowrap; }
+.featureValue { flex-shrink: 0; text-align: right; color: var(--success-text); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.featureValue small { display: block; margin-top: 0.25rem; }
+.rankTransition { display: inline-flex; flex-shrink: 0; align-items: center; gap: 0.25rem; color: var(--text-muted); font-size: 0.6875rem; }
+.swimRank { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; vertical-align: middle; }
+.unrankedIcon { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 50%; color: var(--text-muted); font-size: 0.625rem; }
+.reportHeading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.closeButton { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 36px; padding: 0.375rem 0.625rem; border: 1px solid var(--border); border-radius: 0.5rem; color: var(--text-muted); font-size: 0.75rem; }
+.closeButton:hover { background: var(--background-alt); color: var(--text-main); }
+.expandButton { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border); font-size: 0.75rem; color: var(--text-main); }
+.listHeading { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.875rem; }
+.listHeading span { color: var(--text-muted); font-size: 0.75rem; }
+.reportSelection { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.25rem; align-items: end; }
+.athleteSelection, .eventSelection { min-width: 0; }
+.athleteControls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 1rem; }
+.eventSelection > .reportSelect { margin-top: 1rem; }
+.athleteSearch { position: relative; min-width: 0; }
+.search.search { width: 100%; min-width: 0; }
+.reportSelect { width: 100%; min-width: 0; height: 44px; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--surface); color: var(--text-main); font: inherit; font-size: 0.875rem; text-overflow: ellipsis; }
+.reportSelect:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.reportSelect:disabled { opacity: 0.5; }
+.searchResults { position: absolute; top: calc(100% + 0.5rem); left: 0; right: 0; z-index: 5; max-height: 18rem; overflow: auto; border: 1px solid var(--border); border-radius: 0.625rem; background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 10%); }
+.searchResults ul { list-style: none; padding: 0; margin: 0; }
+.searchResults li + li { border-top: 1px solid var(--border); }
+.searchResults button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 44px; padding: 0.75rem; text-align: left; font-size: 0.875rem; }
+.searchResults button:hover, .searchResults button:focus-visible { background: var(--background-alt); }
+.searchResults button > svg { flex-shrink: 0; color: var(--text-muted); }
+.searchResults > .empty { padding: 1rem; }
+.selectedReport { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+.reportEmpty { margin-top: 1.25rem; color: var(--text-muted); font-size: 0.75rem; }
+.reportHeading h4 { font-size: 1rem; font-weight: 600; }
+.metric { display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem; font-variant-numeric: tabular-nums; }
 .metric strong { font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
 .metric small { white-space: nowrap; }
 [data-change=drop].metric, .raceTable [data-change=drop] { color: var(--success-text); }
 [data-change=add].metric, .raceTable [data-change=add] { color: var(--error-text); }
-.detail { padding: 0 0.875rem 0.875rem; }
-.detailHeading { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.75rem 0; color: var(--text-muted); font-size: 0.75rem; }
-.tableScroll { min-width: 0; max-width: 100%; overflow: auto; border: 1px solid var(--border); border-radius: 0.5rem; }
-.eventSummary + .detail { padding-top: 0.75rem; }
+.detailHeading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem 0; color: var(--text-muted); font-size: 0.75rem; }
+.eventPanel { min-width: 0; }
+.eventPanel .tableScroll { margin-top: 1rem; }
+.eventPanel h4 { font-size: 0.9375rem; font-weight: 600; }
+.reportMetrics { display: flex; gap: 2rem; margin-top: 1rem; flex-wrap: wrap; }
+.tableScroll { container-type: inline-size; min-width: 0; max-width: 100%; overflow: auto; border: 1px solid var(--border); border-radius: 0.5rem; }
 .tableScroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.raceTable { width: 100%; min-width: 560px; border-collapse: collapse; text-align: left; font-size: 0.75rem; }
+.raceTable { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.75rem; }
 .raceTable th, .raceTable td { padding: 0.5rem 0.625rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
 .raceTable thead th { font-size: 0.6875rem; font-weight: 500; background: var(--background-alt); color: var(--text-muted); white-space: nowrap; }
-.raceTable tbody th { min-width: 8rem; font-weight: 500; }
+.raceTable tbody th { font-weight: 500; }
 .raceTable tbody tr:last-child > * { border-bottom: 0; }
 .raceTable small { display: block; margin-top: 0.125rem; }
 .raceTable [data-change] small { color: inherit; opacity: 0.8; }
@@ -70,26 +72,27 @@
 .unavailable { color: var(--text-muted); font-size: 0.6875rem; }
 .rank { width: 2.5rem; }
 .mobileExtras { display: none; }
-@media (max-width: 850px) {
-  .athleteSummary { grid-template-columns: minmax(0, 1fr) auto; }
-  .ranks { grid-column: 1; grid-row: 2; }
-  .ranks:empty { display: none; }
-  .metrics { grid-column: 2; grid-row: 1 / 3; }
-}
-@media (max-width: 560px) {
-  .toolbar { align-items: stretch; }
-  .toolbar > [role="group"] { width: 100%; }
-  .search.search { flex-basis: 100%; }
-  .sort { flex: 1; justify-content: flex-end; }
-  .athleteSummary { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-  .eventSummary { flex-wrap: wrap; gap: 0.75rem; }
-  .identity { flex: 1 1 100%; }
-  .ranks { flex: 1; }
-  .metrics { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 0.25rem; }
-  .metric { align-items: flex-start; }
-  .detail { padding: 0 0.5rem 0.5rem; }
-  .detailHeading { flex-wrap: wrap; }
-  .raceTable { min-width: 0; table-layout: fixed; font-size: 0.6875rem; }
+.timeWithRank { display: inline-flex; align-items: center; gap: 0.25rem; }
+.compactIdentity { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem; }
+.raceTable .compactIdentity small { display: inline; margin: 0; white-space: nowrap; }
+.eventRaceTable { min-width: 20rem; table-layout: fixed; }
+.eventRaceTable .roundColumn { display: none; }
+.eventRaceTable th:first-child { width: 31%; }
+.eventRaceTable th:nth-child(3), .eventRaceTable th:nth-child(5) { width: 24%; }
+.eventRaceTable th:nth-child(4) { width: 21%; }
+.rankBreakdown > h3 { margin-bottom: 1.25rem; }
+.completionBars > div { grid-template-columns: 10rem minmax(0, 1fr) 2.5rem; }
+.completionBars svg { flex-shrink: 0; color: var(--accent); }
+.rankBreakdown > .expandButton { margin-top: 0.75rem; min-height: 44px; }
+.rankChips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.rankChips button { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 2rem; color: var(--text-main); font-size: 0.75rem; }
+.rankChips button > span { font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.rankChips button[aria-pressed=true] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.rankChips button:disabled { opacity: 0.38; filter: grayscale(1); }
+.resultCount { margin: 1rem 0 0.5rem; font-size: 0.75rem; color: var(--text-muted); }
+.empty { padding: 1rem 0; color: var(--text-muted); font-size: 0.8125rem; line-height: 1.6; }
+@container (max-width: 560px) {
+  .raceTable { table-layout: fixed; font-size: 0.6875rem; }
   .raceTable th, .raceTable td { padding: 0.5rem 0.25rem; }
   .raceTable thead th { white-space: normal; overflow-wrap: anywhere; font-size: 0.625rem; }
   .raceTable tbody th { min-width: 0; overflow-wrap: anywhere; }
@@ -102,5 +105,26 @@
   .mobileExtras { display: flex; align-items: center; gap: 0.25rem; margin-top: 0.25rem; color: var(--text-muted); font-size: 0.625rem; }
   .mobileExtras img { flex-shrink: 0; }
   .unavailable { white-space: normal; }
-
+  .eventRaceTable th:first-child { width: 31%; }
+  .eventRaceTable th:nth-child(3), .eventRaceTable th:nth-child(5) { width: 24%; }
+  .eventRaceTable th:nth-child(4) { width: 21%; }
+}
+@media (max-width: 1100px) {
+  .features { gap: 0.75rem; }
+  .feature { padding: 1rem; }
+}
+@media (max-width: 760px) {
+  .features { grid-template-columns: minmax(0, 1fr); }
+  .reportSelection { grid-template-columns: minmax(0, 1fr); }
+  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem 0.75rem; }
+  .stats dd { font-size: 1.5rem; }
+  .overview, .panel, .rankBreakdown { padding: 1rem; }
+}
+@media (max-width: 560px) {
+  .athleteControls { grid-template-columns: minmax(0, 1fr); }
+  .closeButton { min-height: 44px; }
+  .reportMetrics { gap: 1.5rem; }
+  .completionBars > div { grid-template-columns: 8.75rem minmax(0, 1fr) 2rem; gap: 0.5rem; }
+  .rankChips { gap: 0.375rem; }
+  .rankChips button { padding: 0.5rem 0.625rem; }
 }

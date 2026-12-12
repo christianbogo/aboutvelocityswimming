@@ -1799,27 +1799,6 @@ export type Database = {
         }[]
       }
       has_account_password: { Args: never; Returns: boolean }
-      ies_meet_event_rows: {
-        Args: { meet_id: string }
-        Returns: {
-          age_group: string
-          course: string
-          event: string
-          event_key: string
-          event_number: number
-          gender: string
-          id: string
-          relay: boolean
-          round: string
-          status: string
-          team: string
-          time: number
-        }[]
-      }
-      ies_meet_navigation_query: {
-        Args: { input: Json; query_kind: string }
-        Returns: Json
-      }
       ies_my_times: { Args: { input?: Json }; Returns: Json }
       ies_my_times_all_time: { Args: { input?: Json }; Returns: Json }
       ies_my_times_bests: { Args: { input?: Json }; Returns: Json }

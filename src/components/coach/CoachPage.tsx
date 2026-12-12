@@ -116,11 +116,9 @@ function CoachWorkspace({ meets }: { meets: CoachMeet[] }) {
     {pastId ? <>
       {team.error && <p role="alert" className={styles.warning}>{team.error} <button onClick={team.retry}>Retry meet history</button></p>}
       {team.data ? team.data.meets.some(item => item.id === pastId) ? <PastMeetBreakdown
-        initial={team.data} meetId={pastId} expanded={expanded} onExpandedChange={athlete => updateSelection({ athlete })}
-        view={selection.breakdownView} onViewChange={breakdownView => updateSelection({ breakdownView, search: "" })}
+        initial={team.data} meetId={pastId} expanded={expanded} onExpandedChange={(athlete, name) => updateSelection({ athlete, ...(athlete ? { expandedEvent: null } : {}), ...(name === undefined ? {} : { search: name }) })}
         search={search} onSearchChange={search => updateSelection({ search })}
-        athleteSort={selection.athleteSort} onAthleteSortChange={athleteSort => updateSelection({ athleteSort })}
-        expandedEvent={selection.expandedEvent} onExpandedEventChange={expandedEvent => updateSelection({ expandedEvent })}
+        expandedEvent={selection.expandedEvent} onExpandedEventChange={expandedEvent => updateSelection({ expandedEvent, ...(expandedEvent ? { athlete: null } : {}) })}
       /> : <p role="status">This meet breakdown is unavailable. Choose another meet.</p> : !team.error && <p role="status">Loading meet history…</p>}
     </> : selectedMeet?.state === "scheduled" ? <section className={styles.meetHeading}>
       <div><h2>{selectedMeet.name}</h2><p>{date(selectedMeet.startDate)} – {date(selectedMeet.endDate)} · {selectedMeet.location}</p>
