@@ -14,12 +14,19 @@ import { pointsForRank } from "./rank-points";
 import { useTeamData } from "./use-team-data";
 import { useStandards } from "./use-standards";
 import { athleteHref, Counts, SwimList } from "./TeamReportParts";
+import SeasonTrends from "./SeasonTrends";
 import s from "./TeamPage.module.css";
 
 export default function TeamPage() {
   const standards = useStandards(true, false);
   const team = useTeamData();
   const [view, setView] = useState("Season Progress");
+  const countsKey =
+    view === "Season Progress"
+      ? "seasonCounts"
+      : view === "Competitive Profile"
+        ? "profileCounts"
+        : "counts";
   const data = team.data;
   const overview = useMemo(
     () => (data ? buildTeamOverview(data, standards.sets) : null),
@@ -48,7 +55,7 @@ export default function TeamPage() {
         data &&
         !(standards.error && !standards.sets.length) && (
           <>
-            <section aria-labelledby="team-ranks">
+            <section className={s.ranks} aria-labelledby="team-ranks">
               <div className={s.sectionHeading}>
                 <h1 id="team-ranks">Rank Counts</h1>
                 <div
@@ -78,16 +85,37 @@ export default function TeamPage() {
                     ? `Best rank earned per event and course since September 1, ${data.seasonStart.slice(0, 4)}. Ranks use age on the swim date.`
                     : "Career-best times scored against each training group’s age standard. Each ranked event and course counts once; unranked times are excluded."}
               </p>
-              {view !== "Competitive Profile" && (
-                <p className={s.scoringNote}>
-                  Athletes ranked by points:{" "}
-                  {motivationalRanks
-                    .map((rank) => `${rank.name} ${pointsForRank(rank.tier)}`)
-                    .join(" · ")}
-                  .
-                </p>
-              )}
-              {view === "Competitive Profile" ? (
+              <p className={s.scoringNote}>
+                Athletes ranked by points:{" "}
+                {motivationalRanks
+                  .map((rank) => `${rank.name} ${pointsForRank(rank.tier)}`)
+                  .join(" · ")}
+                .
+              </p>
+              <div className={s.rankLabels} aria-hidden="true">
+                <span />
+                <span className={s.counts}>
+                  {motivationalRanks.map((rank) => (
+                    <span key={rank.tier}>{rank.name}</span>
+                  ))}
+                </span>
+              </div>
+              <div className={s.groups}>
+                <RankGroup
+                  group={overview.wholeTeam}
+                  countsKey={countsKey}
+                  wholeTeam
+                />
+                {view !== "Competitive Profile" &&
+                  overview.groups.map((group) => (
+                    <RankGroup
+                      key={group.name}
+                      group={group}
+                      countsKey={countsKey}
+                    />
+                  ))}
+              </div>
+              {view === "Competitive Profile" && (
                 <>
                   <div className={s.profiles}>
                     {overview.groups.map((group) => (
@@ -104,86 +132,9 @@ export default function TeamPage() {
                     standards current on {data.asOf}.
                   </p>
                 </>
-              ) : (
-                <>
-                  <div className={s.rankLabels} aria-hidden="true">
-                    <span />
-                    {motivationalRanks.map((rank) => (
-                      <span key={rank.tier}>{rank.name}</span>
-                    ))}
-                  </div>
-                  <div className={s.groups}>
-                    {overview.groups.map((group) => (
-                      <details key={group.name} className={s.group}>
-                        <summary>
-                          <span className={s.groupName}>
-                            <ChevronDown size={16} />
-                            <strong>{group.name}</strong>
-                            <small>{group.roster.length}</small>
-                          </span>
-                          <Counts
-                            counts={
-                              view === "Season Progress"
-                                ? group.seasonCounts
-                                : group.counts
-                            }
-                          />
-                        </summary>
-                        <div className={s.roster}>
-                          {group.roster.length ? (
-                            rankTeamRoster(
-                              group.roster,
-                              view === "Season Progress",
-                            ).map((member) => (
-                              <div key={member.id} className={s.rosterRow}>
-                                <div className={s.memberInfo}>
-                                  <span
-                                    className={s.memberPlace}
-                                    aria-label={`Place ${member.place}`}
-                                  >
-                                    #{member.place}
-                                  </span>
-                                  <span>
-                                    {member.athleteId ? (
-                                      <Link
-                                        href={athleteHref(member.athleteId)}
-                                      >
-                                        {member.name}
-                                      </Link>
-                                    ) : (
-                                      <>
-                                        {member.name}
-                                        <small>Not linked to Times</small>
-                                      </>
-                                    )}
-                                  </span>
-                                  <span className={s.memberPoints}>
-                                    {member.points.toLocaleString("en-US")}{" "}
-                                    <small>pts</small>
-                                  </span>
-                                </div>
-                                <Counts
-                                  showIcons={false}
-                                  counts={
-                                    view === "Season Progress"
-                                      ? member.seasonCounts
-                                      : member.counts
-                                  }
-                                />
-                              </div>
-                            ))
-                          ) : (
-                            <p className={s.empty}>
-                              No athletes in this group.
-                            </p>
-                          )}
-                        </div>
-                      </details>
-                    ))}
-                  </div>
-                </>
               )}
             </section>
+            <SeasonTrends data={data} sets={standards.sets} />
             <section aria-labelledby="team-highlights">
               <h2 id="team-highlights">Athlete Highlights</h2>
               <div className={s.leaders}>
@@ -224,6 +175,76 @@ export default function TeamPage() {
         )
       )}
     </main>
+  );
+}
+
+function RankGroup({
+  group,
+  countsKey,
+  wholeTeam = false,
+}: {
+  group: ReturnType<typeof buildTeamOverview>["wholeTeam"];
+  countsKey: "counts" | "seasonCounts" | "profileCounts";
+  wholeTeam?: boolean;
+}) {
+  return (
+    <details className={s.group}>
+      <summary className={wholeTeam ? s.wholeTeam : undefined}>
+        <span className={s.groupName}>
+          <ChevronDown size={16} />
+          <strong>{group.name}</strong>
+          <small>
+            {group.roster.length}
+            {wholeTeam &&
+              (group.roster.length === 1 ? " athlete" : " athletes")}
+          </small>
+        </span>
+        <Counts
+          counts={
+            countsKey === "profileCounts"
+              ? group.profile.counts
+              : group[countsKey]
+          }
+        />
+      </summary>
+      <div className={s.roster}>
+        {group.roster.length ? (
+          rankTeamRoster(group.roster, countsKey).map((member) => (
+            <div key={member.id} className={s.rosterRow}>
+              <div className={s.memberInfo}>
+                <span
+                  className={s.memberPlace}
+                  aria-label={`Place ${member.place}`}
+                >
+                  #{member.place}
+                </span>
+                <span>
+                  {member.athleteId ? (
+                    <Link href={athleteHref(member.athleteId)}>
+                      {member.name}
+                    </Link>
+                  ) : (
+                    member.name
+                  )}
+                  {wholeTeam && <small>{member.group}</small>}
+                  {!member.athleteId && <small>Not linked to Times</small>}
+                </span>
+                <span className={s.memberPoints}>
+                  {member.points.toLocaleString("en-US")} <small>pts</small>
+                </span>
+              </div>
+              <Counts showIcons={false} counts={member[countsKey]} />
+            </div>
+          ))
+        ) : (
+          <p className={s.empty}>
+            {wholeTeam
+              ? "No athletes on the team."
+              : "No athletes in this group."}
+          </p>
+        )}
+      </div>
+    </details>
   );
 }
 
@@ -285,7 +306,9 @@ function RankDistribution({
           </div>
         </>
       ) : (
-        <p className={s.empty}>No ranked event bests for linked athletes yet.</p>
+        <p className={s.empty}>
+          No ranked event bests for linked athletes yet.
+        </p>
       )}
     </article>
   );

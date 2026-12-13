@@ -133,6 +133,63 @@ export function bestRankRaces(races: Race[], sets: StandardSet[]) {
   return [...bests.values()];
 }
 
+export type SeasonSnapshot = {
+  date: string;
+  counts: RankCounts;
+  points: number;
+  total: number;
+};
+
+/** End-of-day standings, with each event/course moving up through the tiers. */
+export function seasonTimeline(
+  { seasonStart, seasonSwims, asOf }: TeamData,
+  sets: StandardSet[],
+  roster: TeamMember[],
+) {
+  const ids = new Set(roster.map((member) => member.athleteId).filter(Boolean));
+  const races = seasonSwims
+    .filter((race) => {
+      const date = race.date.slice(0, 10);
+      return (
+        ids.has(race.athleteId) &&
+        eligibleTeamRace(race) &&
+        date >= seasonStart &&
+        date <= asOf &&
+        Number.isFinite(Date.parse(date))
+      );
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const best = new Map<string, number>();
+  const counts = addCounts([]);
+  const snapshots: SeasonSnapshot[] = [];
+  function record(date: string) {
+    snapshots.push({
+      date,
+      counts: { ...counts },
+      points: pointsForCounts(counts),
+      total: best.size,
+    });
+  }
+  let day = seasonStart;
+  for (const race of races) {
+    const key = raceKey(race);
+    const previous = best.get(key) ?? -1;
+    const next = rankLevel(race, sets);
+    if (next <= previous) continue;
+    const date = race.date.slice(0, 10);
+    if (date !== day) {
+      record(day);
+      day = date;
+    }
+    if (previous >= 0) counts[motivationalRanks[previous].tier]--;
+    counts[motivationalRanks[next].tier]++;
+    best.set(key, next);
+  }
+  record(day);
+  if (day !== asOf) record(asOf);
+  return snapshots;
+}
+
 /** Count destination ranks per event, so promotions cannot cancel other additions. */
 export function rankAdditionRaces(
   before: Race[],
@@ -220,11 +277,41 @@ export function competitiveProfile(
       >
     )[group],
   }));
-  const counts = countRanks(bests, profileSets);
+  // Keep the individual scores so the whole team can use each group's cuts.
+  const byAthlete = new Map<string, RankCounts>();
+  for (const race of bests) {
+    const result = motivationalRankForRace(race, profileSets);
+    if (!result) continue;
+    const counts = byAthlete.get(race.athleteId) ?? addCounts([]);
+    counts[result.rank.tier]++;
+    byAthlete.set(race.athleteId, counts);
+  }
+  const counts = addCounts([...byAthlete.values()]);
   return {
     counts,
+    byAthlete,
     total: bests.length,
     unranked: bests.length - Object.values(counts).reduce((a, b) => a + b, 0),
+  };
+}
+
+/** Count each Times athlete once, keeping every unlinked registration. */
+export function uniqueAthletes<T extends TeamMember>(members: T[]) {
+  const seen = new Set<string>();
+  return members.filter(({ athleteId }) => {
+    if (!athleteId) return true;
+    if (seen.has(athleteId)) return false;
+    seen.add(athleteId);
+    return true;
+  });
+}
+
+function rosterTotals(
+  roster: { counts: RankCounts; seasonCounts: RankCounts }[],
+) {
+  return {
+    counts: addCounts(roster.map((member) => member.counts)),
+    seasonCounts: addCounts(roster.map((member) => member.seasonCounts)),
   };
 }
 
@@ -250,45 +337,35 @@ export function buildTeamOverview(data: TeamData, sets: StandardSet[]) {
     };
   });
   const groups = competitiveGroups.map((name) => {
-    const roster = members.filter((member) => member.group === name);
-    // A duplicated registration link must never inflate the team's rank totals.
-    const ids = new Set(
-      roster.map((member) => member.athleteId).filter(Boolean),
+    const registrations = members.filter((member) => member.group === name);
+    const unique = uniqueAthletes(registrations);
+    const { byAthlete, ...profile } = competitiveProfile(
+      unique.flatMap((member) => member.bests),
+      name,
+      sets,
+      data.asOf,
     );
     return {
       name,
-      roster,
-      profile: competitiveProfile(
-        data.bests.filter((race) => ids.has(race.athleteId)),
-        name,
-        sets,
-        data.asOf,
-      ),
-      seasonCounts: countRanks(
-        bestRankRaces(
-          data.seasonSwims.filter((race) => ids.has(race.athleteId)),
-          sets,
-        ),
-        sets,
-      ),
-      counts: countRanks(
-        data.bests.filter((race) => ids.has(race.athleteId)),
-        sets,
-      ),
+      roster: registrations.map((member) => ({
+        ...member,
+        profileCounts: byAthlete.get(member.athleteId ?? "") ?? {},
+      })),
+      profile,
+      ...rosterTotals(unique),
     };
   });
-  const seen = new Set<string>();
-  const leaders = members
-    .filter((member) => {
-      if (
-        !member.athleteId ||
-        !member.bests.length ||
-        seen.has(member.athleteId)
-      )
-        return false;
-      seen.add(member.athleteId);
-      return true;
-    })
+  const roster = uniqueAthletes(groups.flatMap((group) => group.roster));
+  const wholeTeam = {
+    name: "Whole Team",
+    roster,
+    ...rosterTotals(roster),
+    profile: {
+      counts: addCounts(roster.map((member) => member.profileCounts)),
+    },
+  };
+  const leaders = roster
+    .filter((member) => member.athleteId && member.bests.length)
     .sort((a, b) => {
       for (const { tier } of [...motivationalRanks].reverse()) {
         if (a.counts[tier] !== b.counts[tier])
@@ -300,7 +377,7 @@ export function buildTeamOverview(data: TeamData, sets: StandardSet[]) {
       );
     })
     .slice(0, 3);
-  return { groups, leaders };
+  return { wholeTeam, groups, leaders };
 }
 
 export function buildTeamMeet(
@@ -336,17 +413,13 @@ export function buildTeamMeet(
 
 /** Equal scores share a place; names and IDs give ties a stable display order. */
 export function rankTeamRoster<
-  T extends {
-    id: string;
-    name: string;
-    counts: RankCounts;
-    seasonCounts: RankCounts;
-  },
->(roster: T[], season: boolean) {
+  K extends string,
+  T extends { id: string; name: string } & Record<K, RankCounts>,
+>(roster: T[], countsKey: K) {
   const ranked = roster
     .map((member) => ({
       ...member,
-      points: pointsForCounts(season ? member.seasonCounts : member.counts),
+      points: pointsForCounts(member[countsKey]),
     }))
     .sort(
       (a, b) =>

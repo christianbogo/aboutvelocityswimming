@@ -305,12 +305,21 @@ try {
     1,
   );
   assert.equal(await page.locator("main[aria-label=Team] article").count(), 3);
+  const wholeTeam = page.locator("details").filter({
+    has: page.locator("summary", { hasText: "Whole Team" }),
+  });
+  await wholeTeam.locator("summary").click();
+  for (const { name } of athletes) {
+    await wholeTeam.getByRole("link", { name: `${name} Teamcheck` }).waitFor();
+  }
+  await wholeTeam.getByText("Unlinked Teamcheck").waitFor();
+  await wholeTeam.locator("summary").click();
   const group = page
     .locator("main[aria-label=Team] details")
     .filter({ has: page.locator(":scope > summary", { hasText: "Prep" }) })
     .first();
   await group.locator(":scope > summary").click();
-  await page.getByText("Unlinked Teamcheck", { exact: false }).waitFor();
+  await group.getByText("Unlinked Teamcheck", { exact: false }).waitFor();
   assert.equal(
     await page
       .getByRole("link", { name: "Avery Teamcheck" })

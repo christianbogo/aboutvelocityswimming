@@ -39,6 +39,13 @@
 .meetAthlete + .meetAthlete {
   border-top: 1px solid var(--border);
 }
+.wholeTeam {
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+.wholeTeam .groupName svg {
+  color: var(--accent);
+}
+.rankLabels,
 .group > summary,
 .meetAthlete > summary,
 .rosterRow {
@@ -60,6 +67,10 @@
 .page select:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 3px;
+}
+.group > summary:focus-visible {
+  outline-color: var(--accent);
+  outline-offset: -3px;
 }
 .groupName {
   display: flex;
@@ -93,11 +104,17 @@
   font-size: 14px;
   font-weight: 650;
 }
+.ranks {
+  container: team-ranks / inline-size;
+}
+@container team-ranks (max-width: 800px) {
+  .group > summary .count {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
 .rankLabels {
-  display: grid;
-  grid-template-columns: minmax(170px, 1fr) repeat(6, minmax(0, 0.25fr));
-  padding: 0 20px 10px;
-  gap: 8px;
+  padding: 0 21px 10px;
   color: var(--text-muted);
   font-size: 10px;
   text-align: center;
@@ -271,6 +288,22 @@
     padding: 13px;
   }
 }
+@container team-ranks (max-width: 640px) {
+  .rankLabels {
+    display: none;
+  }
+  .group > summary,
+  .rosterRow {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 16px;
+  }
+  .sectionHeading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+}
 @media (max-width: 760px) {
   .page {
     padding: 20px 14px 60px;
@@ -286,12 +319,7 @@
     flex-direction: row;
     gap: 7px;
   }
-  .rankLabels {
-    display: none;
-  }
-  .group > summary,
-  .meetAthlete > summary,
-  .rosterRow {
+  .meetAthlete > summary {
     grid-template-columns: 1fr;
     gap: 14px;
     padding: 16px;
@@ -367,6 +395,7 @@
 .profiles {
   display: grid;
   gap: 14px;
+  margin-top: 14px;
 }
 .profile {
   padding: 20px;

@@ -6,6 +6,7 @@ import {
   countRanks,
   rankChanges,
   rankTeamRoster,
+  seasonTimeline,
   teamBests,
   type TeamData,
   type RankCounts,
@@ -14,60 +15,8 @@ import {
   pointsForCounts,
   pointsForRank,
 } from "@/components/collection/rank-points";
-import type { Race } from "@/components/collection/times-data";
-import type { StandardSet } from "@/features/swim-resources/types/schema";
+import { sets, swim, tiers } from "./team-fixtures";
 
-const tiers = ["B", "BB", "A", "AA", "AAA", "AAAA"];
-const sets: StandardSet[] = [
-  {
-    id: "standard",
-    name: "Motivational",
-    governingBody: "USA_Swimming",
-    category: "motivational",
-    standardType: "age-group",
-    seasonYears: "2025–2028",
-    effectiveDate: "2025-01-01",
-    expirationDate: "2028-12-31",
-    cuts: Object.fromEntries(
-      ["SCY", "LCM"].map((course) => [
-        course,
-        {
-          F: {
-            "13-14": {
-              [`100_FR_${course}`]: {
-                cutsByTier: tiers.map((tierName, index) => ({
-                  tierName,
-                  timeMs: 100000 - index * 10000,
-                  timeDisplay: "",
-                })),
-              },
-            },
-          },
-        },
-      ]),
-    ),
-  },
-];
-function swim(id: string, time: number, overrides: Partial<Race> = {}): Race {
-  return {
-    id,
-    time,
-    athleteId: "one",
-    date: "2026-11-01",
-    event: "100_FR",
-    course: "SCY",
-    status: "OK",
-    round: "F",
-    team: "velocity-swimming",
-    gender: "F",
-    ageAtSwim: 14,
-    official: true,
-    relay: false,
-    meetId: "meet",
-    meet: "Meet",
-    ...overrides,
-  };
-}
 describe("Team ranks", () => {
   it("counts one highest rank per best event/course, excluding ineligible results", () => {
     const races = [
@@ -131,6 +80,8 @@ describe("Team ranks", () => {
         { id: "a", name: "A", group: "Prep", athleteId: "one" },
         { id: "duplicate", name: "Duplicate", group: "Prep", athleteId: "one" },
         { id: "unlinked", name: "Unlinked", group: "Prep", athleteId: null },
+        { id: "another", name: "Another", group: "Juniors", athleteId: null },
+        { id: "repeat", name: "Repeat", group: "Seniors", athleteId: "one" },
         ...["two", "three", "four"].map((id) => ({
           id,
           name: id,
@@ -150,6 +101,30 @@ describe("Team ranks", () => {
       swims: [],
     };
     const result = buildTeamOverview(data, sets);
+    expect(result.wholeTeam.roster.map((member) => member.id)).toEqual([
+      "a",
+      "unlinked",
+      "another",
+      "two",
+      "three",
+      "four",
+    ]);
+    expect(result.wholeTeam.counts).toEqual({
+      B: 1,
+      BB: 0,
+      A: 0,
+      AA: 1,
+      AAA: 1,
+      AAAA: 1,
+    });
+    expect(result.wholeTeam.seasonCounts).toEqual({
+      B: 0,
+      BB: 1,
+      A: 0,
+      AA: 0,
+      AAA: 0,
+      AAAA: 0,
+    });
     expect(result.groups[0].roster).toHaveLength(3);
     expect(result.groups[0].counts.B).toBe(1);
     expect(result.groups[0].seasonCounts.BB).toBe(1);
@@ -164,6 +139,84 @@ describe("Team ranks", () => {
       "Juniors",
       "Seniors",
     ]);
+  });
+});
+
+describe("Season timeline", () => {
+  const data: TeamData = {
+    seasonStart: "2026-09-01",
+    asOf: "2026-11-27",
+    roster: [
+      { id: "a", name: "A", group: "Prep", athleteId: "one" },
+      { id: "dup", name: "Also A", group: "Prep", athleteId: "one" },
+      { id: "b", name: "B", group: "Juniors", athleteId: "two" },
+      { id: "c", name: "C", group: "Juniors", athleteId: null },
+    ],
+    seasonSwims: [
+      swim("final", 65000),
+      swim("first", 95000, { date: "2026-09-01" }),
+      swim("prelim", 85000),
+      swim("long", 75000, { course: "LCM" }),
+      swim("second", 85000, { athleteId: "two", date: "2026-11-27" }),
+    ],
+    bests: [],
+    meet: null,
+    meets: [],
+    before: [],
+    swims: [],
+  };
+
+  it("moves promoted events once per day and matches team, group and athlete standings", () => {
+    const { wholeTeam, groups } = buildTeamOverview(data, sets);
+    expect(seasonTimeline(data, sets, data.roster)).toMatchObject([
+      { date: data.seasonStart, total: 1, points: 1, counts: { B: 1 } },
+      {
+        date: "2026-11-01",
+        total: 2,
+        points: 15,
+        counts: { B: 0, BB: 0, A: 1, AA: 1 },
+      },
+      { date: data.asOf, total: 3, points: 17, counts: wholeTeam.seasonCounts },
+    ]);
+    for (const group of groups)
+      expect(seasonTimeline(data, sets, group.roster).at(-1)?.counts).toEqual(
+        group.seasonCounts,
+      );
+    for (const athlete of wholeTeam.roster)
+      expect(seasonTimeline(data, sets, [athlete]).at(-1)?.counts).toEqual(
+        athlete.seasonCounts,
+      );
+  });
+
+  it("ignores ineligible results and preserves a higher rank across birthdays", () => {
+    const cuts = structuredClone(sets);
+    cuts[0].cuts.SCY!.F!["15-16"] = {
+      "100_FR_SCY": {
+        cutsByTier: [{ tierName: "B", timeMs: 60000, timeDisplay: "" }],
+      },
+    };
+    const seasonSwims = [
+      swim("early", 40000, { date: "2026-08-31" }),
+      swim("future", 40000, { date: "2026-11-28" }),
+      swim("visitor", 40000, { athleteId: "other" }),
+      swim("flag", 40000, { moderationStatus: "flagged" }),
+      swim("unranked", 110000, { course: "LCM" }),
+      swim("younger", 65000),
+      swim("older", 59000, { date: "2026-11-02", ageAtSwim: 15 }),
+    ];
+    expect(
+      seasonTimeline({ ...data, seasonSwims }, cuts, data.roster),
+    ).toMatchObject([
+      { date: data.seasonStart, total: 0, points: 0 },
+      { date: "2026-11-01", total: 1, points: 10, counts: { AA: 1 } },
+      { date: data.asOf, total: 1, points: 10, counts: { AA: 1 } },
+    ]);
+  });
+
+  it("returns a single zero snapshot for an empty opening day", () => {
+    expect(
+      seasonTimeline({ ...data, asOf: data.seasonStart }, sets, []),
+    ).toMatchObject([{ date: data.seasonStart, total: 0, points: 0 }]);
   });
 });
 
@@ -268,7 +321,7 @@ it("ranks a group's athletes by the selected view's points and shares places for
     { id: "empty", name: "No results", counts: {}, seasonCounts: {} },
   ];
   expect(
-    rankTeamRoster(roster, false).map(({ id, points, place }) => ({
+    rankTeamRoster(roster, "counts").map(({ id, points, place }) => ({
       id,
       points,
       place,
@@ -280,7 +333,7 @@ it("ranks a group's athletes by the selected view's points and shares places for
     { id: "empty", points: 0, place: 4 },
   ]);
   expect(
-    rankTeamRoster(roster, true).map(({ id, points, place }) => ({
+    rankTeamRoster(roster, "seasonCounts").map(({ id, points, place }) => ({
       id,
       points,
       place,
