@@ -15,17 +15,64 @@ function rows(swims: CoachSwim[], definition = meet, people = [athlete]) {
 }
 
 describe("Coach report text", () => {
-  it("exports an athlete's full qualification, close and bonus options in compact text", () => {
+  it("copies the complete Washington Open breakdown in message-ready order", () => {
+    const times = {
+      "100_BR_SCY": 66340, "100_BR_LCM": 80150, "100_FR_SCY": 54260, "100_FR_LCM": 64420,
+      "50_BR_SCY": 30520, "50_BR_LCM": 34650, "50_FR_SCY": 24860, "50_FR_LCM": 28060,
+      "200_IM_SCY": 135590, "200_BR_SCY": 151660, "200_FR_SCY": 122260, "50_FL_SCY": 28420,
+      "100_FL_SCY": 65450, "100_BK_SCY": 72180, "50_BK_SCY": 34790,
+    };
+    const swims = Object.entries(times).map(([code, ms]) => swim(code, ms, { id: code, gender: "M" }));
+    const [row] = rows(swims, meet, [{ ...athlete, gender: "M", name: "Alex Example" }]);
+    expect(formatAthleteReport(meet, row, options)).toBe(`Alex Example (Men) · 2027 WASHINGTON OPEN · Jan 14-17, 2027
+2 qualified · 2 near qualifying · 11 bonus options
+
+QUALIFIED EVENTS (2)
+100 Breast
+✓ SCY: 1:06.34 / 1:10.00 — 3.66 under (5.23%)
+× LCM: 1:20.15 / 1:18.00 — 2.15 away (2.76%)
+100 Free
+✓ SCY: 54.26 / 55.00 — 0.74 under (1.35%)
+× LCM: 1:04.42 / 59.00 — 5.42 away (9.19%)
+
+CLOSE TO QUALIFYING (2)
+Within 3% of the qualifying standard
+50 Breast
+SCY: 30.52 / 30.50 — 0.02 away (0.07%)
+LCM: 34.65 / 34.00 — 0.65 away (1.91%)
+50 Free
+SCY: 24.86 / 24.50 — 0.36 away (1.47%)
+LCM: 28.06 / 27.00 — 1.06 away (3.93%)
+
+BONUS OPTIONS (11)
+Choose up to 3
+• 50 Breast — 30.52
+• 50 Free — 24.86
+• 200 IM — 2:15.59
+• 200 Breast — 2:31.66
+• 200 Free — 2:02.26
+• 50 Fly — 28.42
+• 100 Fly — 1:05.45
+• 100 Back — 1:12.18
+• 50 Back — 34.79
+• 200 Back — NT
+• 200 Fly — NT
+
+All bonus times are SCY.
+
+ENTRY INFORMATION
+• Maximum 3 individual events per day.
+• NT is permitted for eligible bonus events.
+• Bonus options are not confirmed entries.`);
+  });
+  it("keeps missing courses unmarked and leaves report metadata out of individual copies", () => {
     const row = rows([swim("50_FR_SCY", 25000), swim("100_FR_SCY", 60000)])[0];
     const text = formatAthleteReport(meet, row, options);
-    expect(text).toContain("Alice Example (Women) - athlete breakdown");
-    expect(text).toContain("50 free: 25.00 SCY; cut 26.50 SCY");
-    expect(text).toContain("Close to qualifying (within 3%)");
-    expect(text).toContain("100 free: 1:00.00 SCY; cut 59.00 SCY; +1.00 (1.69%) to cut");
-    expect(text).toContain("Bonus options (choose up to 3)");
-    expect(text).toContain("NT (no time)");
-    expect(text).toContain("Report as of Dec 1, 2026, 12:00 PM Pacific");
-    expect(text).toContain("Latest recorded swim: Nov 14, 2026");
+    expect(text).toContain("Alice Example (Women) · 2027 WASHINGTON OPEN");
+    expect(text).toContain("50 Free\n✓ SCY: 25.00 / 26.50 — 1.50 under (5.66%)\nLCM: NT / 30.00");
+    expect(text).toContain("100 Free\nSCY: 1:00.00 / 59.00 — 1.00 away (1.69%)");
+    expect(text).not.toContain("Report as of");
+    expect(text).not.toContain("Latest recorded swim");
     expect(text).not.toContain("Fall Meet");
     expect(text).not.toContain("wa-open-27-announcement.pdf");
     expect(text).not.toContain("under cut");
@@ -36,8 +83,16 @@ describe("Coach report text", () => {
   });
   it("preserves an alternate distance and course instead of relabeling a meter time", () => {
     const text = formatAthleteReport(meet, rows([swim("800_FR_LCM", 615250)])[0], options);
-    expect(text).toContain("1000 free: 10:15.25 LCM (800m free); cut 10:20.00 LCM");
+    expect(text).toContain("1000 Free\nSCY: NT / 11:30.00\n✓ LCM (800m free): 10:15.25 / 10:20.00");
     expect(text).not.toContain("10:15.25 SCY");
+  });
+  it("labels mixed bonus courses individually and omits course claims when all are NT", () => {
+    const qualifying = swim("50_FR_SCY", 25000);
+    const mixed = formatAthleteReport(meet, rows([qualifying, swim("100_FR_SCY", 60000), swim("200_FR_LCM", 165000)])[0], options);
+    expect(mixed).toContain("• 100 Free — 1:00.00 SCY");
+    expect(mixed).toContain("• 200 Free — 2:45.00 LCM");
+    expect(mixed).not.toContain("All bonus times");
+    expect(formatAthleteReport(meet, rows([qualifying])[0], options)).not.toContain("All bonus times");
   });
   it("includes exact-cut qualifiers and excludes them from bonus reports", () => {
     const result = rows([swim("50_FR_SCY", 26500)]);
@@ -53,6 +108,9 @@ describe("Coach report text", () => {
     expect(formatGroupReport(meet, result, "close", options)).toContain("Alice Example");
     expect(formatGroupReport(meet, result, "close", { ...options, closePercent: 1 })).not.toContain("Alice Example");
     expect(formatGroupReport(meet, result, "close", { ...options, closePercent: 1 })).toContain("0 swimmers");
+    const narrow = formatAthleteReport(meet, result[0], { ...options, closePercent: 1 });
+    expect(narrow).toContain("0 qualified · 0 near qualifying · 0 bonus options");
+    expect(narrow).not.toContain("CLOSE TO QUALIFYING");
   });
   it("excludes swimmers already in by default and includes them when requested", () => {
     const people = [athlete, { ...athlete, id: "b", athleteId: "b", name: "Still Chasing" }];
@@ -66,12 +124,12 @@ describe("Coach report text", () => {
     const everyone = formatGroupReport(meet, result, "close", { ...options, includeAlreadyIn: true });
     expect(everyone).toContain("Still Chasing");
     expect(everyone).toContain("Alice Example");
-    expect(formatAthleteReport(meet, result[0], options)).toContain("100 free: 1:00.00 SCY");
+    expect(formatAthleteReport(meet, result[0], options)).toContain("100 Free\nSCY: 1:00.00");
   });
-  it("includes the other course's actual time, cut and signed gap in copied details", () => {
+  it("marks an exact cut as qualifying and shows the other course's gap", () => {
     const result = rows([swim("50_FR_SCY", 26500), swim("50_FR_LCM", 30600)]);
     const text = formatAthleteReport(meet, result[0], options);
-    expect(text).toContain("26.50 SCY; cut 26.50 SCY; 30.60 LCM; cut 30.00 LCM; +0.60 (+2.00%)");
+    expect(text).toContain("✓ SCY: 26.50 / 26.50 — at standard (0.00%)\n× LCM: 30.60 / 30.00 — 0.60 away (2.00%)");
   });
   it("groups the full meet by athlete without empty athlete sections", () => {
     const people = [athlete, { ...athlete, id: "b", athleteId: "b", name: "Bob Example", gender: "M" as const }];
@@ -150,22 +208,25 @@ describe("Coach report text", () => {
   });
   it("distinguishes maximum-time eligibility, close to dequalifying, and dequalified swimmers", () => {
     const definition: MeetDefinition = {
-      ...meet, name: "Maximum-time meet", rules: { ...meet.rules, qualificationMode: "maximum", estimatedEntryTimes: true, bonusLimit: 0, meetIndividualLimit: 8 },
+      ...meet, name: "Maximum-time meet", rules: { ...meet.rules, qualificationMode: "maximum", estimatedEntryTimes: true, bonusLimit: 0, meetIndividualLimit: 8, dailyIndividualLimits: { "2027-01-14": 2 } },
       events: [{ id: "50-free", label: "50 free", day: "2027-01-14", distance: 50, bonusAllowed: false, entryEventCodes: ["50_FR_SCY"], cuts: [{ gender: "F", eventCode: "50_FR_SCY", timeMs: 26500 }] }],
     };
     const close = rows([swim("50_FR_SCY", 27000)], definition);
     const text = formatAthleteReport(definition, close[0], options);
-    expect(text).toContain("Eligible events");
-    expect(text).toContain("entry 27.00 SCY");
-    expect(text).toContain("Close to dequalifying (within 3%)");
+    expect(text).toContain("ELIGIBLE EVENTS (1)");
+    expect(text).toContain("Entry: 27.00 SCY");
+    expect(text).toContain("CLOSE TO DEQUALIFYING (1)\nWithin 3% of the dequalifying standard");
     expect(text).toContain("Close swimmers remain eligible");
+    expect(text).toContain("• Jan 14, 2027 — maximum 2 individual events.");
     expect(text).toContain("8 individual events total");
-    expect(text).not.toContain("Bonus options");
+    expect(text).not.toContain("BONUS OPTIONS");
     expect(formatGroupReport(definition, close, "close", options)).toContain("Alice Example");
     const tooFast = rows([swim("50_FR_SCY", 26000)], definition);
+    expect(formatAthleteReport(definition, tooFast[0], options)).toContain("DEQUALIFIED EVENTS (1)\n50 Free\nSCY: 26.00 / 26.50");
     expect(formatGroupReport(definition, tooFast, "qualified", options)).toContain("0 swimmers");
     expect(formatEventReport(definition, tooFast, "50-free", options)).toContain("Dequalified events\n- Alice");
     const firstTime = rows([], definition);
+    expect(formatAthleteReport(definition, firstTime[0], options)).toContain("Estimated entry time needed");
     expect(formatGroupReport(definition, firstTime, "qualified", options)).toContain("estimated entry time needed");
   });
   it("keeps entry times separate from corresponding-distance dequalifying times", () => {
@@ -188,6 +249,8 @@ describe("Coach report text", () => {
     const tooYoung = formatGroupReport(definition, rows([swim("50_FR_SCY", 25000)], definition, [{ ...athlete, age: 12 }]), "qualified", options);
     expect(tooYoung).toContain("0 swimmers");
     expect(tooYoung).not.toContain("Alice Example");
+    const young = rows([], definition, [{ ...athlete, age: 12 }])[0];
+    expect(formatAthleteReport(definition, young, options)).toContain("Outside the age groups for this meet.");
   });
   it("copies the full team once, including athletes with no assessed qualifiers", () => {
     const people = [athlete, { ...athlete, id: "b", athleteId: null, name: "Unknown Athlete" }];
@@ -233,6 +296,10 @@ describe("Coach report text", () => {
       swim("50_FL_LCM", 40000, { id: "entry", officialAssumed: true }),
     ], boise);
     const bonusText = formatGroupReport(boise, result, "bonuses", options);
+    const single = formatAthleteReport(boise, result[0], options);
+    expect(single).toContain("Mar 31-Apr 3, 2027");
+    expect(single).toContain("• 50 Fly — 40.00");
+    expect(single).not.toContain("• 50 Fly — 1:02.00");
     expect(bonusText).toContain("50 fly: 40.00 LCM");
     expect(bonusText).not.toContain("50 fly: 1:02.00");
     expect(formatGroupReport(boise, result, "close", { ...options, includeAlreadyIn: true })).toContain("50 fly: 1:02.00 SCY (100y fly); cut 1:01.09 SCY");

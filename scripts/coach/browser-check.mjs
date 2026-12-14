@@ -253,6 +253,20 @@ try {
   assert.equal(await page.getByLabel("Event", { exact: true }).inputValue(), "100-free");
   assert.equal(await page.getByRole("searchbox", { name: "Search athletes" }).inputValue(), "Qualified");
   assert.ok(await alreadyIn.isChecked());
+  // The event filter narrows the roster, but the clipboard still gets the complete athlete report.
+  await page.getByRole("button", { name: "Copy athlete Qualified Swimmer", exact: true }).click();
+  const athleteCopy = await page.evaluate(() => window.coachClipboard);
+  assert.deepEqual(athleteCopy.split("\n").slice(0, 2), [
+    "Qualified Swimmer (Men) · 2027 WASHINGTON OPEN · Jan 14-17, 2027",
+    "2 qualified · 1 near qualifying · 11 bonus options",
+  ]);
+  assert.deepEqual(athleteCopy.match(/^[A-Z ]+(?: \(\d+\))?$/gm), [
+    "QUALIFIED EVENTS (2)", "CLOSE TO QUALIFYING (1)", "BONUS OPTIONS (11)", "ENTRY INFORMATION",
+  ]);
+  assert.ok(athleteCopy.includes("50 Free\n✓ SCY: 23.28 / 24.50 — 1.22 under (4.98%)\n✓ LCM: 24.30 / 27.00 — 2.70 under (10.00%)"));
+  assert.ok(athleteCopy.includes("Within 5% of the qualifying standard\n100 Free\nSCY: 56.10 / 55.00 — 1.10 away (2.00%)"));
+  assert.ok(athleteCopy.includes("Choose up to 3\n• 100 Free — 56.10"));
+  assert.doesNotMatch(athleteCopy, /Near Swimmer|Missing Swimmer|Synthetic source meet|example\.com/);
   await athleteButton("Qualified Swimmer").click();
   await table.waitFor({ state: "detached" });
   await page.goBack();

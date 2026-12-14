@@ -171,8 +171,9 @@ it("copies only the selected athlete and event while retaining the complete athl
 
   fireEvent.click(screen.getByRole("button", { name: "Copy athlete Qualified Swimmer" }));
   await waitFor(() => expect(writeText).toHaveBeenCalledTimes(3));
-  expect(writeText.mock.calls[2][0]).toContain("50 free");
-  expect(writeText.mock.calls[2][0]).toContain("100 back");
+  expect(writeText.mock.calls[2][0]).toContain("Qualified Swimmer (Men) · FIXTURE MEET · Jan 1-2, 2027\n1 qualified · 1 near qualifying");
+  expect(writeText.mock.calls[2][0]).toContain("50 Free\n✓ SCY: 24.00 / 25.00");
+  expect(writeText.mock.calls[2][0]).toContain("100 Back\nSCY: 1:01.00 / 1:00.00");
   expect(writeText.mock.calls[2][0]).not.toContain("Near Swimmer");
   expect(writeText.mock.calls[2][0]).not.toContain("@example.com");
 });

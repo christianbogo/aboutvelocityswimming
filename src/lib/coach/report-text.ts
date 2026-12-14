@@ -59,18 +59,23 @@ function ordered(meet: MeetDefinition, row: AthleteAssessment, kind: Section, op
     return event && matches(event, meet, kind, options) ? [{ definition, event }] : [];
   }).sort((a, b) => bestCourseGapPercent(a.event) - bestCourseGapPercent(b.event));
 }
+function alternateDistance(code: string, definition: MeetEvent) {
+  const [distance] = code.split("_");
+  if (Number(distance) === definition.distance) return "";
+  const units = course(code) === "SCY" ? "y" : "m";
+  return ` (${swimEvent(code).replace(distance, `${distance}${units}`)})`;
+}
 function swimText(swim: Pick<CoachSwim, "eventCode" | "timeMs">, definition: MeetEvent, showAlternate = true) {
-  const [distance] = swim.eventCode.split("_");
-  const alternate = showAlternate && Number(distance) !== definition.distance;
-  const units = course(swim.eventCode) === "SCY" ? "y" : "m";
-  const actualEvent = swimEvent(swim.eventCode).replace(distance, `${distance}${units}`);
-  return `${time(swim.timeMs)} ${course(swim.eventCode)}${alternate ? ` (${actualEvent})` : ""}`;
+  return `${time(swim.timeMs)} ${course(swim.eventCode)}${showAlternate ? alternateDistance(swim.eventCode, definition) : ""}`;
+}
+function bonusTime(definition: MeetEvent, event: EventAssessment) {
+  return definition.entryEventCodes ? event.entrySwim : event.swim;
 }
 function details(meet: MeetDefinition, definition: MeetEvent, event: EventAssessment, kind: Section) {
   const parts: string[] = [];
   const comparison = event.swim;
   if (kind === "bonuses") {
-    const bonusSwim = definition.entryEventCodes ? event.entrySwim : comparison;
+    const bonusSwim = bonusTime(definition, event);
     parts.push(bonusSwim ? swimText(bonusSwim, definition) : meet.rules.bonusNoTime ? "NT (no time)" : "no recorded time");
   } else if (maximum(meet) && kind === "qualified") {
     parts.push(event.entrySwim ? `entry ${swimText(event.entrySwim, definition)}` : "estimated entry time needed");
@@ -99,10 +104,14 @@ function header(meet: MeetDefinition, label: string, options: ReportTextOptions)
   }) + " Pacific" : "time unavailable";
   return [clean(meet.name), label, `${date(meet.startDate)} - ${date(meet.endDate)}`, `Report as of ${asOf}. Latest recorded swim: ${options.latestSwimDate ? date(options.latestSwimDate) : "unavailable"}.`, meet.reportNotice ? clean(meet.reportNotice) : ""].filter(Boolean).join("\n");
 }
+function dailyLimits(meet: MeetDefinition) {
+  const days = new Set(meet.events.flatMap(event => event.day ? [event.day] : []));
+  return [...days].sort().map(day => ({ day: date(day), limit: meet.rules.dailyIndividualLimits?.[day] ?? meet.rules.dailyIndividualLimit }));
+}
 export function entryLimits(meet: MeetDefinition) {
   if (meet.rules.dailyIndividualLimit === null) return "Entry limits pending the meet announcement.";
   const daily = meet.rules.dailyIndividualLimits
-    ? [...new Set(meet.events.flatMap(event => event.day ? [event.day] : []))].sort().map(day => `${date(day)}: ${meet.rules.dailyIndividualLimits?.[day] ?? meet.rules.dailyIndividualLimit}`).join("; ") + " individual events"
+    ? dailyLimits(meet).map(({ day, limit }) => `${day}: ${limit}`).join("; ") + " individual events"
     : `${meet.rules.dailyIndividualLimit} individual events per day`;
   return `${daily}${meet.rules.meetIndividualLimit ? `; ${meet.rules.meetIndividualLimit} individual events total` : ""}.`;
 }
@@ -165,14 +174,112 @@ function meetLimits(meet: MeetDefinition) {
   return maximum(meet) ? `Close swimmers remain eligible until they reach a dequalifying cut. ${entryLimits(meet)}` : bonusNote(meet);
 }
 
+function meetDates({ startDate, endDate }: MeetDefinition) {
+  const start = date(startDate);
+  const end = date(endDate);
+  if (startDate === endDate) return start;
+  if (startDate.slice(0, 4) !== endDate.slice(0, 4)) return `${start} - ${end}`;
+  const sameMonth = startDate.slice(0, 7) === endDate.slice(0, 7);
+  return `${start.split(",")[0]}-${sameMonth ? end.slice(end.indexOf(" ") + 1) : end}`;
+}
+function eventName(definition: MeetEvent) {
+  return clean(definition.label).replace(/\b[a-z]/g, letter => letter.toUpperCase());
+}
+
+function athleteEvent(meet: MeetDefinition, definition: MeetEvent, event: EventAssessment, kind: Section) {
+  const lines = [eventName(definition)];
+  if (maximum(meet) && kind === "qualified") {
+    lines.push(event.entrySwim ? `Entry: ${swimText(event.entrySwim, definition)}` : "Estimated entry time needed");
+  }
+  const comparisons = event.courseComparisons ? [event.courseComparisons.SCY, event.courseComparisons.LCM] : [event];
+  for (const { swim, cut, gapMs, gapPercent } of comparisons) {
+    const code = swim?.eventCode ?? cut?.eventCode;
+    if (!code) continue;
+    const label = course(code) + alternateDistance(code, definition);
+    const times = `${swim ? time(swim.timeMs) : "NT"} / ${cut ? time(cut.timeMs) : "no applicable cut"}`;
+    if (gapMs === null || gapPercent === null) {
+      lines.push(`${label}: ${times}`);
+      continue;
+    }
+    const mark = kind === "qualified" && !maximum(meet) ? (gapMs <= 0 ? "✓ " : "× ") : "";
+    const margin = gapMs === 0 ? "at standard" : `${time(gapMs)} ${gapMs < 0 ? "under" : "away"}`;
+    lines.push(`${mark}${label}: ${times} — ${margin} (${Math.abs(gapPercent).toFixed(2)}%)`);
+  }
+  return lines.join("\n");
+}
+
+function athleteBonuses(events: ReturnType<typeof ordered>, limit: number) {
+  const options = events.map(({ definition, event }) => ({ definition, swim: bonusTime(definition, event) }));
+  const courses = new Set(options.flatMap(({ swim }) => swim ? [course(swim.eventCode)] : []));
+  const lines = [`BONUS OPTIONS (${options.length})`, `Choose up to ${limit}`];
+  for (const { definition, swim } of options) {
+    const result = !swim ? "NT" : courses.size === 1
+      ? time(swim.timeMs) + alternateDistance(swim.eventCode, definition)
+      : swimText(swim, definition);
+    lines.push(`• ${eventName(definition)} — ${result}`);
+  }
+  if (courses.size === 1) lines.push("", `All bonus times are ${[...courses][0]}.`);
+  return lines.join("\n");
+}
+
+function athleteEntryInfo(meet: MeetDefinition, hasOptions: boolean) {
+  const { rules } = meet;
+  const notes: string[] = [];
+  if (rules.dailyIndividualLimits) {
+    for (const { day, limit } of dailyLimits(meet)) {
+      notes.push(`${day} — maximum ${limit} individual events.`);
+    }
+    if (rules.meetIndividualLimit) notes.push(`Maximum ${rules.meetIndividualLimit} individual events total.`);
+  } else {
+    notes.push(rules.dailyIndividualLimit === null ? entryLimits(meet) : `Maximum ${entryLimits(meet)}`);
+  }
+  if (maximum(meet)) notes.push("Close swimmers remain eligible until they reach a dequalifying cut.");
+  else if (standardsOnly(meet)) notes.push("Bonus rules pending. Bonus eligibility is not assessed.");
+  else if (!rules.bonusLimit) notes.push("This meet has no bonus events.");
+  else {
+    if (rules.bonusByQualifiedCount || !hasOptions) notes.push(bonusPolicy(meet));
+    notes.push(rules.bonusNoTime ? "NT is permitted for eligible bonus events." : "A recorded time is required for bonus events.");
+    if (hasOptions) notes.push("Bonus options are not confirmed entries.");
+  }
+  return ["ENTRY INFORMATION", ...notes.map(note => `• ${note}`)].join("\n");
+}
+
 /** A complete athlete summary regardless of the currently selected report filters. */
 export function formatAthleteReport(meet: MeetDefinition, row: AthleteAssessment, options: ReportTextOptions): string {
-  const output = [header(meet, `${person(row)} - athlete breakdown`, options), ...athleteSections(meet, row, options)];
-  const issues = row.issues.filter(issue => !issue.includes("assumed official status"));
+  const qualified = ordered(meet, row, "qualified", options);
+  const near = ordered(meet, row, "close", options);
+  const dequalified = maximum(meet) ? ordered(meet, row, "dequalified", options) : [];
+  const allowBonus = !maximum(meet) && !standardsOnly(meet) && meet.rules.bonusLimit > 0;
+  const bonuses = allowBonus ? ordered(meet, row, "bonuses", options) : [];
+  const target = standardsOnly(meet) ? "standard" : maximum(meet) ? "dequalifying" : "qualifying";
+  const counts = [
+    `${qualified.length} ${standardsOnly(meet) ? "at standard" : maximum(meet) ? "eligible" : "qualified"}`,
+    `${near.length} near ${target}`,
+  ];
+  if (maximum(meet)) counts.push(`${dequalified.length} dequalified`);
+  if (allowBonus) counts.push(`${bonuses.length} bonus option${bonuses.length === 1 ? "" : "s"}`);
+
+  const heading = [`${person(row)} · ${clean(meet.name).toUpperCase()} · ${meetDates(meet)}`];
+  if (!row.meetExclusion && row.events.some(event => event.status !== "unknown" && event.status !== "age-ineligible")) {
+    heading.push(counts.join(" · "));
+  } else if (!row.meetExclusion && row.events.length && row.events.every(event => event.status === "age-ineligible")) {
+    heading.push("Outside the age groups for this meet.");
+  }
+  if (meet.reportNotice) heading.push(clean(meet.reportNotice));
+  const output = [heading.join("\n"), exclusionText(meet, row)];
+  for (const [kind, events] of [["qualified", qualified], ["close", near], ["dequalified", dequalified]] as const) {
+    if (!events.length) continue;
+    const label = kind === "close" ? `Close to ${target}` : title(meet, kind, options);
+    const lines = [`${label.toUpperCase()} (${events.length})`];
+    if (kind === "close") lines.push(`Within ${options.closePercent}% of the ${standardsOnly(meet) ? "" : target + " "}standard`);
+    for (const { definition, event } of events) lines.push(athleteEvent(meet, definition, event, kind));
+    output.push(lines.join("\n"));
+  }
+  if (bonuses.length) output.push(athleteBonuses(bonuses, row.bonusLimit));
+  const issues = row.issues.filter(issue => !issue.includes("assumed official status") && issue !== row.meetExclusion?.reason);
   if (issues.length) output.push(`Missing details: ${issues.map(clean).join(" ")}`);
-  output.push(unknownNote([row]));
-  output.push(meetLimits(meet));
-  output.push(footer());
+  if (!row.meetExclusion) output.push(unknownNote([row]));
+  output.push(athleteEntryInfo(meet, bonuses.length > 0));
   return join(output);
 }
 
