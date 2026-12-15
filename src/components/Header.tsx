@@ -55,7 +55,8 @@ function Navigation({ pathname }: { pathname: string }) {
   const aboutMenu = useRef<HTMLUListElement>(null);
   const aboutToggle = useRef<HTMLButtonElement>(null);
   const scrolled = useSyncExternalStore(subscribeScroll, getScrollSnapshot, getServerScrollSnapshot);
-  const isHome = pathname === "/";
+  // Vercel can regenerate the root page as /index while the browser hydrates /.
+  const isHome = pathname === "/" || pathname === "/index";
   const overlay = isHome && !scrolled && !mobileOpen;
 
   function closeMenus() {
