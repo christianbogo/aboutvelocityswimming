@@ -83,7 +83,13 @@ const cut = code => meet.events.flatMap(event => event.cuts).find(item => item.g
 const swim = (id, code, factor) => ({ id: `${id}-${code}`, athleteId: id, eventCode: code, timeMs: Math.round(cut(code) * factor / 10) * 10, gender: "M", date: "2026-11-14", meetName: "Synthetic source meet", officialAssumed: true, sourceUrl: "https://example.com/results" });
 const snapshot = {
   athletes: [athlete("qualified", "Qualified Swimmer", "Juniors"), athlete("near", "Near Swimmer"), { ...athlete("missing", "Missing Swimmer"), athleteId: null, gender: null }],
-  swims: [swim("qualified", "50_FR_SCY", 0.95), swim("qualified", "50_FR_LCM", 0.90), swim("qualified", "100_FR_SCY", 1.02), swim("qualified", "100_FR_LCM", 1.04), swim("qualified", "200_FR_SCY", 0.99), swim("near", "50_FR_SCY", 1.02), swim("near", "50_FR_LCM", 1.01), swim("near", "100_FR_SCY", 1.025)],
+  swims: [
+    swim("qualified", "50_FR_SCY", 0.95), swim("qualified", "50_FR_LCM", 0.90),
+    swim("qualified", "100_FR_SCY", 1.02), swim("qualified", "100_FR_LCM", 1.04),
+    swim("qualified", "200_FR_SCY", 0.99), swim("qualified", "500_FR_SCY", 1.068),
+    swim("qualified", "400_FR_LCM", 1.114), swim("qualified", "1650_FR_SCY", 1.17),
+    swim("near", "50_FR_SCY", 1.045), swim("near", "50_FR_LCM", 1.04), swim("near", "100_FR_SCY", 1.025),
+  ],
   latestSwimDate: "2026-11-14",
 };
 const history = [
@@ -177,25 +183,31 @@ try {
   const view = label => page.getByRole("navigation", { name: "Qualification views" }).getByRole("button", { name: new RegExp(`^${label}`) });
   const athleteButton = name => page.getByRole("button", { name: new RegExp(`^${name}`) });
   const athleteNames = () => page.locator("button[aria-expanded]").filter({ has: page.locator("strong") }).evaluateAll(buttons => buttons.map(button => button.querySelector("strong").textContent));
-  const openPicker = async () => { await page.getByRole("button", { name: /Browse meets/ }).click(); return page.getByRole("dialog", { name: "Meets", exact: true }); };
-  const chooseMeet = async name => { const dialog = await openPicker(); await dialog.getByRole("button", { name: new RegExp(name) }).click(); };
+  const selector = page.getByRole("navigation", { name: "Meet selector" });
+  const timeline = selector.getByRole("list", { name: "Meet timeline" });
+  const viewport = timeline.locator("..");
+  const chooseMeet = name => timeline.getByRole("button", { name: new RegExp(name) }).click();
   const assertNoOverflow = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "Page overflowed horizontally");
   await generate().waitFor();
   await eventually(() => new URL(page.url()).searchParams.get("meet") === `report:${meet.id}`, "The initial meet was not reflected in the URL");
   assert.equal(new URL(page.url()).searchParams.has("report"), false, "Selecting the default meet does not generate a report");
   assert.deepEqual(requests, [], "Opening Coach does not generate reports");
-  const timeline = await openPicker();
   const today = timeline.getByText("Today", { exact: true });
   assert.ok(await today.isVisible());
   const todayBox = await today.boundingBox();
-  const dialogBox = await timeline.boundingBox();
-  assert.ok(todayBox.y > dialogBox.y && todayBox.y + todayBox.height < dialogBox.y + dialogBox.height, "Timeline opens around today");
+  const viewportBox = await viewport.boundingBox();
+  assert.ok(todayBox.x > viewportBox.x && todayBox.x + todayBox.width < viewportBox.x + viewportBox.width, "Today is visible beside the default selection");
+  assert.equal(await timeline.locator('[aria-current="true"]').getAttribute("title"), meet.name);
   assert.equal(await timeline.getByText("Latest results", { exact: true }).count(), 1);
   assert.equal(await timeline.getByText("Next report", { exact: true }).count(), 1);
+  assert.equal(await page.getByRole("button", { name: /Browse meets/ }).count(), 0);
   await page.screenshot({ path: join(output, "timeline-desktop.png"), fullPage: true, animations: "disabled" });
-  await page.keyboard.press("Escape");
-  assert.equal(await timeline.count(), 0);
-  assert.ok(await page.getByRole("button", { name: /Browse meets/ }).evaluate(element => element === document.activeElement));
+  const previousLeft = await viewport.evaluate(node => node.scrollLeft);
+  await selector.getByRole("button", { name: "Earlier meets" }).click();
+  assert.ok(await viewport.evaluate(node => node.scrollLeft) < previousLeft);
+  await selector.getByRole("button", { name: "Jump to today" }).click();
+  const centered = await today.boundingBox();
+  assert.ok(Math.abs(centered.x + centered.width / 2 - viewportBox.x - viewportBox.width / 2) < 2);
   await chooseMeet(meet.name);
   await generate().waitFor();
   failNextGeneration = true;
@@ -213,6 +225,69 @@ try {
   assert.equal(await page.getByRole("navigation", { name: "Qualification views" }).count(), 0, "Back to before generation hides the cached report");
   await page.goForward();
   await athleteButton("Qualified Swimmer").waitFor();
+  const qualifiedRow = athleteButton("Qualified Swimmer");
+  assert.deepEqual(await athleteNames(), ["Qualified Swimmer"]);
+  assert.equal(await qualifiedRow.locator('[data-status="Qualified"]').count(), 2);
+  assert.match(await qualifiedRow.locator('[data-status="Close"]').innerText(), /100 free \+1\.10/);
+  assert.equal(await page.getByLabel("Close threshold").count(), 0);
+  await qualifiedRow.click();
+  const comparisons = page.getByRole("list", { name: "Event comparisons" });
+  await comparisons.waitFor();
+  const captureReport = async file => {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: join(output, file), fullPage: true, animations: "disabled", style: "nextjs-portal { visibility: hidden }" });
+  };
+  await captureReport("qualified-desktop.png");
+  const alignment = await comparisons.getByRole("button", { name: /^(50|200|1650) free\b/ }).evaluateAll(buttons => {
+    const textBounds = node => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getBoundingClientRect();
+    };
+    return buttons.map(button => {
+      const [distance, stroke] = button.firstElementChild.querySelectorAll("span");
+      const gaps = [...button.querySelectorAll("[data-tone]")].map(course => {
+        const value = course.lastElementChild;
+        return textBounds(value).left - value.previousElementSibling.getBoundingClientRect().right;
+      });
+      return { distanceEnd: textBounds(distance).right, strokeStart: textBounds(stroke).left, gaps };
+    });
+  });
+  assert.equal(alignment.length, 3);
+  for (const row of alignment) {
+    assert.ok(Math.abs(row.distanceEnd - alignment[0].distanceEnd) < 1, "Event distances share a right edge");
+    assert.ok(Math.abs(row.strokeStart - alignment[0].strokeStart) < 1, "Stroke names share a left edge");
+    assert.ok(row.gaps.length && row.gaps.every(gap => gap >= 0 && gap <= 12), "Time margins sit directly beside their charts");
+  }
+  await page.getByRole("button", { name: "Use dark color theme", exact: true }).click();
+  await comparisons.getByRole("button", { name: /^100 free/ }).click();
+  await captureReport("qualified-dark.png");
+  await page.getByRole("button", { name: "Use light color theme", exact: true }).click();
+  for (const width of [320, 820, 1040]) {
+    await page.setViewportSize({ width, height: 900 });
+    await assertNoOverflow();
+    assert.ok(await comparisons.evaluate(node => node.scrollWidth <= node.clientWidth), "Both course graphs fit inside the athlete row");
+    const fits = await qualifiedRow.evaluate(row => row.scrollWidth <= row.clientWidth);
+    assert.ok(fits, `Athlete chips must fit at ${width}px`);
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  // With a tall report open, the timeline stays pinned and consumes vertical wheel input.
+  await page.mouse.move(800, 640);
+  await page.mouse.wheel(0, 260);
+  await eventually(async () => await page.evaluate(() => window.scrollY) > 100, "Page did not scroll outside the timeline");
+  const pinned = await viewport.boundingBox();
+  assert.ok(pinned.y >= 0 && pinned.y < 24);
+  await page.mouse.move(pinned.x + pinned.width / 2, pinned.y + pinned.height / 2);
+  const position = await page.evaluate(() => window.scrollY);
+  const beforeWheel = await viewport.evaluate(node => node.scrollLeft);
+  await page.mouse.wheel(0, -240);
+  await eventually(async () => await viewport.evaluate(node => node.scrollLeft) < beforeWheel, "Vertical wheel did not move the meet timeline");
+  assert.equal(await page.evaluate(() => window.scrollY), position);
+  await page.mouse.wheel(0, 240);
+  await eventually(async () => await viewport.evaluate(node => node.scrollLeft) >= beforeWheel - 1, "Timeline did not scroll back");
+  assert.equal(await page.evaluate(() => window.scrollY), position);
+  await page.evaluate(() => window.scrollTo(0, 0));
   await view("Close").click();
   const alreadyIn = page.getByRole("checkbox", { name: /Already in/ });
   assert.equal(await alreadyIn.isChecked(), false);
@@ -220,35 +295,46 @@ try {
   await page.getByRole("button", { name: "Copy all close", exact: true }).click();
   const closeCopy = await page.evaluate(() => window.coachClipboard);
   assert.match(closeCopy, /Near Swimmer/);
+  assert.match(closeCopy, /50 free/);
+  assert.match(closeCopy, /within 5%/);
   assert.doesNotMatch(closeCopy, /Qualified Swimmer/);
   await alreadyIn.click();
   await eventually(() => alreadyIn.isChecked(), "Already in did not update after clicking");
   await athleteButton("Qualified Swimmer").waitFor();
   assert.equal(new URL(page.url()).searchParams.get("alreadyIn"), "1");
   await athleteButton("Qualified Swimmer").click();
-  const table = page.getByRole("table");
-  await table.getByRole("columnheader", { name: /^SCY(?: Short course yards)?$/ }).waitFor();
-  await table.getByRole("columnheader", { name: /^LCM(?: Long course meters)?$/ }).waitFor();
-  assert.equal(await table.getByText(/Verify|SCM/).count(), 0);
-  const fifty = table.getByRole("row").filter({ has: page.getByRole("button", { name: "Copy event 50 free", exact: true }) });
+  await comparisons.waitFor();
+  const fifty = comparisons.getByRole("listitem").filter({ has: page.getByRole("button", { name: "Copy event 50 free", exact: true }) });
+  const fiftySummary = fifty.getByRole("button", { name: /^50 free/ });
+  assert.equal(await fiftySummary.getAttribute("aria-expanded"), "false");
+  assert.equal(await fifty.locator('[data-side="under"]').count(), 2);
+  assert.equal(await comparisons.locator('[data-side="over"]').count(), 5);
+  assert.equal(await comparisons.locator('[data-tone="close"]').count(), 2);
+  assert.equal(await comparisons.locator('[data-tone="outside"]').count(), 3);
+  assert.match(await fiftySummary.innerText(), /1.22 under/);
+  assert.match(await fiftySummary.innerText(), /2.70 under/);
+  assert.equal(await fifty.getByText("Cut", { exact: true }).count(), 0);
+  await fiftySummary.press("Enter");
+  assert.equal(await fiftySummary.getAttribute("aria-expanded"), "true");
   const fiftyText = await fifty.innerText();
   const margins = ["SCY", "LCM"].map(course => { const code = `50_FR_${course}`; const time = snapshot.swims.find(swim => swim.athleteId === "qualified" && swim.eventCode === code).timeMs; return `${((time - cut(code)) / cut(code) * 100).toFixed(2)}%`; });
-  for (const fragment of ["cut", "−", ...margins]) assert.ok(fiftyText.includes(fragment), `Missing course comparison: ${fragment}`);
+  for (const fragment of ["SCY", "LCM", "Best", "Cut", "−", ...margins]) assert.ok(fiftyText.includes(fragment), `Missing course comparison: ${fragment}`);
+  assert.equal(await fifty.getByRole("link", { name: "Synthetic source meet" }).count(), 2);
+  assert.doesNotMatch(fiftyText, /Verify|SCM/);
   const expectedOrder = buildMeetReport(meet, snapshot, "2026-12-10").athletes.find(row => row.athlete.id === "qualified").events.filter(event => event.status !== "age-ineligible").sort((a, b) => bestCourseGapPercent(a) - bestCourseGapPercent(b)).map(event => meet.events.find(item => item.id === event.eventId).label);
-  const shownOrder = await table.getByRole("button", { name: /^Copy event / }).evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label").replace("Copy event ", "")));
+  const shownOrder = await comparisons.getByRole("button", { name: /^Copy event / }).evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label").replace("Copy event ", "")));
   assert.deepEqual(shownOrder, expectedOrder);
   await page.getByRole("searchbox", { name: "Search athletes" }).fill("Qualified");
   await page.getByLabel("Training group", { exact: true }).selectOption("Juniors");
   await page.getByLabel("Event", { exact: true }).selectOption("100-free");
-  await page.getByLabel("Close threshold", { exact: true }).selectOption("5");
   const shared = page.url();
   const sharedParams = new URL(shared).searchParams;
-  for (const [key, value] of Object.entries({ q: "Qualified", group: "Juniors", event: "100-free", close: "5", athlete: "qualified", view: "close", alreadyIn: "1", report: "1" })) assert.equal(sharedParams.get(key), value);
+  for (const [key, value] of Object.entries({ q: "Qualified", group: "Juniors", event: "100-free", athlete: "qualified", view: "close", alreadyIn: "1", report: "1" })) assert.equal(sharedParams.get(key), value);
   await page.screenshot({ path: join(output, "report-desktop.png"), fullPage: true, animations: "disabled" });
   await page.reload();
-  await table.waitFor();
+  await comparisons.waitFor();
   assert.equal(await athleteButton("Qualified Swimmer").getAttribute("aria-expanded"), "true");
-  assert.equal(await page.getByLabel("Close threshold").inputValue(), "5");
+  assert.equal(sharedParams.has("close"), false);
   assert.equal(await page.getByLabel("Training group").inputValue(), "Juniors");
   assert.equal(await page.getByLabel("Event", { exact: true }).inputValue(), "100-free");
   assert.equal(await page.getByRole("searchbox", { name: "Search athletes" }).inputValue(), "Qualified");
@@ -268,14 +354,14 @@ try {
   assert.ok(athleteCopy.includes("Choose up to 3\n• 100 Free — 56.10"));
   assert.doesNotMatch(athleteCopy, /Near Swimmer|Missing Swimmer|Synthetic source meet|example\.com/);
   await athleteButton("Qualified Swimmer").click();
-  await table.waitFor({ state: "detached" });
+  await comparisons.waitFor({ state: "detached" });
   await page.goBack();
-  await table.waitFor();
+  await comparisons.waitFor();
   assert.equal(page.url(), shared);
   await page.goForward();
-  await table.waitFor({ state: "detached" });
+  await comparisons.waitFor({ state: "detached" });
   await page.goBack();
-  await table.waitFor();
+  await comparisons.waitFor();
   await chooseMeet("Synthetic Past Meet 5");
   await page.getByRole("heading", { name: "Synthetic Past Meet 5", exact: true }).waitFor();
   const athleteSelect = page.getByRole("combobox", { name: "Select athlete", exact: true });
@@ -503,20 +589,20 @@ try {
   const silver = rankFilters.getByRole("button", { name: /^Silver\b/ });
   const gold = rankFilters.getByRole("button", { name: /^Gold\b/ });
   const unranked = rankFilters.getByRole("button", { name: /^Unranked\b/ });
-  assert.equal(await unranked.getAttribute("aria-pressed"), "true", "Rank results default to Unranked");
+  assert.equal(await silver.getAttribute("aria-pressed"), "true", "Rank results default to the highest achieved rank");
+  const barsBox = await firstCompletions.boundingBox();
+  const chipsBox = await rankFilters.boundingBox();
+  assert.ok(chipsBox.width > 760 && Math.abs(barsBox.width - chipsBox.width) < 1, "Rank bars fill the breakdown panel");
   assert.match(await rankFilters.getByRole("button").first().innerText(), /^Unranked/);
   assert.equal(await rankFilters.getByRole("button", { name: /^All ranks/ }).count(), 0, "Rank browsing never combines all ranks");
-  assert.deepEqual(await rankResults.locator("tbody tr").evaluateAll(rows => rows.map(row => row.dataset.raceId).sort()), ["history-100-dq", "history-200-first"]);
   assert.ok(await gold.isDisabled(), "Ranks with no swims should be disabled");
-  await silver.click();
-  assert.equal(await silver.getAttribute("aria-pressed"), "true");
   assert.deepEqual(await rankResults.locator("tbody tr").evaluateAll(rows => rows.map(row => row.dataset.raceId).sort()), ["avery-100", "avery-50", "blake-200", "history-50-prelim"]);
   const silverText = await rankResults.innerText();
   for (const value of ["Avery History", "Blake History", "History Swimmer", "100 free", "200 free", "50 free"]) assert.ok(silverText.toLowerCase().includes(value.toLowerCase()), `Missing rank-filtered context: ${value}`);
   await rankFilters.getByRole("button", { name: /^Bronze\b/ }).click();
   assert.deepEqual(await rankResults.locator("tbody tr").evaluateAll(rows => rows.map(row => row.dataset.raceId).sort()), ["history-100-added", "history-50-final"]);
   await unranked.click();
-  assert.equal(await rankResults.locator("tbody tr").count(), 2, "Unranked contains only its two matching results");
+  assert.deepEqual(await rankResults.locator("tbody tr").evaluateAll(rows => rows.map(row => row.dataset.raceId).sort()), ["history-100-dq", "history-200-first"]);
   await page.screenshot({ path: join(output, "history-ranks-desktop.png"), fullPage: true, animations: "disabled" });
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -549,9 +635,8 @@ try {
     assert.equal(await section.getByRole("button").count(), 0, "Featured cards have no expansion controls");
   }
   await assertEqualFeatureRows();
-  assert.equal(await unranked.getAttribute("aria-pressed"), "true", "Switching meets resets rank selection to Unranked");
+  assert.equal(await silver.getAttribute("aria-pressed"), "true", "Switching meets resets rank selection to the highest achieved rank");
   assert.equal(await firstCompletions.getAttribute("data-first-completions"), "1");
-  await silver.click();
   assert.equal(await rankResults.locator("tbody tr").count(), 10, "Large rank groups start with ten results");
   const showAllRankResults = rankBreakdown.getByRole("button", { name: /^Show all/ });
   await showAllRankResults.click();
@@ -565,26 +650,24 @@ try {
   await assertNoOverflow();
   await page.screenshot({ path: join(output, "history-featured-mobile.png"), fullPage: true, animations: "disabled" });
   await page.goto(shared);
-  await table.waitFor();
+  await comparisons.waitFor();
   await assertNoOverflow();
-  await page.screenshot({ path: join(output, "report-mobile.png"), fullPage: true, animations: "disabled" });
-  const sourceDetails = table.locator('summary[aria-label^="Result details:"]').first();
-  await sourceDetails.click();
-  await table.getByRole("link", { name: "Result source", exact: true }).waitFor();
+  await captureReport("report-mobile.png");
+  await fiftySummary.click();
+  assert.equal(await fifty.getByRole("link", { name: "Synthetic source meet" }).count(), 2);
   await assertNoOverflow();
-  await page.screenshot({ path: join(output, "report-source-mobile.png"), fullPage: true, animations: "disabled" });
-  await sourceDetails.click();
-  await openPicker();
+  await captureReport("report-source-mobile.png");
+  await fiftySummary.click();
+  await selector.getByRole("button", { name: "Jump to today" }).click();
   await assertNoOverflow();
   await page.screenshot({ path: join(output, "timeline-mobile.png"), fullPage: true, animations: "disabled" });
-  await page.keyboard.press("Escape");
   await page.goto(base + "/tools/team");
   await page.getByRole("heading", { name: "Rank Counts", exact: true }).waitFor();
   assert.equal(await page.getByRole("heading", { name: /Meet Breakdown|Ranks added/ }).count(), 0);
   assert.equal(await page.getByRole("combobox", { name: "Meet", exact: true }).count(), 0);
   assert.deepEqual(errors, []);
   assert.deepEqual(unexpectedBackend, []);
-  await writeFile(join(output, "verification.json"), JSON.stringify({ status: "passed", synthetic: true, checks: ["default meet URL without generation", "timeline opens near today", "generation failure and retry", "SCY and LCM comparisons and percentage ordering", "already-in close filter and copied reports", "URL reload and Back/Forward restore filters, athlete and meet", "baseline and result rank icons in compact event rows", "past meet athlete counts, drops, baselines and positive drop totals", "event groups across ages and genders with best-per-swimmer averages", "search-select athlete report and event URLs with browser navigation", "shared native selectors with mutually exclusive athlete and event reports", "permanent top-five cards with equal row heights", "dropdown and search selection, blank options, and legacy URL precedence", "search-first standalone athlete reports", "Unranked-first rank filtering with ten-result limits and Show all", "first-completion chart count", "past meet breakdown moved from Team", "desktop and mobile overflow"], requests, screenshots: ["timeline-desktop.png", "report-desktop.png", "history-desktop.png", "history-mobile.png", "history-events-desktop.png", "history-events-mobile.png", "history-ranks-desktop.png", "history-featured-mobile.png", "history-ranks-expanded-mobile.png", "report-mobile.png", "report-source-mobile.png", "timeline-mobile.png"] }, null, 2));
+  await writeFile(join(output, "verification.json"), JSON.stringify({ status: "passed", synthetic: true, checks: ["default meet URL without generation", "inline sticky meet timeline, wheel scrolling, paging, and jump to today", "generation failure and retry", "SCY and LCM graphs, expandable data, sources and percentage ordering", "fixed 5% and contextual close chips in Qualified", "already-in close filter and copied reports", "URL reload and Back/Forward restore filters, athlete and meet", "baseline and result rank icons in compact event rows", "past meet athlete counts, drops, baselines and positive drop totals", "event groups across ages and genders with best-per-swimmer averages", "search-select athlete report and event URLs with browser navigation", "shared native selectors with mutually exclusive athlete and event reports", "permanent top-five cards with equal row heights", "dropdown and search selection, blank options, and legacy URL precedence", "search-first standalone athlete reports", "full-width rank bars and highest-rank default filtering with ten-result limits and Show all", "first-completion chart count", "past meet breakdown moved from Team", "desktop and mobile overflow"], requests, screenshots: ["qualified-desktop.png", "qualified-dark.png", "timeline-desktop.png", "report-desktop.png", "history-desktop.png", "history-mobile.png", "history-events-desktop.png", "history-events-mobile.png", "history-ranks-desktop.png", "history-featured-mobile.png", "history-ranks-expanded-mobile.png", "report-mobile.png", "report-source-mobile.png", "timeline-mobile.png"] }, null, 2));
   console.log(`Verified Coach timeline, SCY/LCM comparisons, close filters, shareable URLs, browser navigation, and moved past breakdowns. Evidence: ${output}`);
 } catch (error) {
   await writeFile(join(output, "verification.json"), JSON.stringify({ status: "failed", synthetic: true, error: String(error) }, null, 2));

@@ -52,7 +52,8 @@ export interface Race {
   splits?: RaceSplit[];
   splitCoverage?: "complete" | "partial" | "unavailable";
   lineupCoverage?: "complete" | "partial" | "unavailable";
-  resultOrigin?: "relay_leadoff";
+  resultOrigin?: "relay_leadoff" | "college";
+  collegeSource?: string;
   parentRelayResultId?: string;
 }
 export interface Filters {

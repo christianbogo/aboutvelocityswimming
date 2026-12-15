@@ -83,6 +83,7 @@ export function isSignedInToolsPath(pathname: string) {
       "/tools/my-times",
       "/tools/times",
       "/tools/rankings",
+      "/tools/college",
       "/tools/records",
       "/tools/masters",
       "/tools/standards",

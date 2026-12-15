@@ -2,7 +2,8 @@ import TeamPage from "@/components/collection/TeamPage";
 
 export const metadata = {
   title: "Team | Velocity Swimming",
-  description: "Velocity group ranks, athlete highlights, and meet results.",
+  description:
+    "Track Velocity’s team goal, group ranks, season trends, and athlete highlights.",
 };
 
 export default function Page() {

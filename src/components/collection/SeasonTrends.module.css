@@ -3,18 +3,17 @@
   font-variant-numeric: tabular-nums;
 }
 .heading,
-.filters,
 .controls,
 .date,
 .metrics,
-.bar > span {
+.bar > span:first-child {
   display: flex;
   align-items: center;
 }
 .heading {
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 .section .heading h2 {
   margin: 0;
@@ -23,10 +22,13 @@
   margin-left: 6px;
   letter-spacing: 0;
 }
-.filters {
-  gap: 8px;
+.explanation {
+  margin: 0 0 16px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.6;
 }
-.filters select {
+.heading select {
   min-width: 0;
   max-width: 220px;
   padding: 8px 10px;
@@ -130,6 +132,49 @@
   border-radius: 50%;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
 }
+.gain {
+  position: absolute;
+  transform: translateX(-50%);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.gain > span {
+  position: absolute;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 1.5px solid var(--surface);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.gain[data-active="true"] > span {
+  width: 11px;
+  height: 11px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.tooltip {
+  --width: min(220px, 100%);
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  gap: 3px;
+  width: var(--width);
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: var(--text-light);
+  background: var(--primary-dark);
+  box-shadow: var(--shadow-lg);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.tooltip span {
+  font-size: 11px;
+  color: #85e5cc;
+}
 .dates span {
   position: absolute;
   top: calc(100% + 10px);
@@ -153,13 +198,18 @@
 .bar {
   display: grid;
   align-items: center;
-  gap: 14px;
-  grid-template-columns: 88px minmax(0, 1fr) 4ch;
+  gap: 10px;
+  grid-template-columns: 88px 44px minmax(0, 1fr) 4ch;
   font-size: 13px;
 }
-.bar > span {
+.bar > span:first-child {
   gap: 9px;
   font-size: 12px;
+}
+.weight {
+  color: var(--text-muted);
+  font-size: 11px;
+  white-space: nowrap;
 }
 .bar strong {
   text-align: right;
@@ -191,22 +241,6 @@
   accent-color: var(--accent);
   cursor: pointer;
 }
-.section .play {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  background: var(--background-alt);
-  color: var(--text-main);
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  height: 36px;
-  width: 90px;
-}
-.play svg {
-  color: var(--accent);
-}
 .date button {
   display: grid;
   place-items: center;
@@ -229,8 +263,9 @@
   min-width: 95px;
 }
 .singleDate {
-  display: block;
-  padding-bottom: 12px;
+  margin: 0;
+  padding: 0 12px 12px;
+  overflow-wrap: anywhere;
 }
 .empty {
   margin: 0;
@@ -252,12 +287,8 @@
     flex-direction: column;
     align-items: stretch;
   }
-  .filters select {
-    flex: 1;
+  .heading select {
     max-width: none;
-  }
-  .filters select:last-child {
-    flex: 1.35;
   }
   .history {
     padding: 15px;
@@ -273,12 +304,6 @@
     gap: 8px;
     padding: 8px 12px;
   }
-  .section .play {
-    width: 36px;
-  }
-  .play span {
-    display: none;
-  }
   .date time {
     font-size: 11px;
     min-width: 76px;
@@ -293,6 +318,10 @@
   }
 }
 @container season (max-width: 340px) {
+  .bar {
+    gap: 5px;
+    grid-template-columns: 84px 36px minmax(0, 1fr) 4ch;
+  }
   .section .metrics button {
     flex-direction: column;
     align-items: flex-start;

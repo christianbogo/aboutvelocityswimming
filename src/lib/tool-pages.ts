@@ -17,6 +17,7 @@ export function getToolPages(tool: ToolId): ToolPage[] {
     case "team":
     case "my-times":
     case "rankings":
+    case "college":
     case "admin":
     case "coach":
       return [];

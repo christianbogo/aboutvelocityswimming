@@ -40,6 +40,7 @@ describe("independent times tools", () => {
       ["team", "/tools/team"],
       ["my-times", "/tools/my-times"],
       ["rankings", "/tools/rankings"],
+      ["college", "/tools/college"],
     ]);
     for (const [id] of tools) {
       expect(getToolPages(id)).toEqual([]);
@@ -50,6 +51,7 @@ describe("independent times tools", () => {
       "team",
       "my-times",
       "rankings",
+      "college",
       "admin",
       "data",
     ]);
@@ -162,6 +164,7 @@ it("shows released tools to members and reserves drafts for the owner", () => {
     "team",
     "my-times",
     "rankings",
+    "college",
   ]);
   expect(
     getAvailableTools({ signedIn: true, allTools: false, staff: true }).map(
@@ -171,6 +174,7 @@ it("shows released tools to members and reserves drafts for the owner", () => {
     "team",
     "my-times",
     "rankings",
+    "college",
     "admin",
   ]);
   expect(
@@ -181,6 +185,7 @@ it("shows released tools to members and reserves drafts for the owner", () => {
     "team",
     "my-times",
     "rankings",
+    "college",
     "data",
   ]);
 });

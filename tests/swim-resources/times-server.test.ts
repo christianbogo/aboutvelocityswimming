@@ -20,6 +20,7 @@ vi.mock("next/cache", () => ({
   revalidateTag: mocks.revalidate,
 }));
 import { readTimes, invalidateTimes } from "@/lib/times/server";
+import { getCollegeRaces } from "@/lib/college/results";
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.cache.clear();
@@ -176,6 +177,44 @@ it("pages all published individual performances through the moderated public vie
   expect(mocks.rpc).not.toHaveBeenCalled();
 });
 
+it("loads all courses and 25s for meet analysis through the same moderated public scope", async () => {
+  const data = ["25_FR_SCY", "100_BR_LCM", "50_BK_SCM"].map((eventCode, index) => ({
+    id: "race-" + index, athlete_id: "a", swim_date: "2026-05-10",
+    data: {
+      eventCode, timeMs: 18000, status: index === 2 ? "DQ" : "OK",
+      ageAtSwim: 8, gender: "F", isRelay: false, isOfficial: true,
+      teamId: "velocity-swimming", meet: { id: "meet", name: "Spring Meet" },
+    },
+  }));
+  const { from, filters, team } = historyClient({ data, count: 103, error: null, status: 200 });
+  const result = await readTimes("meet_analysis", {
+    athleteId: "a", team: "another-team", offset: 100, limit: 100,
+  });
+  expect(result.total).toBe(103);
+  expect(result.rows?.map(({ race }) => [race.event, race.course, race.status])).toEqual([
+    ["25_FR", "SCY", "OK"], ["100_BR", "LCM", "OK"], ["50_BK", "SCM", "DQ"],
+  ]);
+  expect(result.rows?.[0].race).toMatchObject({
+    athleteId: "a", ageAtSwim: 8, gender: "F", meetId: "meet", official: true,
+  });
+  expect(team.eq).toHaveBeenCalledWith("id", "velocity-swimming");
+  expect(from).toHaveBeenCalledWith("unflagged_times_swims");
+  expect(filters.select).toHaveBeenCalledWith(
+    "id,athlete_id,swim_date,data,public_athletes!inner(id)", { count: "exact", head: false },
+  );
+  expect(filters.eq.mock.calls).toEqual([
+    ["athlete_id", "a"], ["times_team", "velocity-swimming"],
+    ["times_relay", false], ["times_split", false],
+  ]);
+  expect(filters.is).toHaveBeenCalledWith("times_leg", null);
+  expect(filters.not).not.toHaveBeenCalled();
+  expect(filters.order.mock.calls).toEqual([
+    ["swim_date", { ascending: true }], ["id", { ascending: true }],
+  ]);
+  expect(filters.range).toHaveBeenCalledWith(100, 199);
+  expect(mocks.rpc).not.toHaveBeenCalled();
+});
+
 it("defaults to newest first and does not restrict history to successful times", async () => {
   const data = [
     { status: "DQ", timeMs: null },
@@ -200,9 +239,9 @@ it("defaults to newest first and does not restrict history to successful times",
   expect(filters.range).toHaveBeenCalledWith(0, 24);
 });
 
-it("returns no history when Velocity is not an approved public times team", async () => {
+it.each(["history", "meet_analysis"] as const)("returns no %s when Velocity is not an approved public times team", async (kind) => {
   const { from } = historyClient({}, false);
-  expect(await readTimes("history", { athleteId: "a" })).toMatchObject({ rows: [], total: 0 });
+  expect(await readTimes(kind, { athleteId: "a" })).toMatchObject({ rows: [], total: 0 });
   expect(from).not.toHaveBeenCalledWith("unflagged_times_swims");
 });
 
@@ -250,6 +289,43 @@ it.each([0, 23, 74])("recovers an out-of-range history page with a fresh total o
   expect(filters.filter.mock.calls[0]).toEqual(filters.filter.mock.calls[1]);
   // The fresh HEAD query must not carry forward the invalid page range.
   expect(filters.range).toHaveBeenCalledExactlyOnceWith(100, 149);
+});
+
+it("pages overlapping club and college history without polluting club-only reads", async () => {
+  const college = getCollegeRaces().find(
+    (race) => race.athleteName === "Benjamin Grigsby" && race.event === "100_FR",
+  )!;
+  const { athleteId, course, event } = college;
+  const selection = {
+    athleteId, course, event, startDate: "2025-04-11", endDate: "2025-04-13",
+    sort: "oldest", offset: 1, limit: 1,
+  };
+  const club = ["2025-04-11", "2025-04-13"].map((swim_date, index) => ({
+    id: "club-" + index, athlete_id: athleteId, swim_date,
+    data: { eventCode: "100_FR_SCY", status: "OK", timeMs: 55_000, teamId: "velocity-swimming" },
+  }));
+  const { filters } = historyClient({ data: club, count: 2, status: 200, error: null });
+  const combined = await readTimes("history", { ...selection, includeCollege: true });
+  expect(combined.rows).toEqual([{ race: college }]);
+  expect(combined.total).toBe(3);
+  expect(filters.range).toHaveBeenCalledWith(0, 1);
+  historyClient({ data: club.slice(1), count: 2, status: 200, error: null });
+  const original = await readTimes("history", selection);
+  expect(original.rows?.[0].race.id).toBe("club-1");
+  expect(original.total).toBe(2);
+});
+
+it("loads only the requested swimmer on College and leaves relays to the club RPC", async () => {
+  const { athleteId } = getCollegeRaces()[0];
+  const page = await readTimes("college", { athleteId });
+  expect(page.races?.length).toBeGreaterThan(0);
+  expect(page.races?.every(r => r.athleteId === athleteId && r.resultOrigin === "college")).toBe(true);
+  expect(mocks.rpc).not.toHaveBeenCalled();
+  await readTimes("rankings", { includeCollege: true, relay: true, event: "200_FR-R" });
+  expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("ies_times_query", {
+    query_kind: "rankings",
+    input: { team: "velocity-swimming", relay: true, event: "200_FR-R" },
+  });
 });
 
 it("keeps a failed recovery count retryable instead of returning a false empty history", async () => {

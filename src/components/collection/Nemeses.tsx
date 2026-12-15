@@ -66,7 +66,7 @@ function NemesesSection({ athleteId, course }: ComparisonProps) {
     <section ref={section} className={s.section} aria-label="Nemeses" aria-busy={loading}>
       <div className={s.heading}>
         <h3><Swords size={18} aria-hidden="true" />Nemeses</h3>
-        <p>All years · {course === "ALL" ? "All courses" : courseNames[course]}</p>
+        <p>Velocity only · All years · {course === "ALL" ? "All courses" : courseNames[course]}</p>
       </div>
       {error ? (
         <div className={s.status} role="status">

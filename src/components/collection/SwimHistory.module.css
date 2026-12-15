@@ -169,6 +169,15 @@
   flex: 1 1 15rem;
   overflow-wrap: anywhere;
 }
+.meet a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.meet svg {
+  display: inline;
+  vertical-align: middle;
+}
 .notice {
   padding: 1rem;
   border: 1px solid var(--border);

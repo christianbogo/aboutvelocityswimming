@@ -10,6 +10,8 @@ import RelayLineup from "./RelayLineup";
 import CutChips from "./CutChips";
 import { crossedRankingCutoffs, type RankingCutoff } from "./ranking-cutoffs";
 import { athleteTimesHref } from "./times-url-state";
+import CollegeSource from "./CollegeSource";
+import RaceDate from "./RaceDate";
 import s from "./TimesDatabase.module.css";
 import loadingStyles from "./TimesLoading.module.css";
 
@@ -177,7 +179,6 @@ export default function RankingsTable({
   relay,
   cutoffs,
   standards,
-  formatDate,
   onNavigate,
 }: {
   rows: NonNullable<TimesResponse["rows"]>;
@@ -188,7 +189,6 @@ export default function RankingsTable({
   relay: boolean;
   cutoffs: RankingCutoff[];
   standards: StandardSet[];
-  formatDate: (value: string) => string;
   onNavigate: (href: string) => void;
 }) {
   const showRank = mode !== "recent";
@@ -260,6 +260,9 @@ export default function RankingsTable({
                         (names.get(race.athleteId) ?? race.athleteId)
                       )}
                     </div>
+                    {!race.relay && race.resultOrigin === "college" && (
+                      <CollegeSource race={race} className={s.rankingCollege} />
+                    )}
                   </td>
                   <td>
                     <div className={s.rankingTimeContent}>
@@ -289,9 +292,13 @@ export default function RankingsTable({
                         />
                       </span>
                     </div>
-                    <ModerationNotice race={race} />
+                    {race.resultOrigin !== "college" && (
+                      <ModerationNotice race={race} />
+                    )}
                   </td>
-                  <td className={s.rankingDate}>{formatDate(race.date)}</td>
+                  <td className={s.rankingDate}>
+                    <RaceDate race={race} />
+                  </td>
                   <td className={s.rankingMeet}>
                     {race.meet || "Meet unavailable"}
                   </td>

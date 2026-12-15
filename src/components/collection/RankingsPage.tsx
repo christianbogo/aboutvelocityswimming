@@ -19,6 +19,8 @@ import loadingStyles from "./TimesLoading.module.css";
 import { SkeletonText, SkeletonStatus } from "./LoadingSkeleton";
 import { PopupPicker } from "./TimesFilters";
 import RankingFilters, { RankingFiltersSkeleton } from "./RankingFilters";
+import IncludeCollege from "./IncludeCollege";
+import { raceDateLabel } from "./RaceDate";
 import { timesUrl } from "@/features/swimming/domain/times-query";
 import { useTimes, useDebouncedSearch } from "./use-times";
 import SelectionDropdown from "./TimesSelectionDropdown";
@@ -43,16 +45,6 @@ const rankingResultModes: [Filters["mode"], string][] = [
   ["recent", "Recent"],
 ];
 const number = (n: number) => n.toLocaleString("en-US");
-function date(value: string) {
-  return value
-    ? new Date(`${value.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        timeZone: "UTC",
-      })
-    : "Date unavailable";
-}
 
 function AgeGroupPicker({
   value,
@@ -171,6 +163,7 @@ function RankingsFilterSkeleton() {
         <span className={`${s.eventTrigger} ${s.searchSkeleton}`}>
           <SkeletonText width={150} height={13} />
         </span>
+        <SkeletonText width={150} height={20} />
       </div>
     </div>
   );
@@ -347,7 +340,6 @@ function RankingsContent() {
         relay={tableRelay}
         cutoffs={cutoffs}
         standards={standards.sets}
-        formatDate={date}
         onNavigate={(href) => router.push(href)}
       />
       {!rankingsQuery.loading && !displayed.length && (
@@ -385,9 +377,12 @@ function RankingsContent() {
                     <span>
                       Season rankings ·{" "}
                       {filters.startDate
-                        ? date(filters.startDate)
+                        ? raceDateLabel({ date: filters.startDate })
                         : "All dates"}{" "}
-                      – {filters.endDate ? date(filters.endDate) : "Present"}
+                      –{" "}
+                      {filters.endDate
+                        ? raceDateLabel({ date: filters.endDate })
+                        : "Present"}
                     </span>
                     <button
                       className={s.link}
@@ -528,21 +523,25 @@ function RankingsContent() {
                 </div>
                 <div className={`${s.toolbar} ${s.rankingToolbar}`}>
                   {searchField}
+                  {!tableRelay && <IncludeCollege onChange={() => setPage(0)} />}
                 </div>
               </RankingFilters>
               <QueryNotice query={rankingsQuery} />
               {(rankingsQuery.data || rankingsQuery.loading) && table}
             </section>
             <p className={s.footer}>
-              Approved Velocity Swimming results only; coverage may be
-              incomplete. Rankings exclude disqualifications, scratches, and
-              missing times. Verified flat-start relay lead-offs can count
-              toward individual personal bests; flying-start splits remain relay
-              details. Relay rankings use complete team results. Equal times
-              share a rank. Individual age groups use age at the swim; relay
-              groups use the reported event age group. Gender filters include
-              only the selected reported gender. Unreported ages are included
-              when no age group is selected.
+              Rankings show approved Velocity Swimming results. Include College
+              adds individual swims by Velocity alumni for their colleges.
+              Coverage may be incomplete. Rankings exclude disqualifications,
+              scratches, and missing times. Verified flat-start relay lead-offs
+              can count toward personal bests. Flying-start splits remain relay
+              details. Relay rankings use complete Velocity team results. Equal
+              times share a rank. Individual age groups use age at the swim.
+              Relays use the reported event age group. Gender filters include
+              only the selected reported gender. Swims with unreported ages
+              appear in All ages. With Include College on, they also appear in
+              Open. Date ranges show the meet dates when the exact swim day is
+              unknown.
             </p>
           </div>
         </div>

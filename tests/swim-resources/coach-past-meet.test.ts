@@ -395,7 +395,31 @@ it("keeps each featured list at five entries and explains rank icons", () => {
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-it("defaults to Unranked, expands only that rank, and resets the ten-result limit on rank changes", () => {
+it("defaults to Unranked when no swims achieved a rank", () => {
+  const initial = { ...data, swims: [{ ...race, time: 90000 }] };
+  render(createElement(PastMeetBreakdown, { ...props, initial }));
+  const filters = screen.getByRole("group", { name: "Filter swims by rank" });
+  expect(within(filters).getByRole("button", { pressed: true }).textContent).toContain("Unranked");
+  expect(screen.getByRole("table", { name: "Rank results" }).textContent).toContain("1:30.00");
+});
+
+it("updates the default when cached standards refresh but keeps an explicit selection", () => {
+  const initial = { ...data, swims: [{ ...race, time: 72000 }, { ...race, id: "slower", time: 90000 }] };
+  const { rerender } = render(createElement(PastMeetBreakdown, { ...props, initial }));
+  const filters = within(screen.getByRole("group", { name: "Filter swims by rank" }));
+  const selected = () => filters.getByRole("button", { pressed: true }).textContent;
+  expect(selected()).toContain("Unranked");
+  useAllRankCuts();
+  standards.sets = [...standards.sets];
+  rerender(createElement(PastMeetBreakdown, { ...props, initial }));
+  expect(selected()).toContain("Silver");
+  fireEvent.click(filters.getByRole("button", { name: /Unranked/ }));
+  standards.sets = [...standards.sets];
+  rerender(createElement(PastMeetBreakdown, { ...props, initial }));
+  expect(selected()).toContain("Unranked");
+});
+
+it("defaults to the highest achieved rank and resets the ten-result limit on rank changes", () => {
   useAllRankCuts();
   const initial: TeamData = {
     ...data,
@@ -417,17 +441,20 @@ it("defaults to Unranked, expands only that rank, and resets the ten-result limi
   expect(firstCompletion.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const rows = () => Array.from(screen.getByRole("table", { name: "Rank results" }).querySelectorAll("tbody tr")).map(row => row.getAttribute("data-race-id"));
   const unranked = within(filters).getByRole("button", { name: /Unranked/ });
+  const gold = within(filters).getByRole("button", { name: /Gold/ });
   expect(within(filters).getAllByRole("button")[0]).toBe(unranked);
-  expect(unranked.getAttribute("aria-pressed")).toBe("true");
+  expect(within(filters).getByRole("button", { pressed: true })).toBe(gold);
+  expect(rows()).toEqual(["gold"]);
   expect(unranked.textContent).toContain("12");
   expect(within(filters).queryByRole("button", { name: /All ranks/ })).toBeNull();
+  fireEvent.click(unranked);
+  expect(unranked.getAttribute("aria-pressed")).toBe("true");
   expect(rows()).toHaveLength(10);
   fireEvent.click(within(rankBreakdown).getByRole("button", { name: "Show all" }));
   expect(rows()).toHaveLength(12);
   expect(rows()).toContain("flagged");
   expect(rows()).toContain("dq");
   expect(within(screen.getByRole("table", { name: "Rank results" })).queryAllByRole("img")).toHaveLength(0);
-  const gold = within(filters).getByRole("button", { name: /Gold/ });
   expect(gold.textContent).toContain("1");
   fireEvent.click(gold);
   expect(gold.getAttribute("aria-pressed")).toBe("true");

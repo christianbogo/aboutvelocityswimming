@@ -1,0 +1,154 @@
+.performance {
+  container-type: inline-size;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  background: var(--surface);
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 1.25rem 0;
+  text-align: center;
+}
+
+.summary > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.2rem;
+}
+
+.summary > div + div {
+  border-left: 1px solid var(--border);
+}
+
+.summary dt,
+.results thead {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.summary dd {
+  margin: 0;
+  font-size: clamp(1.15rem, 4cqi, 1.6rem);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+
+.results {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.results th,
+.results td {
+  border-top: 1px solid var(--border);
+  padding: 0.85rem 1.15rem;
+  text-align: right;
+  vertical-align: middle;
+}
+
+.results th {
+  font-weight: 600;
+}
+
+.results th:first-child {
+  text-align: left;
+}
+
+.results thead th {
+  padding-block: 0.6rem;
+  background: var(--background-alt);
+}
+
+.event {
+  display: grid;
+  grid-template-columns: 4ch 1fr;
+  gap: 0.45ch;
+  overflow-wrap: anywhere;
+}
+
+.event > span:first-child {
+  text-align: right;
+}
+
+.results small {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 450;
+  color: var(--text-muted);
+}
+
+.results .rank {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  font-weight: 600;
+}
+
+.change {
+  font-weight: 600;
+}
+
+.change small {
+  color: inherit;
+}
+
+.change[data-change="drop"] {
+  color: var(--success-text);
+}
+
+.change[data-change="add"] {
+  color: var(--error-text);
+}
+
+.results .mobileBest {
+  display: none;
+}
+
+@container (max-width: 36rem) {
+  .results th,
+  .results td {
+    padding-inline: 0.6rem;
+  }
+
+  .results {
+    font-size: 0.8125rem;
+  }
+}
+
+@container (max-width: 27rem) {
+  .summary {
+    padding: 0.9rem 0;
+  }
+
+  .summary dt,
+  .results thead,
+  .results small {
+    font-size: 0.6875rem;
+  }
+
+  .results th,
+  .results td {
+    padding-inline: 0.4rem;
+  }
+
+  .best {
+    display: none;
+  }
+
+  .results .mobileBest {
+    display: block;
+    max-width: 12ch;
+    margin-left: auto;
+  }
+}

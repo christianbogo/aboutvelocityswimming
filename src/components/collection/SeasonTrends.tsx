@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { useId, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { StandardSet } from "@/features/swim-resources/types/schema";
 import { MotivationalRankIcon } from "./MotivationalRankIcon";
 import { motivationalRanks } from "./motivational-ranks";
+import { pointsForRank } from "./rank-points";
 import {
   competitiveGroups,
   seasonTimeline,
-  uniqueAthletes,
   type SeasonSnapshot,
   type TeamData,
 } from "./team-data";
@@ -33,32 +33,55 @@ function units(key: Metric, count: number) {
   return count === 1 ? unit : `${unit}s`;
 }
 
+function gainAt(timeline: SeasonSnapshot[], index: number, metric: Metric) {
+  return timeline[index][metric] - (timeline[index - 1]?.[metric] ?? 0);
+}
+
 export default function SeasonTrends({
   data,
   sets,
+  allowGroups = true,
 }: {
   data: TeamData;
   sets: StandardSet[];
+  allowGroups?: boolean;
 }) {
-  const [group, setGroup] = useState("");
-  const [athlete, setAthlete] = useState("");
-  const [metric, setMetric] = useState<Metric>("points");
-  const swimmers = useMemo(
-    () =>
-      uniqueAthletes(
-        data.roster.filter(
-          (member) => member.athleteId && (!group || member.group === group),
-        ),
-      ).sort((a, b) => a.name.localeCompare(b.name)),
-    [data.roster, group],
-  );
-  const selected = swimmers.find((member) => member.athleteId === athlete);
+  const [selectedGroup, setGroup] = useState("");
+  const group = allowGroups ? selectedGroup : "";
   const timeline = useMemo(
-    () => seasonTimeline(data, sets, selected ? [selected] : swimmers),
-    [data, sets, selected, swimmers],
+    () =>
+      seasonTimeline(
+        data,
+        sets,
+        group
+          ? data.roster.filter((member) => member.group === group)
+          : data.roster,
+      ),
+    [data, sets, group],
   );
-  const start = Number(data.seasonStart.slice(0, 4));
-  const scope = selected?.name ?? (group || "Whole team");
+  return (
+    <SeasonView
+      seasonStart={data.seasonStart}
+      timeline={timeline}
+      group={group}
+      onGroupChange={allowGroups ? setGroup : undefined}
+    />
+  );
+}
+
+export function SeasonView({
+  seasonStart,
+  timeline,
+  group = "",
+  onGroupChange,
+}: {
+  seasonStart: string;
+  timeline: SeasonSnapshot[];
+  group?: string;
+  onGroupChange?: (group: string) => void;
+}) {
+  const [metric, setMetric] = useState<Metric>("points");
+  const start = Number(seasonStart.slice(0, 4));
 
   return (
     <section className={s.section} aria-labelledby="season-trends">
@@ -69,40 +92,31 @@ export default function SeasonTrends({
             {start}–{String(start + 1).slice(-2)}
           </small>
         </h2>
-        <div className={s.filters}>
+        {onGroupChange && (
           <select
             aria-label="Training group"
             value={group}
-            onChange={(event) => {
-              setGroup(event.target.value);
-              setAthlete("");
-            }}
+            onChange={(event) => onGroupChange(event.target.value)}
           >
             <option value="">All groups</option>
             {competitiveGroups.map((name) => (
               <option key={name}>{name}</option>
             ))}
           </select>
-          <select
-            aria-label="Athlete"
-            value={selected?.athleteId ?? ""}
-            disabled={!swimmers.length}
-            onChange={(event) => setAthlete(event.target.value)}
-          >
-            <option value="">All athletes</option>
-            {swimmers.map((member) => (
-              <option key={member.id} value={member.athleteId!}>
-                {member.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        )}
       </div>
+      {onGroupChange && (
+        <p className={s.explanation}>
+          Velocity counts each swimmer’s highest rank this season in each event
+          and course. When a swimmer moves up a rank, the team earns the
+          difference in points.
+        </p>
+      )}
       {timeline.at(-1)?.total ? (
-        <SeasonReplay
-          key={JSON.stringify([data.seasonStart, group, selected?.athleteId])}
+        <SeasonStandings
+          key={seasonStart + group}
           timeline={timeline}
-          scope={scope}
+          scope={group || "Whole team"}
           metric={metric}
           onMetric={setMetric}
         />
@@ -113,7 +127,7 @@ export default function SeasonTrends({
   );
 }
 
-function SeasonReplay({
+function SeasonStandings({
   timeline,
   scope,
   metric,
@@ -125,7 +139,8 @@ function SeasonReplay({
   onMetric: (metric: Metric) => void;
 }) {
   const [position, setPosition] = useState<number | null>(null);
-  const [playing, setPlaying] = useState(false);
+  const [preview, setPreview] = useState<number | null>(null);
+  const tooltipId = useId();
   const last = timeline.length - 1;
   const index = Math.min(position ?? last, last);
   const snapshot = timeline[index];
@@ -138,30 +153,19 @@ function SeasonReplay({
     [timeline],
   );
 
-  useEffect(() => {
-    if (!playing) return;
-    const timer = window.setTimeout(
-      () => {
-        if (index + 1 >= last) {
-          setPlaying(false);
-          setPosition(null);
-        } else {
-          setPosition(index + 1);
-        }
-      },
-      Math.max(300, Math.min(1100, 16000 / last)),
-    );
-    return () => window.clearTimeout(timer);
-  }, [playing, index, last]);
-
   function seek(next: number) {
-    setPlaying(false);
     setPosition(next === last ? null : next);
+    setPreview(next);
   }
 
-  const action = playing ? "Pause" : index === last ? "Replay" : "Play";
   return (
-    <div className={s.panel}>
+    <div
+      className={s.panel}
+      onBlur={() => setPreview(null)}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setPreview(null);
+      }}
+    >
       <div className={s.charts}>
         <div className={s.history}>
           <div className={s.metrics} role="group" aria-label="Season chart">
@@ -183,6 +187,9 @@ function SeasonReplay({
             index={index}
             scope={scope}
             onSeek={seek}
+            preview={preview}
+            onPreview={setPreview}
+            tooltipId={tooltipId}
           />
         </div>
         <figure
@@ -194,6 +201,9 @@ function SeasonReplay({
               <span>
                 <MotivationalRankIcon tier={tier} size={19} decorative />
                 {name}
+              </span>
+              <span className={s.weight}>
+                {pointsForRank(tier)} {pointsForRank(tier) === 1 ? "pt" : "pts"}
               </span>
               <div className={s.track}>
                 <div
@@ -210,22 +220,6 @@ function SeasonReplay({
       </div>
       {last > 0 ? (
         <div className={s.controls}>
-          <button
-            type="button"
-            className={s.play}
-            aria-label={`${action} season`}
-            onClick={() => {
-              if (index === last) setPosition(0);
-              setPlaying(!playing);
-            }}
-          >
-            {playing ? (
-              <Pause size={14} fill="currentColor" />
-            ) : (
-              <Play size={14} fill="currentColor" />
-            )}
-            <span>{action}</span>
-          </button>
           <input
             type="range"
             min={0}
@@ -233,6 +227,12 @@ function SeasonReplay({
             value={index}
             aria-label="Season date"
             aria-valuetext={`${date}, ${number.format(snapshot.points)} ${units("points", snapshot.points)}, ${number.format(snapshot.total)} ${units("total", snapshot.total)}`}
+            aria-describedby={
+              preview === index && gainAt(timeline, index, metric) > 0
+                ? tooltipId
+                : undefined
+            }
+            onFocus={() => setPreview(index)}
             onChange={(event) => seek(Number(event.target.value))}
           />
           <div className={s.date}>
@@ -256,9 +256,11 @@ function SeasonReplay({
           </div>
         </div>
       ) : (
-        <time className={s.singleDate} dateTime={snapshot.date}>
-          {date}
-        </time>
+        <p className={s.singleDate}>
+          <time dateTime={snapshot.date}>{date}</time>
+          {snapshot.meets[metric].length > 0 &&
+            ` · ${snapshot.meets[metric].join(", ")}`}
+        </p>
       )}
     </div>
   );
@@ -270,12 +272,18 @@ function SeasonChart({
   index,
   scope,
   onSeek,
+  preview,
+  onPreview,
+  tooltipId,
 }: {
   timeline: SeasonSnapshot[];
   metric: Metric;
   index: number;
   scope: string;
   onSeek: (index: number) => void;
+  preview: number | null;
+  onPreview: (index: number | null) => void;
+  tooltipId: string;
 }) {
   const gradient = useId();
   const first = Date.parse(timeline[0].date);
@@ -291,6 +299,12 @@ function SeasonChart({
   );
   const y = (value: number) => 100 - (100 * value) / ceiling;
   const selected = timeline[index];
+  const gain = (i: number) => gainAt(timeline, i, metric);
+  const increases = timeline.flatMap((_, i) => (gain(i) > 0 ? [i] : []));
+  const targetWidth = 12;
+  const targetPadding = 7;
+  const active =
+    preview !== null && timeline[preview] && gain(preview) > 0 ? preview : null;
   const metricName = metric === "points" ? "rank points" : "ranked events";
   const ticks =
     duration === 0
@@ -327,8 +341,7 @@ function SeasonChart({
   return (
     <div
       className={s.plot}
-      role="img"
-      aria-label={`${scope} ${metricName} from ${fullDate.format(first)} to ${fullDate.format(first + duration)}. ${number.format(selected[metric])} on ${fullDate.format(Date.parse(selected.date))}.`}
+      tabIndex={-1}
       onClick={(event) => {
         const bounds = event.currentTarget.getBoundingClientRect();
         const target = ((event.clientX - bounds.left) / bounds.width) * 100;
@@ -352,7 +365,12 @@ function SeasonChart({
           <span>{number.format(i * step)}</span>
         </div>
       ))}
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={`${scope} ${metricName} from ${fullDate.format(first)} to ${fullDate.format(first + duration)}. ${number.format(selected[metric])} on ${fullDate.format(Date.parse(selected.date))}.`}
+      >
         {metric === "points" ? (
           <>
             <defs>
@@ -380,6 +398,69 @@ function SeasonChart({
         className={s.marker}
         style={{ left: `${x[index]}%`, top: `${y(selected[metric])}%` }}
       />
+      {increases.map((i, position) => {
+        const frame = timeline[i];
+        const prev = increases[position - 1];
+        const next = increases[position + 1];
+        // Consecutive meet days can be less than two pixels apart horizontally.
+        // Split adjacent touch targets vertically at the lower third of each rise.
+        const rise = (100 * gain(i)) / ceiling;
+        const above =
+          next != null && x[next] - x[i] < targetWidth
+            ? Math.min(targetPadding, (100 * gain(next)) / ceiling / 3)
+            : targetPadding;
+        const below =
+          prev != null && x[i] - x[prev] < targetWidth
+            ? -Math.min(targetPadding, rise / 3)
+            : targetPadding;
+        const height = rise + above + below;
+        return (
+          <span
+            key={frame.date}
+            data-meet-gain={frame.date}
+            className={s.gain}
+            aria-hidden="true"
+            data-active={active === i}
+            style={{
+              left: `${x[i]}%`,
+              width: `min(24px, ${targetWidth}%)`,
+              top: `${y(frame[metric]) - above}%`,
+              height: `${height}%`,
+            }}
+            onMouseEnter={() => onPreview(i)}
+            onMouseLeave={() => onPreview(null)}
+            onClick={(event) => {
+              event.stopPropagation();
+              onSeek(i);
+            }}
+          >
+            <span style={{ top: `${(100 * above) / height}%` }} />
+          </span>
+        );
+      })}
+      {active !== null && (
+        <div
+          id={tooltipId}
+          role="tooltip"
+          className={s.tooltip}
+          style={{
+            left: `clamp(0px, ${x[active]}% - var(--width) / 2, 100% - var(--width))`,
+            top: `${y(timeline[active][metric])}%`,
+            transform:
+              y(timeline[active][metric]) < 45
+                ? "translateY(12px)"
+                : "translateY(calc(-100% - 12px))",
+          }}
+        >
+          <span>
+            {fullDate.format(Date.parse(timeline[active].date))} · +
+            {number.format(gain(active))} {units(metric, gain(active))}
+          </span>
+          {timeline[active].meets[metric].map((meet) => (
+            <strong key={meet}>{meet}</strong>
+          ))}
+        </div>
+      )}
       <div className={s.dates}>
         {ticks.map((tick) => (
           <span key={tick} style={{ left: `${tick * 100}%` }}>

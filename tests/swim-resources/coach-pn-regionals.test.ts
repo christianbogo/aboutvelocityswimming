@@ -68,9 +68,9 @@ describe("2027 PN Age Group Regionals published standards", () => {
 
   it("keeps provisional eligibility in every copied scope without inventing entry rules", () => {
     const rows = buildMeetReport(meet, { athletes: [athlete], swims: [swim("50_FR_SCY", 25000)], latestSwimDate: "2026-11-14" }, "2026-12-08").athletes;
-    const options = { closePercent: 3, refreshedAt: "2026-12-08T20:00:00Z", latestSwimDate: "2026-11-14" };
+    const options = { refreshedAt: "2026-12-08T20:00:00Z", latestSwimDate: "2026-11-14" };
     for (const text of [
-      formatAthleteReport(meet, rows[0], options), formatEventReport(meet, rows, "50-free", options),
+      formatAthleteReport(meet, rows[0]), formatEventReport(meet, rows, "50-free", options),
       formatGroupReport(meet, rows, "qualified", options), formatTeamReport(meet, rows, options),
     ]) {
       expect(text).toContain(meet.reportNotice);
@@ -86,7 +86,8 @@ describe("2027 PN Age Group Regionals published standards", () => {
   it("uses single-year age cuts and the correct girls/boys column order", () => {
     expect(assess("50-free", [swim("50_FR_SCY", 27090)]).status).toBe("qualified");
     expect(assess("50-free", [swim("50_FR_SCY", 27100)]).status).toBe("close");
-    expect(assess("50-free", [swim("50_FR_SCY", 27090)], { ...athlete, age: 13 }).status).toBe("outside");
+    expect(assess("50-free", [swim("50_FR_SCY", 27090)], { ...athlete, age: 13 })).toMatchObject({ status: "close", cut: { timeMs: 26290 } });
+    expect(assess("50-free", [swim("50_FR_SCY", 27090)], { ...athlete, age: 14 }).status).toBe("outside");
     expect(assess("50-free", [swim("50_FR_SCY", 26390, { gender: "M" })], { ...athlete, gender: "M" }).status).toBe("qualified");
     expect(assess("50-free", [swim("50_FR_SCY", 26400, { gender: "M" })], { ...athlete, gender: "M" }).status).toBe("close");
     expect(assess("50-free", [swim("50_FR_SCY", 20000)], { ...athlete, age: 19 }).status).toBe("age-ineligible");

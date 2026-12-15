@@ -7,13 +7,12 @@ import {
 import { rankHighlights } from "./times-highlights";
 import { compareEvents } from "./event-layout";
 import { pointsForCounts } from "./rank-points";
+import {
+  buildSeasonTimeline,
+  competitiveGroups,
+} from "@/features/swimming/domain/team";
 
-export const competitiveGroups = [
-  "Prep",
-  "Age Groupers",
-  "Juniors",
-  "Seniors",
-] as const;
+export { competitiveGroups };
 export type RankCounts = Record<string, number>;
 export type TeamMember = {
   id: string;
@@ -133,61 +132,26 @@ export function bestRankRaces(races: Race[], sets: StandardSet[]) {
   return [...bests.values()];
 }
 
-export type SeasonSnapshot = {
-  date: string;
-  counts: RankCounts;
-  points: number;
-  total: number;
-};
+export type { SeasonSnapshot } from "@/features/swimming/domain/team";
 
-/** End-of-day standings, with each event/course moving up through the tiers. */
+/** Include meet attribution only in the verified dashboard. */
 export function seasonTimeline(
-  { seasonStart, seasonSwims, asOf }: TeamData,
+  { seasonStart, seasonSwims, asOf, meets }: TeamData,
   sets: StandardSet[],
   roster: TeamMember[],
 ) {
   const ids = new Set(roster.map((member) => member.athleteId).filter(Boolean));
-  const races = seasonSwims
-    .filter((race) => {
-      const date = race.date.slice(0, 10);
-      return (
-        ids.has(race.athleteId) &&
-        eligibleTeamRace(race) &&
-        date >= seasonStart &&
-        date <= asOf &&
-        Number.isFinite(Date.parse(date))
-      );
-    })
-    .sort((a, b) => a.date.localeCompare(b.date));
-  const best = new Map<string, number>();
-  const counts = addCounts([]);
-  const snapshots: SeasonSnapshot[] = [];
-  function record(date: string) {
-    snapshots.push({
-      date,
-      counts: { ...counts },
-      points: pointsForCounts(counts),
-      total: best.size,
-    });
-  }
-  let day = seasonStart;
-  for (const race of races) {
-    const key = raceKey(race);
-    const previous = best.get(key) ?? -1;
-    const next = rankLevel(race, sets);
-    if (next <= previous) continue;
-    const date = race.date.slice(0, 10);
-    if (date !== day) {
-      record(day);
-      day = date;
-    }
-    if (previous >= 0) counts[motivationalRanks[previous].tier]--;
-    counts[motivationalRanks[next].tier]++;
-    best.set(key, next);
-  }
-  record(day);
-  if (day !== asOf) record(asOf);
-  return snapshots;
+  return buildSeasonTimeline(
+    seasonSwims.filter(
+      (race) => ids.has(race.athleteId) && eligibleTeamRace(race),
+    ),
+    sets,
+    { seasonStart, asOf },
+    (race) =>
+      race.meet?.trim() ||
+      meets.find((entry) => entry.id === race.meetId)?.name ||
+      "Meet unavailable",
+  );
 }
 
 /** Count destination ranks per event, so promotions cannot cancel other additions. */
@@ -376,7 +340,7 @@ export function buildTeamOverview(data: TeamData, sets: StandardSet[]) {
         a.name.localeCompare(b.name)
       );
     })
-    .slice(0, 3);
+    .slice(0, 8);
   return { wholeTeam, groups, leaders };
 }
 

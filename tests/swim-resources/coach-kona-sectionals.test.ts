@@ -79,8 +79,8 @@ describe("2027 Northwest Speedo Sectionals Kona source rules", () => {
 
   it("preserves actual alternate distances, bonus limits and late exceptions in copied reports", () => {
     const row = report([swim("800_FR_LCM", 588190), swim("100_FR_SCY", 60000)]);
-    const options = { closePercent: 3, refreshedAt: "2026-12-09T20:00:00Z", latestSwimDate: "2026-12-05" };
-    const individual = formatAthleteReport(meet, row, options);
+    const options = { refreshedAt: "2026-12-09T20:00:00Z", latestSwimDate: "2026-12-05" };
+    const individual = formatAthleteReport(meet, row);
     expect(individual).toMatch(/1650 Free\n[^\n]+\n✓ LCM \(800m free\): 9:48.19/);
     expect(individual).toContain("Choose up to 2");
     const team = formatTeamReport(meet, [row], options);

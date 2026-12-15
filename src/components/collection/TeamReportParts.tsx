@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { formatSwimTime } from "@/features/swim-resources/lib/domain/swim-time";
 import { MotivationalRankIcon } from "./MotivationalRankIcon";
-import { motivationalRankForRace, motivationalRanks } from "./motivational-ranks";
+import {
+  motivationalRankForRace,
+  motivationalRanks,
+} from "./motivational-ranks";
 import { eventLabel, type Race } from "./times-data";
 import type { RankCounts } from "./team-data";
 import type { StandardSet } from "@/features/swim-resources/types/schema";
@@ -14,10 +17,12 @@ export function Counts({
   counts,
   changes = false,
   showIcons = true,
+  showLabels = false,
 }: {
   counts: RankCounts;
   changes?: boolean;
   showIcons?: boolean;
+  showLabels?: boolean;
 }) {
   return (
     <span className={changes ? s.additionCounts : s.counts}>
@@ -35,6 +40,7 @@ export function Counts({
             {showIcons && (
               <MotivationalRankIcon tier={tier} size={23} decorative />
             )}
+            {showLabels && <small>{name}</small>}
             <span className={count > 0 && changes ? s.positive : undefined}>
               {value}
             </span>
@@ -85,4 +91,3 @@ export function SwimList({
     </ul>
   );
 }
-

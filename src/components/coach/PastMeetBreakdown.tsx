@@ -213,19 +213,21 @@ function MeetReports({ overview, sets, names, search, onSearchChange, selectedId
 }
 
 function RankResults({ results, sets, names }: { results: MeetRaceComparison[]; sets: StandardSet[]; names: Map<string, string> }) {
-  const [selected, setSelected] = useState("unranked");
-  const [showAll, setShowAll] = useState(false);
   const rankedResults = useMemo(() => results.map(result => ({
     result, tier: eligibleTeamRace(result.race) ? motivationalRankForRace(result.race, sets)?.rank.tier ?? "unranked" : "unranked",
   })), [results, sets]);
   const chips = [{ tier: "unranked", name: "Unranked" }, ...motivationalRanks];
   const counts = new Map<string, number>();
   for (const { tier } of rankedResults) counts.set(tier, (counts.get(tier) ?? 0) + 1);
+  const [choice, setChoice] = useState<string | null>(null);
+  // The standards hook can refresh cached ranks after the first render.
+  const selected = choice ?? chips.findLast(chip => counts.has(chip.tier))?.tier ?? "unranked";
+  const [showAll, setShowAll] = useState(false);
   const filtered = rankedResults.filter(({ tier }) => tier === selected).map(({ result }) => result);
   const visible = showAll ? filtered : filtered.slice(0, 10);
   return <>
     <div className={styles.rankChips} role="group" aria-label="Filter swims by rank">
-      {chips.map(chip => <button key={chip.tier} type="button" aria-pressed={selected === chip.tier} disabled={!counts.get(chip.tier)} onClick={() => { setSelected(chip.tier); setShowAll(false); }}>
+      {chips.map(chip => <button key={chip.tier} type="button" aria-pressed={selected === chip.tier} disabled={!counts.get(chip.tier)} onClick={() => { setChoice(chip.tier); setShowAll(false); }}>
         {chip.tier !== "unranked" && <MotivationalRankIcon tier={chip.tier} size={20} decorative />}
         {chip.name}<span>{counts.get(chip.tier) ?? 0}</span>
       </button>)}

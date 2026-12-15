@@ -32,7 +32,7 @@ export default function MyTimesSkeleton({
   events,
   full = true,
 }: {
-  view?: "highlights" | "bests-grid" | "history" | "race";
+  view?: "highlights" | "bests-grid" | "history" | "race" | "meet-analysis";
   course?: string;
   events?: MyTimesEvent[];
   full?: boolean;
@@ -54,10 +54,10 @@ export default function MyTimesSkeleton({
               {[
                 "View",
                 "Athlete",
-                "Course",
-                ...(view === "history" || view === "race"
-                  ? []
-                  : ["Best times from"]),
+                ...(view === "meet-analysis" ? [] : ["Course"]),
+                ...(view === "highlights" || view === "bests-grid"
+                  ? ["Best times from"]
+                  : []),
               ].map((label) => (
                 <div
                   className={`${selection.dropdown} ${selection.skeletonFilter}`}
@@ -67,10 +67,15 @@ export default function MyTimesSkeleton({
                   <SkeletonText width={label === "Athlete" ? "10ch" : "14ch"} />
                 </div>
               ))}
+              {view !== "meet-analysis" && (
+                <span className={s.collegeFilter}>
+                  <SkeletonText width="8rem" height="1.5rem" />
+                </span>
+              )}
             </div>
           </>
         )}
-        {view === "history" || view === "race" ? (
+        {view === "history" || view === "race" || view === "meet-analysis" ? (
           <div className={s.historySkeleton}>
             {Array.from({ length: 6 }, (_, index) => (
               <div key={index}>

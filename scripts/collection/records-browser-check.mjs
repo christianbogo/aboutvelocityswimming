@@ -32,6 +32,7 @@ try {
   assert.equal(await page.getByText("Celebrating the swims that set the standard.", { exact: true }).count(), 0);
   assert.equal(await page.getByText("A dash means no record is available for that event.", { exact: true }).count(), 0);
   const filters = page.getByRole("region", { name: "Records filters", exact: true });
+  const college = filters.getByRole("switch", { name: "Include College", exact: true });
   const trigger = (label) => filters.getByRole("button", { name: new RegExp(`^${label}: `) });
   const options = (label) => filters.getByRole("group", { name: `${label} options`, exact: true });
   async function choose(label, value) {
@@ -79,6 +80,12 @@ try {
   const desktopDimensions = await dimensions();
   assert.equal(desktopDimensions.slots.length, 4);
   assert.equal(await trigger("Gender").count(), 0, "Desktop displays both genders without a redundant filter");
+  assert.equal(await college.isChecked(), false);
+  await choose("Age group", "Open");
+  await college.press("Space");
+  assert.equal(await college.isChecked(), true);
+  await page.getByRole("region", { name: "SCY Open record table", exact: true }).waitFor();
+  assert.equal(urlSelection().age, "Open");
   await trigger("Course").focus();
   await trigger("Course").press("ArrowDown");
   await options("Course").waitFor();
@@ -102,6 +109,7 @@ try {
   await page.screenshot({ path: "/private/tmp/velocity-records-desktop.png", fullPage: true, animations: "disabled" });
 
   await choose("View", "US Masters");
+  assert.equal(await college.count(), 0);
   await page.getByRole("region", { name: "Masters records", exact: true }).waitFor();
   await selected("Course", "SCY");
   await selected("Age group", "18-24");
@@ -170,6 +178,7 @@ try {
   assert.equal(urlSelection().gender, "M");
   const mobileDimensions = await dimensions();
   assert.equal(mobileDimensions.slots.length, 5, "USA Swimming keeps all mobile filter sections");
+  assert.equal(await college.isChecked(), true);
   await page.screenshot({ path: "/private/tmp/velocity-records-mobile.png", fullPage: true, animations: "disabled" });
   await trigger("Age group").click();
   await page.screenshot({ path: "/private/tmp/velocity-records-filters-mobile.png", fullPage: false, animations: "disabled" });
@@ -181,6 +190,9 @@ try {
 
   await choose("View", "Hall of Fame");
   await selected("View", "Hall of Fame");
+  assert.equal(await college.isChecked(), true);
+  await college.click();
+  assert.equal(await college.isChecked(), false);
   for (const label of ["Course", "Age group", "Record type", "Gender"]) await disabled(label);
   await selected("Course", "All courses");
   await selected("Age group", "All ages");

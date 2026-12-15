@@ -3,7 +3,9 @@ import { ChevronRight, Gem, Medal } from "lucide-react";
 import type { StandardSet } from "@/features/swim-resources/types/schema";
 import { formatSwimTime } from "@/features/swim-resources/lib/domain/swim-time";
 import type { MyTimesEvent } from "@/features/swimming/domain/times-query";
-import { eventLabel } from "@/features/swimming/domain/times";
+import { ageGroups, eventLabel } from "@/features/swimming/domain/times";
+import { collegeTeamLabel } from "./college-team-label";
+import RaceDate, { raceDateLabel } from "./RaceDate";
 import { motivationalRanks } from "./motivational-ranks";
 import { pointsForRank } from "./rank-points";
 import { MotivationalRankIcon } from "./MotivationalRankIcon";
@@ -12,18 +14,6 @@ import { SkeletonText } from "./LoadingSkeleton";
 import { GemFamilyChart } from "./GemFamilyChart";
 import { eventColumn } from "./event-layout";
 import s from "./TimesHighlights.module.css";
-
-function raceDate(date: string) {
-  return new Date(`${date.slice(0, 10)}T12:00:00Z`).toLocaleDateString(
-    "en-US",
-    {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      timeZone: "UTC",
-    },
-  );
-}
 
 function HighlightCard({
   highlight: { event, rank, margin },
@@ -37,6 +27,14 @@ function HighlightCard({
   onRankings: (event: MyTimesEvent) => void;
 }) {
   const { race } = event;
+  const school = collegeTeamLabel(race);
+  const group = ageGroups.find(([key]) => key === event.rankAgeGroup);
+  const adult = event.rankAgeGroup === "19&O" || event.rankAgeGroup === "Open";
+  const gender = adult ? { F: "women", M: "men" } : { F: "girls", M: "boys" };
+  const category =
+    event.rankGender === "F" || event.rankGender === "M"
+      ? gender[event.rankGender]
+      : "";
   const descriptionId = `${useId()}-${race.course}-${event.event}`;
   const featured = position <= 3;
   const hasTeamRank = event.allTimeRank != null && event.allTimeRank > 0;
@@ -58,6 +56,7 @@ function HighlightCard({
       >
         <span id={descriptionId} className="sr-only">
           Best time {formatSwimTime(race.time)} in {race.course}.
+          {school && ` ${school}.`}
           {rank
             ? ` ${rank.rank.name}, ${rank.rank.tier} standard.`
             : " No matched standard."}
@@ -65,7 +64,7 @@ function HighlightCard({
             ? ` All-time team rank ${event.allTimeRank}${event.allTimeCount > 0 ? ` of ${event.allTimeCount} swimmers` : ""}.`
             : " Team rank unavailable."}
           {featured &&
-            ` ${race.meet || "Meet unavailable"}, ${raceDate(race.date)}${race.ageAtSwim != null ? `, age ${race.ageAtSwim}` : ""}.`}
+            ` ${race.meet || "Meet unavailable"}, ${raceDateLabel(race)}${race.ageAtSwim != null ? `, age ${race.ageAtSwim}` : ""}.`}
         </span>
         <span className={s.cardTop}>
           <span className={s.position} aria-label={`Highlight ${position}`}>
@@ -74,6 +73,7 @@ function HighlightCard({
           <span className={s.event}>
             <span className={s.eyebrow}>{race.course} · Best time</span>
             <strong>{eventLabel(event.event)}</strong>
+            {school && <span className={s.eyebrow}>{school}</span>}
           </span>
           {featured && (
             <ChevronRight size={18} className={s.chevron} aria-hidden="true" />
@@ -134,7 +134,7 @@ function HighlightCard({
           {featured && (
             <span className={s.rankContext}>
               {event.rankAgeGroup
-                ? `${event.rankAgeGroup.replace("-", "–")} ${event.rankGender === "F" ? "girls" : event.rankGender === "M" ? "boys" : ""}`
+                ? `${group?.[1] ?? event.rankAgeGroup} ${category}`
                 : "Age group unavailable"}
               {hasTeamRank && event.allTimeCount > 0 && (
                 <span>of {event.allTimeCount} swimmers</span>
@@ -146,9 +146,7 @@ function HighlightCard({
           <span className={s.raceDetails}>
             <strong>{race.meet || "Meet unavailable"}</strong>
             <span>
-              <time dateTime={race.date.slice(0, 10)}>
-                {raceDate(race.date)}
-              </time>
+              <RaceDate race={race} />
               {race.ageAtSwim != null && <> · Age {race.ageAtSwim}</>}
               {race.round && (
                 <>

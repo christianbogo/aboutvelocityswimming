@@ -5,17 +5,23 @@ describe("Coach URL state", () => {
   it("round trips the entire shareable report and preserves other query parameters", () => {
     const selection = {
       meet: "report:wa-open-2027", view: "close" as const, search: "Avery & Blake", group: "Age Groupers",
-      event: "50-free", percent: 5, alreadyIn: true, athlete: "athlete/id", generated: true,
+      event: "50-free", alreadyIn: true, athlete: "athlete/id", generated: true,
       breakdownView: "athletes" as const, athleteSort: "name" as const, expandedEvent: null,
     };
     const params = writeCoachSelection(new URLSearchParams("other=preserved"), selection);
     expect(readCoachSelection(params, "report:default")).toEqual(selection);
     expect(params.get("other")).toBe("preserved");
   });
-  it("uses safe defaults for retired views and unsupported thresholds", () => {
-    expect(readCoachSelection(new URLSearchParams("view=review&close=99&alreadyIn=false"), "report:next", 5)).toMatchObject({
-      meet: "report:next", view: "qualified", percent: 5, alreadyIn: false, generated: false,
+  it("defaults retired views and drops legacy thresholds without changing the close view", () => {
+    expect(readCoachSelection(new URLSearchParams("view=review&alreadyIn=false"), "report:next")).toMatchObject({
+      meet: "report:next", view: "qualified", alreadyIn: false, generated: false,
     });
+    const params = new URLSearchParams("view=close&close=1&alreadyIn=1");
+    const selection = readCoachSelection(params, "report:next");
+    expect(selection).toEqual(readCoachSelection(new URLSearchParams("view=close&alreadyIn=1"), "report:next"));
+    const next = writeCoachSelection(params, selection);
+    expect(next.has("close")).toBe(false);
+    expect(next.get("view")).toBe("close");
   });
   it("retains past-meet and athlete deep links and accepts legacy meet IDs", () => {
     expect(readCoachSelection(new URLSearchParams("meet=past:meet-id&athlete=one"), "")).toMatchObject({ meet: "past:meet-id", athlete: "one" });

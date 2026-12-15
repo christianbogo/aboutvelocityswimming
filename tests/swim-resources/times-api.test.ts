@@ -16,7 +16,7 @@ import {
   type Race,
 } from "@/features/swimming/domain/times";
 describe("Velocity times requests", () => {
-  it("accepts all courses and bounded meet searches only for athlete history", () => {
+  it("accepts all courses and bounded meet searches for athlete history", () => {
     expect(parseTimesQuery(new URLSearchParams({
       view: "history", athleteId: "a", course: "ALL", meetSearch: "  Spring [A] %_*  ",
     })).input).toMatchObject({ course: "ALL", meetSearch: "Spring [A] %_*" });
@@ -25,6 +25,34 @@ describe("Velocity times requests", () => {
     }))).toThrow("Filter is too long");
     for (const view of ["my_times", "rankings", "records_board"])
       expect(() => parseTimesQuery(new URLSearchParams({ view, athleteId: "a", course: "ALL" }))).toThrow("Invalid course");
+  });
+  it("keeps meet analysis scoped to one athlete's entire published history", () => {
+    const url = timesUrl("meet_analysis", {
+      athleteId: "  swimmer-1  ", course: "ALL", sort: "oldest", offset: 100, limit: 100,
+    });
+    const params = new URL(url, "https://example.org").searchParams;
+    params.set("team", "another-team");
+    params.set("event", "100_FR");
+    params.set("startDate", "2026-01-01");
+    params.set("includeCollege", "true");
+    expect(parseTimesQuery(params)).toEqual({
+      kind: "meet_analysis",
+      input: {
+        team: "velocity-swimming", athleteId: "swimmer-1", course: "ALL",
+        sort: "oldest", offset: 100, limit: 100,
+      },
+    });
+    expect(parseTimesQuery(new URLSearchParams("view=meet_analysis&athleteId=a")).input)
+      .toMatchObject({ course: "ALL", sort: "oldest", limit: 25, offset: 0 });
+  });
+  it("rejects invalid athlete IDs, partial course selections and unbounded meet analysis pages", () => {
+    for (const query of [
+      "", "athleteId=+", "athleteId=a%00b", "athleteId=" + "a".repeat(201),
+      "athleteId=a&course=LCM", "athleteId=a&sort=newest",
+      "athleteId=a&offset=-1", "athleteId=a&offset=1000001",
+      "athleteId=a&limit=0", "athleteId=a&limit=101", "athleteId=a&limit=1.5",
+    ])
+      expect(() => parseTimesQuery(new URLSearchParams("view=meet_analysis&" + query))).toThrow();
   });
   it("accepts paged athlete history with combined filters and explicit date order", () => {
     expect(

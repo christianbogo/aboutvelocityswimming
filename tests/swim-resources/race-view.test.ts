@@ -12,7 +12,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import RaceView from "@/components/collection/RaceView";
 import type { Race } from "@/features/swimming/domain/times";
 
-const mocks = vi.hoisted(() => ({ load: vi.fn() }));
+const mocks = vi.hoisted(() => ({ load: vi.fn(), includeCollege: vi.fn() }));
+vi.mock("@/components/collection/IncludeCollege", () => ({
+  useIncludeCollege: mocks.includeCollege,
+}));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
@@ -46,10 +49,60 @@ const response = (races: Race[], total = races.length) => ({
 });
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.includeCollege.mockReturnValue(false);
   window.history.replaceState({}, "", "/tools/my-times?myView=race-view");
   mocks.load.mockResolvedValue(response([race]));
 });
 afterEach(cleanup);
+
+it("applies the college switch to every history page and clears college results when disabled", async () => {
+  window.history.replaceState({}, "", "/tools/my-times?myRaceEvent=100_FR");
+  const school: Race = {
+    ...race,
+    id: "college-race",
+    team: "college-example",
+    teamName: "Example University",
+    resultOrigin: "college",
+    date: "2026-02-01",
+    datePrecision: "meet",
+    meetEndDate: "2026-02-03",
+    time: 59000,
+  };
+  mocks.load
+    .mockResolvedValueOnce(response([race]))
+    .mockResolvedValueOnce(response([race], 2))
+    .mockResolvedValueOnce(response([school], 2));
+  const screen = render(page());
+  await screen.findByRole("table");
+  expect(mocks.load.mock.calls[0][0]).not.toContain("includeCollege");
+  mocks.includeCollege.mockReturnValue(true);
+  screen.rerender(page());
+  expect(screen.queryByRole("table")).toBeNull();
+  const table = await screen.findByRole("table");
+  expect(within(table).getByText("College · Example University")).toBeTruthy();
+  expect(within(table).getByText(/Feb 1.*3, 2026/)).toBeTruthy();
+  expect(screen.getByText("Latest meet’s best")).toBeTruthy();
+  expect(screen.container.textContent).not.toContain("Feb 1, 2026");
+  expect(
+    screen.getByRole("button", {
+      name: /59.00, Feb 1.*3, 2026.*Example University/,
+    }),
+  ).toBeTruthy();
+  expect(
+    mocks.load.mock.calls.slice(1).map(([url]) => {
+      const params = new URL(url, window.location.origin).searchParams;
+      return [params.get("includeCollege"), params.get("offset")];
+    }),
+  ).toEqual([
+    ["true", "0"],
+    ["true", "1"],
+  ]);
+  mocks.includeCollege.mockReturnValue(false);
+  screen.rerender(page());
+  expect(screen.container.textContent).not.toContain("Example University");
+  await screen.findByRole("table");
+  expect(mocks.load.mock.lastCall?.[0]).not.toContain("includeCollege");
+});
 
 it("requires an event before loading, then preserves the event in the URL", async () => {
   const screen = render(page());

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Race } from "@/features/swimming/domain/times";
 
 const mocks = vi.hoisted(() => ({
+  college: vi.fn<() => Race[]>(),
   rpc: vi.fn(),
   client: vi.fn(),
   cache: new Map<string, unknown>(),
@@ -10,6 +11,10 @@ const mocks = vi.hoisted(() => ({
   reader: null as null | ((...args: unknown[]) => Promise<unknown>),
 }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/college/results", () => ({
+  collegeResultsVersion: "test-college",
+  getCollegeRaces: mocks.college,
+}));
 vi.mock("@supabase/supabase-js", () => ({ createClient: mocks.client }));
 vi.mock("next/cache", () => ({
   unstable_cache: (
@@ -53,6 +58,7 @@ function respond(data: unknown, error: unknown = null) {
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.college.mockReturnValue([]);
   mocks.cache.clear();
   mocks.revalidate.mockImplementation(() => mocks.cache.clear());
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://fixture.supabase.co");
@@ -116,6 +122,91 @@ it("keeps Masters groups independent and accepts both canonical teams only for t
   expect(result.mastersAll?.hallOfFame.women).toHaveLength(2);
   await readPublicRecords();
   expect(mocks.rpc).toHaveBeenCalledTimes(5);
+});
+
+it("extends the club snapshot only with winning college swims and recomputes age-group credit", async () => {
+  const holder = race();
+  const relay = {
+    ...holder, id: "relay", relay: true, event: "200_FR-R", athleteId: "",
+    members: [{ leg: 1, name: "College Holder" }],
+  };
+  const records = {
+    "SCY:17-18:100_FR:F": [holder.id],
+    "SCY:19&O:100_FR:F": [holder.id],
+    "SCY:Open:100_FR:F": [holder.id],
+    "SCY:17-18:200_FR-R:F": [relay.id],
+  };
+  mocks.rpc.mockReturnValueOnce(respond({ records, races: [holder, relay] }));
+  const swimmer = {
+    ...race("college-test"), id: "college-winner", resultOrigin: "college" as const,
+    athleteId: "college-athlete", athleteName: "College Holder", teamName: "Test College",
+    ageAtSwim: 18, time: 51000, privateSource: "not public",
+    splits: [{ distance: 50, cumulativeMs: 25000 }],
+  };
+  mocks.college.mockReturnValue([
+    swimmer,
+    { ...swimmer, id: "slower", time: 58000, ageAtSwim: 20 },
+    { ...swimmer, id: "unknown-age", athleteId: "other", athleteName: "Open Only", time: 49000, ageAtSwim: null },
+  ]);
+  const result = await readPublicRecords();
+  expect(mocks.college).toHaveBeenCalledOnce();
+  expect(mocks.rpc).toHaveBeenCalledTimes(4);
+  expect(result.masters?.college).toBeUndefined();
+  expect(result.mastersWenatchee?.college).toBeUndefined();
+  expect(result.mastersAll?.college).toBeUndefined();
+  expect(result.club?.records).toEqual(records);
+  expect(result.club?.hallOfFame.women[0]).toMatchObject({ name: "Record Holder", records: 2 });
+  const changes = result.club?.college;
+  expect(changes?.records).toEqual({
+    "SCY:17-18:100_FR:F": ["college-winner"],
+    "SCY:Open:100_FR:F": ["unknown-age"],
+  });
+  expect(changes?.races.map((swim) => swim.id)).toEqual(["college-winner", "unknown-age"]);
+  expect(changes?.races[0]).toMatchObject({ team: "college-test", teamName: "Test College", resultOrigin: "college" });
+  expect(changes?.races[0]).not.toHaveProperty("privateSource");
+  expect(changes?.races[0]).not.toHaveProperty("splits");
+  expect(changes?.races[0]).not.toHaveProperty("ageAtSwim");
+  expect(changes?.hallOfFame.women).toMatchObject([
+    { id: "college-athlete", name: "College Holder", records: 2, individual: 1, relays: 1 },
+    { id: holder.athleteId, name: "Record Holder", records: 1 },
+  ]);
+});
+
+it("retains ties across colleges and club, crediting each athlete's earliest equivalent swim", async () => {
+  const holder = race();
+  const tie: Race = {
+    ...race("college-test"), resultOrigin: "college", athleteId: "new",
+    athleteName: "Another Holder", teamName: "Test College", ageAtSwim: 19,
+  };
+  const records = { "SCY:19&O:100_FR:F": [holder.id], "SCY:Open:100_FR:F": [holder.id] };
+  mocks.rpc.mockReturnValueOnce(respond({ records, races: [holder] }));
+  mocks.college.mockReturnValue([
+    tie, { ...tie, id: "earlier", date: "2025-12-01" },
+    { ...tie, id: "same-day", athleteId: holder.athleteId, athleteName: holder.athleteName },
+  ]);
+  const result = await readPublicRecordBoard("club");
+  expect(result.college?.records).toEqual({
+    "SCY:19&O:100_FR:F": ["earlier", holder.id],
+    "SCY:Open:100_FR:F": ["earlier", holder.id],
+  });
+  expect(result.college?.races.map((swim) => swim.id)).toEqual(["earlier"]);
+  expect(result.college?.hallOfFame.women).toMatchObject([
+    { id: "new", records: 1, rank: 1 }, { id: holder.athleteId, records: 1, rank: 1 },
+  ]);
+});
+
+it("rejects invalid college performances, relays, splits, ID collisions and unrelated teams", async () => {
+  const college: Race = {
+    ...race("college-test"), resultOrigin: "college", teamName: "Test College", ageAtSwim: 22,
+  };
+  const invalid: Partial<Race>[] = [
+    { status: "DQ" }, { calculationEligible: false }, { moderationStatus: "flagged" },
+    { course: "SCM" }, { gender: "X" }, { event: "200_FR-R" }, { relay: true },
+    { split: true }, { relayLeg: 2 }, { time: 0 }, { athleteId: "" },
+    { team: "velocity-masters" }, { id: race().id }, { resultOrigin: undefined },
+  ];
+  mocks.college.mockReturnValue(invalid.map((extra, index) => ({ ...college, id: String(index), ...extra })));
+  expect((await readPublicRecordBoard("club")).college).toBeUndefined();
 });
 
 it("keeps the successful program when the other fails, and retries failures", async () => {

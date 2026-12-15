@@ -38,7 +38,7 @@ export function validateMeet(value: unknown): asserts value is CoachMeet {
   if (!record(meet.rules)) fail("rules are required");
   const rules = meet.rules as Record<string, unknown>;
   for (const key of ["bonusLimit", "bonusRequiresQualified", "dailyIndividualLimit"]) if (!(standardsOnly && key === "dailyIndividualLimit" && rules[key] === null) && !integer(rules[key], key === "bonusLimit" ? 0 : 1)) fail(`invalid ${key}`);
-  if (typeof rules.bonusNoTime !== "boolean" || typeof rules.closePercent !== "number" || !Number.isFinite(rules.closePercent) || rules.closePercent < 0 || rules.closePercent > 100) fail("invalid bonus/close rules");
+  if (typeof rules.bonusNoTime !== "boolean") fail("invalid bonusNoTime");
   if (rules.qualificationMode !== undefined && !["maximum", "minimum"].includes(rules.qualificationMode as string)) fail("invalid qualification mode");
   const maximum = rules.qualificationMode === "maximum";
   if (standardsOnly && (maximum || rules.bonusLimit !== 0 || rules.bonusNoTime !== false)) fail("published standards cannot establish bonus or maximum-time eligibility");

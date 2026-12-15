@@ -28,6 +28,127 @@ const waitForImage = async (image) => {
   });
 };
 
+async function checkTeamProgress(page, hero) {
+  const link = page.locator('#team header a[href="#team-progress"]');
+  const details = page.locator("#team-progress");
+  assert.ok(
+    await hero.evaluate((photo) => {
+      const bounds = photo.getBoundingClientRect();
+      return (
+        Math.abs(bounds.top) <= 1 && Math.abs(bounds.bottom - innerHeight) <= 1
+      );
+    }),
+    "The practice photo fills the first screen",
+  );
+  assert.ok(
+    await details.evaluate(
+      (target) => target.getBoundingClientRect().top >= innerHeight - 1,
+    ),
+  );
+  assert.equal(
+    await page
+      .locator("#team")
+      .getByText(/^As of /)
+      .count(),
+    0,
+  );
+  const counters = details.locator("dd strong");
+  const animated = counters.locator('[aria-hidden="true"]');
+  // The accessible final values stay in place while the visible digits change.
+  const expected = await animated.evaluateAll((digits) =>
+    digits.map((digit) => digit.nextElementSibling.textContent),
+  );
+  assert.equal(expected.length, 7);
+  assert.deepEqual(
+    await animated.allTextContents(),
+    expected.map((value) => (value === "0" ? "" : "0")),
+  );
+  const total = Number(expected[0].replaceAll(",", ""));
+  const bar = details.getByRole("progressbar");
+  const hasGoal = !(await link
+    .getByRole("heading", { name: /Team Progress$/ })
+    .count());
+  assert.equal(await bar.count(), Number(hasGoal));
+  const target = hasGoal
+    ? await bar.evaluate(
+        (track, points) =>
+          track.clientWidth *
+          Math.min(1, points / Number(track.getAttribute("aria-valuemax"))),
+        total,
+      )
+    : 0;
+  // Read the transformed widths and visible digits in the same animation frame.
+  const sample = await details.evaluateHandle((section) => {
+    const segments = [
+      ...section.querySelectorAll('[role="progressbar"] [title]'),
+    ];
+    const digits = section.querySelector('dd strong [aria-hidden="true"]');
+    return () => ({
+      width: segments.reduce(
+        (sum, segment) => sum + segment.getBoundingClientRect().width,
+        0,
+      ),
+      points: Number(digits.textContent.replaceAll(",", "")),
+    });
+  });
+  assert.equal(await sample.evaluate((read) => read().width), 0);
+  await Promise.all([
+    page.waitForFunction(() => scrollY > 0 && scrollY < innerHeight / 2),
+    link.click(),
+  ]);
+  if (total) {
+    await page.waitForFunction(
+      ({ read, total, target }) => {
+        const { width, points } = read();
+        if (!points) return false;
+        // A season without a goal still animates the rank counts.
+        if (!target) return true;
+        return (
+          width > 0.15 * target &&
+          width < 0.85 * target &&
+          Math.abs(width / target - points / total) <= 0.03 + 1 / total
+        );
+      },
+      { read: sample, total, target },
+    );
+    await animated
+      .filter({ hasText: /\d/ })
+      .first()
+      .waitFor({ state: "detached" });
+  }
+  await page.waitForFunction(() => {
+    const ranks = document
+      .querySelector("#team-progress dl")
+      ?.getBoundingClientRect();
+    return (
+      ranks &&
+      ranks.top >= 0 &&
+      ranks.bottom <= innerHeight &&
+      scrollY > innerHeight / 2
+    );
+  });
+  assert.deepEqual(await counters.allTextContents(), expected);
+  const finalWidth = await sample.evaluate((read) => read().width);
+  await sample.dispose();
+  assert.ok(
+    Math.abs(finalWidth - target) <= 1,
+    "Rank fills reach the team score",
+  );
+  if (!hasGoal) return;
+  const colors = await bar
+    .locator("[title]")
+    .evaluateAll((segments) =>
+      segments
+        .filter((segment) => segment.getBoundingClientRect().width > 0)
+        .map((segment) => getComputedStyle(segment).backgroundColor),
+    );
+  assert.equal(
+    new Set(colors).size,
+    expected.slice(1).filter((value) => value !== "0").length,
+    "Each scoring rank has a distinct color in the second progress bar",
+  );
+}
+
 const browser = await chromium.launch({ headless: true });
 const results = [];
 try {
@@ -152,6 +273,14 @@ try {
       const carouselPhotos = page.locator(
         '#about img[role="button"], #coaches img[role="button"]',
       );
+      assert.ok(
+        await carouselPhotos.evaluateAll((images) =>
+          images.every(
+            (image) => image.getBoundingClientRect().top > window.innerHeight,
+          ),
+        ),
+        "The gallery autoplay check must start with all carousels below the viewport",
+      );
       const startingSlides = await carouselPhotos.evaluateAll((images) =>
         images.map((image) => image.getAttribute("src")),
       );
@@ -203,6 +332,10 @@ try {
       assert.match(cacheControl, /max-age=31536000(?:,|$)/);
       assert.match(cacheControl, /(?:^|,)\s*immutable(?:,|$)/);
 
+      await checkTeamProgress(page, hero);
+      await page.screenshot({
+        path: `${artifactDir}/${name}-team-progress.png`,
+      });
       const youth = page.locator('#about img[role="button"]');
       await youth.scrollIntoViewIfNeeded();
       await waitForImage(youth);

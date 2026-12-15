@@ -7,6 +7,7 @@ import {
   type RaceHistoryQuery,
 } from "./race-view-data";
 import type { Race } from "@/features/swimming/domain/times";
+import { useIncludeCollege } from "./IncludeCollege";
 
 type HistoryState = {
   key: string;
@@ -26,7 +27,14 @@ const initial: HistoryState = {
 export function useRaceHistory(query: RaceHistoryQuery | null) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState(initial);
-  const serialized = query ? JSON.stringify(query) : "";
+  const includeCollege = useIncludeCollege();
+  const serialized = query
+    ? JSON.stringify(
+        "event" in query
+          ? { ...query, includeCollege: includeCollege || undefined }
+          : query,
+      )
+    : "";
   const key = `${serialized}|${attempt}`;
   useEffect(() => {
     if (!serialized) return;

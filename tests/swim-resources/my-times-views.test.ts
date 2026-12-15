@@ -271,7 +271,7 @@ it("does not invent additional highlight cards when the athlete has fewer than e
   ).toBeTruthy();
 });
 
-it("always shows grid stats and dates, excludes 25s, and offers no display switches", async () => {
+it("always shows grid stats and dates, excludes 25s, and only offers the college switch", async () => {
   window.history.replaceState(
     {},
     "",
@@ -311,10 +311,81 @@ it("always shows grid stats and dates, excludes 25s, and offers no display switc
   expect(
     screen.queryByRole("button", { name: "View 25 Freestyle rankings" }),
   ).toBeNull();
-  expect(screen.queryByRole("switch")).toBeNull();
+  expect(screen.getAllByRole("switch")).toHaveLength(1);
+  expect(
+    screen
+      .getByRole("switch", { name: "Include College" })
+      .getAttribute("aria-checked"),
+  ).toBe("false");
   expect(
     screen.queryByText("Display preferences saved to profile."),
   ).toBeNull();
+});
+
+it("keeps the college selection across views and identifies school bests in both card layouts", async () => {
+  const collegeEvent = {
+    ...events[0],
+    race: {
+      ...events[0].race!,
+      team: "college-example",
+      teamName: "Example University",
+      resultOrigin: "college",
+      datePrecision: "meet",
+      meetEndDate: "2026-05-12",
+      ageAtSwim: 20,
+    },
+    rankAgeGroup: "19&O",
+  };
+  const screen = render(page());
+  const toggle = await screen.findByRole("switch", { name: "Include College" });
+  expect(toggle.getAttribute("aria-checked")).toBe("false");
+  mocks.times.mockImplementation((url: string | null) => ({
+    data: url
+      ? {
+          myTimes: {
+            period: "all",
+            athleteId: "avery",
+            ages: [20],
+            years: ["2026"],
+            events: url.includes("course=SCY") ? [collegeEvent] : [],
+          },
+        }
+      : undefined,
+    loading: false,
+    error: "",
+  }));
+  fireEvent.click(toggle);
+  screen.rerender(page());
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
+  const card = () =>
+    screen.getByRole("button", { name: /^View 100 Freestyle(?: SCY)? rankings$/ });
+  expect(within(card()).getByText("College · Example University")).toBeTruthy();
+  expect(card().textContent).toMatch(/May 10.*12, 2026/);
+  expect(card().textContent).toContain("19 & over women");
+  for (const view of ["Bests Grid", "Swim History", "Race View"]) {
+    fireEvent.click(screen.getByRole("button", { name: /^View: / }));
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "View options" })).getByRole(
+        "button",
+        { name: view },
+      ),
+    );
+    screen.rerender(page());
+    expect(
+      screen
+        .getByRole("switch", { name: "Include College" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    if (view === "Bests Grid") {
+      expect(card().textContent).toMatch(/May 10.*12, 2026/);
+      expect(
+        within(card()).getByText("College · Example University"),
+      ).toBeTruthy();
+    }
+  }
+  fireEvent.click(toggle);
+  screen.rerender(page());
+  expect(toggle.getAttribute("aria-checked")).toBe("false");
 });
 
 it("opens Swim History without requesting bests and keeps the athlete and course on return", async () => {
@@ -355,6 +426,25 @@ it("opens Swim History without requesting bests and keeps the athlete and course
   expect(
     mocks.times.mock.calls.some(([url]) => url?.includes("view=my_times")),
   ).toBe(true);
+});
+
+it("resets history pagination when the college selection changes", async () => {
+  window.history.replaceState({}, "", "/tools/my-times?myView=history");
+  mocks.times.mockReturnValue({
+    data: { rows: [{ race: events[0].race }], total: 80 },
+    loading: false,
+    error: "",
+  });
+  const screen = render(page());
+  fireEvent.click(await screen.findByRole("button", { name: "Next" }));
+  expect(screen.getByText("Page 2 of 2")).toBeTruthy();
+  const toggle = screen.getByRole("switch", { name: "Include College" });
+  fireEvent.click(toggle);
+  screen.rerender(page());
+  expect(screen.getByText("Page 1 of 2")).toBeTruthy();
+  fireEvent.click(toggle);
+  screen.rerender(page());
+  expect(screen.getByText("Page 1 of 2")).toBeTruthy();
 });
 
 function mockCourses(emptyCourse = "") {
@@ -472,6 +562,28 @@ it("requires an event in Race View without requesting best times", async () => {
   expect(
     mocks.times.mock.calls.some(([url]) => url?.includes("view=my_times")),
   ).toBe(false);
+});
+
+it("opens Meet Analysis for the selected athlete without applying best-time or course filters", async () => {
+  const myFilters = JSON.stringify({
+    course: "LCM", mode: "years", age: "", startYear: "2023", endYear: "2024",
+  });
+  window.history.replaceState(
+    {},
+    "",
+    `/tools/my-times?${new URLSearchParams({ myView: "race", myAthlete: "avery", myFilters })}`,
+  );
+  const screen = render(page());
+  fireEvent.click(await screen.findByRole("button", { name: "View: Race View" }));
+  fireEvent.click(screen.getByRole("button", { name: "Meet Analysis" }));
+  screen.rerender(page());
+  const params = new URLSearchParams(window.location.search);
+  expect(params.get("myView")).toBe("meet-analysis");
+  expect(params.get("myAthlete")).toBe("avery");
+  expect(params.get("myFilters")).toBe(myFilters);
+  expect(screen.getByRole("button", { name: "View: Meet Analysis" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Course:|^Best times from:/ })).toBeNull();
+  expect(mocks.times.mock.calls.some(([url]) => url?.includes("view=my_times"))).toBe(false);
 });
 
 const foundAthlete: AccountAthlete = {

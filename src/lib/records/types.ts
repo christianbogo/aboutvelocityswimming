@@ -35,6 +35,8 @@ export interface PublicRecordBoard {
   records: Record<string, string[]>;
   recordsUpdatedAt: string | null;
   hallOfFame: RecordsHallOfFame;
+  /** Only extra winners, changed slots and the revised club leaderboard. */
+  college?: Pick<PublicRecordBoard, "races" | "records" | "hallOfFame">;
 }
 
 /** A failed program remains distinct from a successfully loaded empty board. */

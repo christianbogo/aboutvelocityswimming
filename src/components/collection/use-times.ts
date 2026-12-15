@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useIncludeCollege } from "./IncludeCollege";
 import { timesCache as cache, timesGeneration } from "./times-cache";
 import {
   watchTimes,
@@ -29,7 +30,15 @@ export function useDebouncedSearch(value: string) {
   }, [value]);
   return search;
 }
-export function useTimes(url: string | null, enabled = true) {
+export function useTimes(requestUrl: string | null, enabled = true) {
+  const includeCollege = useIncludeCollege();
+  const url =
+    includeCollege &&
+    requestUrl?.startsWith("/api/times?") &&
+    !requestUrl.includes("relay=true") &&
+    !requestUrl.includes("view=college")
+      ? requestUrl + "&includeCollege=true"
+      : requestUrl;
   const cacheKey = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""}|${url}`;
   const cached = useSyncExternalStore(
     subscribeCache,

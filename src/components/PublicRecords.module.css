@@ -10,8 +10,22 @@
 }
 .filters {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr)) 12rem;
   margin-bottom: 1.5rem;
+}
+.collegeFilter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 1px solid var(--border);
+}
+.collegeNote {
+  margin: -0.6rem 0 1rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
 }
 .mastersFilters {
   grid-template-columns: 1fr 1.5fr 1fr 1fr 1fr;
@@ -70,6 +84,16 @@
   .filters .genderFilter {
     display: block;
     border-left: 1px solid var(--border);
+  }
+  .collegeFilter {
+    padding-inline: 0.25rem;
+  }
+  .collegeFilter button[role="switch"] {
+    white-space: normal;
+    padding-inline: 0.25rem;
+  }
+  .collegeFilter button[role="switch"] > span {
+    flex-shrink: 0;
   }
   .filters > div:nth-child(odd) {
     border-left: 0;

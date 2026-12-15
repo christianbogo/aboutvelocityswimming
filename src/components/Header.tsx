@@ -15,6 +15,7 @@ const sections = [
   { href: "/tools", label: "Tools" },
 ];
 const aboutSections = [
+  { href: "/#team", label: "Team Goal" },
   { href: "/#overview", label: "Overview" },
   { href: "/#about", label: "Youth Development" },
   { href: "/#programs", label: "Programs" },

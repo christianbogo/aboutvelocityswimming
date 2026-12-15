@@ -7,7 +7,6 @@ export interface CoachSelection {
   search: string;
   group: string;
   event: string;
-  percent: number;
   alreadyIn: boolean;
   athlete: string | null;
   generated: boolean;
@@ -17,10 +16,9 @@ export interface CoachSelection {
 }
 
 const views: CoachView[] = ["qualified", "close", "dequalified", "excluded", "bonuses", "all"];
-export function readCoachSelection(params: URLSearchParams, defaultMeet: string, defaultPercent = 3): CoachSelection {
+export function readCoachSelection(params: URLSearchParams, defaultMeet: string): CoachSelection {
   const rawMeet = params.get("meet") || defaultMeet;
   const rawView = params.get("view") as CoachView;
-  const rawPercent = Number(params.get("close"));
   const rawSort = params.get("sort") as BreakdownAthleteSort;
   return {
     meet: rawMeet && !rawMeet.includes(":") ? `report:${rawMeet}` : rawMeet,
@@ -28,7 +26,6 @@ export function readCoachSelection(params: URLSearchParams, defaultMeet: string,
     search: params.get("q") || "",
     group: params.get("group") || "",
     event: params.get("event") || "",
-    percent: [1, 3, 5].includes(rawPercent) ? rawPercent : defaultPercent,
     alreadyIn: params.get("alreadyIn") === "1",
     athlete: params.get("athlete") || null,
     generated: params.get("report") === "1",
@@ -47,7 +44,7 @@ export function writeCoachSelection(params: URLSearchParams, value: CoachSelecti
     q: value.search || null,
     group: value.group || null,
     event: value.event || null,
-    close: String(value.percent),
+    close: null, // Strip retired threshold overrides from shared links.
     alreadyIn: value.alreadyIn ? "1" : null,
     athlete: value.athlete,
     report: value.generated ? "1" : null,

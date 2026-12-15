@@ -36,14 +36,18 @@ export async function loadAccountPasskeys(): Promise<AccountPasskey[]> {
   return data;
 }
 
-async function redirectToProvider(provider: AccountProvider, link: boolean) {
+async function redirectToProvider(
+  provider: AccountProvider,
+  link: boolean,
+  next: "/tools" | "/#team" = "/tools",
+) {
   const release = holdUpdates();
   try {
     const auth = browserClient().auth;
     const credentials = {
       provider,
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/tools")}${link ? "&flow=link" : ""}`,
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}${link ? "&flow=link" : ""}`,
         queryParams: { prompt: "select_account" },
       },
     };
@@ -65,8 +69,11 @@ export function linkAccountProvider(provider: AccountProvider) {
   return redirectToProvider(provider, true);
 }
 
-export function signInWithAccountProvider(provider: AccountProvider) {
-  return redirectToProvider(provider, false);
+export function signInWithAccountProvider(
+  provider: AccountProvider,
+  next: "/tools" | "/#team" = "/tools",
+) {
+  return redirectToProvider(provider, false, next);
 }
 
 export async function hasAccountPassword(): Promise<boolean> {

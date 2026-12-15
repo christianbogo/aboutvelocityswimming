@@ -1,5 +1,8 @@
 import type { AthleteAssessment, CoachAthlete, CoachCourse, CoachSnapshot, CoachSwim, CourseComparison, EventAssessment, MeetCut, MeetDefinition, MeetEvent, MeetReport } from "./types";
 
+/** Shared coaching margin for all meets. A time on the cut already meets it. */
+export const CLOSE_PERCENT = 5;
+
 const coachCourses = ["SCY", "LCM"] as const;
 const supportedCourse = (eventCode: string) => coachCourses.some(course => eventCode.endsWith(`_${course}`));
 
@@ -111,11 +114,11 @@ function assess(event: MeetEvent, athlete: CoachAthlete, swims: CoachSwim[], rul
     if (hits.length) return { ...empty, ...selected, entrySwim, status: "dequalified" };
     if (!entrySwim && !rules.estimatedEntryTimes) return { ...empty, cut: defaultCut, entrySwim, status: "no-time" };
     if (!selected) return { ...empty, cut: defaultCut, entrySwim, status: "eligible" };
-    return { ...empty, ...selected, entrySwim, status: selected.gapPercent <= rules.closePercent ? "close" : "eligible" };
+    return { ...empty, ...selected, entrySwim, status: selected.gapPercent <= CLOSE_PERCENT ? "close" : "eligible" };
   }
   const entry = event.entryEventCodes ? { entrySwim } : {};
   if (!selected) return { ...empty, ...entry, cut: defaultCut, status: cuts.length ? "no-time" : "outside" };
-  return { ...empty, ...entry, ...selected, status: hits.length ? "qualified" : selected.gapPercent <= rules.closePercent ? "close" : "outside" };
+  return { ...empty, ...entry, ...selected, status: hits.length ? "qualified" : selected.gapPercent <= CLOSE_PERCENT ? "close" : "outside" };
 }
 
 export function buildMeetReport(meet: MeetDefinition, snapshot: CoachSnapshot, today = coachToday()): MeetReport {

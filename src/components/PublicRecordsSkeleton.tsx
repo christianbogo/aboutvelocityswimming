@@ -90,6 +90,9 @@ function RecordsPlaceholder({
           <FilterPlaceholder label={masters && selection.relay ? "Relay age group" : "Age group"} />
           <FilterPlaceholder label="Record type" />
           <div className={pageStyles.genderFilter}><FilterPlaceholder label="Gender" /></div>
+          {!masters && (
+            <div className={pageStyles.collegeFilter}><SkeletonText width="8rem" height="1.25rem" /></div>
+          )}
         </div>
         {view === "hall-of-fame" ? <HallOfFamePlaceholder /> : (
           <div className={s.board}>

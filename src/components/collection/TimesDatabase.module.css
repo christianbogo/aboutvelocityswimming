@@ -106,6 +106,13 @@
 }
 .rankingToolbar {
   background: var(--background-alt);
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.rankingToolbar .field,
+.rankingToolbar .searchSkeleton {
+  flex: 1 1 13rem;
+  min-width: 0;
 }
 .rankingsPanel {
   overflow: visible;
@@ -554,10 +561,33 @@
 .rankingTable .rankingDate {
   min-width: 117px;
 }
+.rankingDate > span {
+  white-space: normal;
+}
 .rankingAthleteContent {
   display: flex;
   align-items: center;
   min-height: 28px;
+}
+.rankingCollege {
+  display: block;
+  width: fit-content;
+  max-width: clamp(7.5rem, 24cqi, 16rem);
+  padding-block: 3px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+a.rankingCollege {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.rankingCollege svg {
+  display: inline;
+  vertical-align: middle;
 }
 .rankingTimeContent {
   display: flex;

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
+import { renderToString } from "react-dom/server";
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import PublicRecords from "@/components/PublicRecords";
@@ -20,7 +21,7 @@ vi.mock("next/navigation", async () => {
           };
         },
         () => window.location.search,
-        () => "",
+        () => window.location.search,
       );
       return new URLSearchParams(search);
     },
@@ -206,6 +207,66 @@ it("switches all public filters locally and validates Masters relay ages across 
   choose(view, "View", "USA Swimming");
   expect(filter(view, "Course").getAttribute("aria-label")).toBe("Course: LCM");
   expect(filter(view, "Age group").getAttribute("aria-label")).toBe("Age group: 11–12");
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("switches Open and age-group records and Hall of Fame locally without changing Masters", () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const college: Race = {
+    ...club, id: "college-record", athleteId: "college-athlete", athleteName: "College Holder",
+    team: "college-test", teamName: "Test College", time: 49000, resultOrigin: "college",
+  };
+  const data: PublicRecordsData = {
+    ...board,
+    club: {
+      ...board.club!,
+      records: { "SCY:19&O:100_FR:F": [club.id], "SCY:Open:100_FR:F": [club.id] },
+      college: {
+        races: [college],
+        records: { "SCY:19&O:100_FR:F": [college.id], "SCY:Open:100_FR:F": [college.id] },
+        hallOfFame: {
+          ...board.club!.hallOfFame,
+          women: [{ id: college.athleteId, name: "College Holder", individual: 1, relays: 0, rank: 1, records: 1 }],
+        },
+      },
+    },
+  };
+  // Keep the standard club page server-rendered, and defer only a category
+  // whose winners depend on the preference saved in this browser.
+  expect(renderToString(createElement(PublicRecords, { records: data }))).toContain("data-public-records");
+  window.history.replaceState(null, "", "/records?view=club&age=Open");
+  const html = renderToString(createElement(PublicRecords, { records: data }));
+  expect(html).toContain('data-loading-skeleton="public-records"');
+  expect(html).not.toContain("Club Holder");
+  const view = render(createElement(PublicRecords, { records: data }));
+  const toggle = () => view.getByRole("switch", { name: "Include College" });
+  expect(filter(view, "Age group").getAttribute("aria-label")).toBe("Age group: Open");
+  expect(toggle().getAttribute("aria-checked")).toBe("false");
+  expect(view.getByText("Club Holder")).toBeTruthy();
+  expect(view.queryByText("College · Test College")).toBeNull();
+  fireEvent.click(toggle());
+  expect(toggle().getAttribute("aria-checked")).toBe("true");
+  expect(view.getByText("College · Test College")).toBeTruthy();
+  expect(view.queryByText("Club Holder")).toBeNull();
+  choose(view, "Age group", "19 & over");
+  expect(view.getByText("College Holder")).toBeTruthy();
+  choose(view, "View", "US Masters");
+  expect(view.queryByRole("switch")).toBeNull();
+  choose(view, "Course", "Short course meters");
+  choose(view, "Age group", "25-29");
+  expect(view.getByText("Masters Holder")).toBeTruthy();
+  expect(view.queryByText("College · Test College")).toBeNull();
+  choose(view, "View", "Hall of Fame");
+  expect(view.getByText("College Holder")).toBeTruthy();
+  expect(view.getByText("Wenatchee Holder")).toBeTruthy();
+  fireEvent.click(toggle());
+  expect(view.queryByText("College Holder")).toBeNull();
+  expect(view.getByText("Club Holder")).toBeTruthy();
+  expect(view.getByText("Wenatchee Holder")).toBeTruthy();
+  choose(view, "View", "USA Swimming");
+  expect(filter(view, "Age group").getAttribute("aria-label")).toBe("Age group: 19 & over");
+  expect(view.getByText("Club Holder")).toBeTruthy();
   expect(fetch).not.toHaveBeenCalled();
 });
 

@@ -111,6 +111,44 @@ it("groups a meet across dates and preserves date order through shared URLs", ()
   ).toBeTruthy();
 });
 
+it("identifies college performances separately from other races in the same meet", () => {
+  mocks.times.mockReturnValue(
+    result([
+      race,
+      {
+        ...race,
+        id: "school",
+        team: "college-example",
+        resultOrigin: "college",
+        teamName: "Example University",
+        datePrecision: "meet",
+        meetEndDate: "2026-05-13",
+        collegeSource: "https://example.edu/results.pdf#page=3",
+        ageAtSwim: null,
+      },
+    ]),
+  );
+  const screen = render(page());
+  const [club, college] = screen.getAllByRole("listitem");
+  expect(club.textContent).not.toContain("College");
+  expect(college.textContent).toContain("College · Example University");
+  expect(college.textContent).toContain("Age unavailable");
+  expect(college.textContent).toMatch(/May 11.*13, 2026/);
+  expect(college.querySelector("time")).toBeNull();
+  expect(
+    within(college)
+      .getByRole("link", { name: /College · Example University/ })
+      .getAttribute("href"),
+  ).toBe("https://example.edu/results.pdf#page=3");
+  fireEvent.click(screen.getByRole("button", { name: "Group by: Meet" }));
+  fireEvent.click(screen.getByRole("button", { name: "Date" }));
+  screen.rerender(page());
+  expect(screen.getByRole("heading", { name: "May 11, 2026" })).toBeTruthy();
+  const range = screen.getByRole("region", { name: /May 11.*13, 2026/ });
+  expect(within(range).getAllByRole("listitem")).toHaveLength(1);
+  expect(within(range).getByRole("link")).toBeTruthy();
+});
+
 it("shows every course and their event options when All courses is selected", () => {
   mocks.times.mockReturnValue(result([
     race,

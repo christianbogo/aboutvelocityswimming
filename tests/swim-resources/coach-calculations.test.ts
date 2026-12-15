@@ -40,8 +40,11 @@ describe("Coach live qualification", () => {
     expect(assessment.status).toBe("close");
     expect(assessment.swim?.eventCode).toBe("50_FR_LCM");
     expect(assessment.gapPercent).toBe(2);
-    expect(event([swim("50_FR_SCY", 27295)]).status).toBe("close");
-    expect(event([swim("50_FR_SCY", 27300)]).status).toBe("outside");
+    expect(event([swim("50_FR_SCY", 27300)]).status).toBe("close");
+    expect(event([swim("50_FR_SCY", 27825)])).toMatchObject({ status: "close", gapPercent: 5 });
+    expect(event([swim("50_FR_SCY", 27826)]).status).toBe("outside");
+    expect(report([swim("50_FR_LCM", 31500)]).summary.close).toBe(1);
+    expect(report([swim("50_FR_LCM", 31510)]).summary.close).toBe(0);
   });
   it("retains both course situations even when one has the closer cut", () => {
     const assessment = event([swim("50_FR_SCY", 27295), swim("50_FR_LCM", 30600)]);
@@ -154,6 +157,8 @@ describe("Coach maximum-time eligibility", () => {
     });
     expect(assess([seed, swim("100_BK_LCM", 84691)])).toMatchObject({ status: "close", gapMs: 10 });
     expect(assess([swim("100_BK_LCM", 84691)])).toMatchObject({ status: "eligible", entrySwim: null });
+    expect(assess([swim("50_BK_SCY", 39250)]).status).toBe("close");
+    expect(assess([swim("50_BK_SCY", 39260)]).status).toBe("eligible");
   });
 
   it("does not pair a seed with an alternate-distance cut when the comparison swim is missing", () => {

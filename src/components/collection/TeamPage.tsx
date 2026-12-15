@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { motivationalRanks } from "./motivational-ranks";
 import {
@@ -10,241 +10,251 @@ import {
   rankTeamRoster,
   type RankCounts,
 } from "./team-data";
-import { pointsForRank } from "./rank-points";
+import { pointsForCounts } from "./rank-points";
 import { useTeamData } from "./use-team-data";
 import { useStandards } from "./use-standards";
-import { athleteHref, Counts, SwimList } from "./TeamReportParts";
+import { athleteHref, Counts } from "./TeamReportParts";
 import SeasonTrends from "./SeasonTrends";
+import type { PublicTeamProgress } from "@/features/swimming/domain/team";
+import Hero from "../Hero";
+import TeamGoalDetails from "./TeamGoalDetails";
+import TeamHighlights from "./TeamHighlights";
 import s from "./TeamPage.module.css";
 
-export default function TeamPage() {
+type Overview = ReturnType<typeof buildTeamOverview>;
+const views = {
+  seasonCounts: "Season Progress",
+  profileCounts: "Competitive Profile",
+  counts: "Career View",
+};
+type View = keyof typeof views;
+
+export default function TeamPage({
+  homeProgress,
+  children,
+}: {
+  homeProgress?: PublicTeamProgress;
+  children?: ReactNode;
+}) {
+  const home = !!homeProgress;
   const standards = useStandards(true, false);
   const team = useTeamData();
-  const [view, setView] = useState("Season Progress");
-  const countsKey =
-    view === "Season Progress"
-      ? "seasonCounts"
-      : view === "Competitive Profile"
-        ? "profileCounts"
-        : "counts";
   const data = team.data;
-  const overview = useMemo(
-    () => (data ? buildTeamOverview(data, standards.sets) : null),
-    [data, standards.sets],
-  );
   const loading =
     (!data && team.loading) || (!standards.sets.length && standards.loading);
   const error = team.error || standards.error;
-  const retry = () => {
-    team.retry();
-    standards.retry();
-  };
+  const overview = useMemo(
+    () =>
+      data && standards.sets.length
+        ? buildTeamOverview(data, standards.sets)
+        : null,
+    [data, standards.sets],
+  );
+  const liveProgress =
+    overview && data
+      ? {
+          counts: overview.wholeTeam.seasonCounts,
+          seasonStart: data.seasonStart,
+          asOf: data.asOf,
+        }
+      : null;
+  const Wrapper = home ? "div" : "main";
+  const trends =
+    overview && data ? (
+      <SeasonTrends data={data} sets={standards.sets} allowGroups={!home} />
+    ) : null;
   return (
-    <main className={s.page} aria-label="Team" aria-busy={loading}>
-      {error && (
-        <div className={s.notice} role="alert">
-          {error} <button onClick={retry}>Retry</button>
-        </div>
+    <>
+      {homeProgress && (
+        <>
+          <Hero home progress={liveProgress ?? homeProgress}>
+            {children}
+          </Hero>
+          <TeamGoalDetails progress={liveProgress ?? homeProgress}>
+            {trends}
+          </TeamGoalDetails>
+        </>
       )}
-      {loading ? (
-        <div className={s.loading} role="status">
-          Loading Team…
-        </div>
-      ) : (
-        overview &&
-        data &&
-        !(standards.error && !standards.sets.length) && (
+      <Wrapper
+        className={`${s.page} ${s.dashboard}`}
+        aria-label={home ? undefined : "Team"}
+        aria-busy={loading}
+      >
+        {!home && <Hero progress={liveProgress ?? undefined} />}
+        {error && (
+          <div className={s.notice} role="alert">
+            {error}{" "}
+            <button
+              onClick={() => {
+                team.retry();
+                standards.retry();
+              }}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+        {loading ? (
+          <div className={s.loading} role="status">
+            Loading Team…
+          </div>
+        ) : overview && data ? (
           <>
-            <section className={s.ranks} aria-labelledby="team-ranks">
-              <div className={s.sectionHeading}>
-                <h1 id="team-ranks">Rank Counts</h1>
-                <div
-                  className={s.viewSwitcher}
-                  role="group"
-                  aria-label="Rank Counts view"
-                >
-                  {[
-                    "Season Progress",
-                    "Competitive Profile",
-                    "Career View",
-                  ].map((name) => (
-                    <button
-                      key={name}
-                      aria-pressed={view === name}
-                      onClick={() => setView(name)}
-                    >
-                      {name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <p className={s.description}>
-                {view === "Career View"
-                  ? "Highest rank for each career-best event and course, scored at the swimmer’s age on the swim date."
-                  : view === "Season Progress"
-                    ? `Best rank earned per event and course since September 1, ${data.seasonStart.slice(0, 4)}. Ranks use age on the swim date.`
-                    : "Career-best times scored against each training group’s age standard. Each ranked event and course counts once; unranked times are excluded."}
-              </p>
-              <p className={s.scoringNote}>
-                Athletes ranked by points:{" "}
-                {motivationalRanks
-                  .map((rank) => `${rank.name} ${pointsForRank(rank.tier)}`)
-                  .join(" · ")}
-                .
-              </p>
-              <div className={s.rankLabels} aria-hidden="true">
-                <span />
-                <span className={s.counts}>
-                  {motivationalRanks.map((rank) => (
-                    <span key={rank.tier}>{rank.name}</span>
-                  ))}
-                </span>
-              </div>
-              <div className={s.groups}>
-                <RankGroup
-                  group={overview.wholeTeam}
-                  countsKey={countsKey}
-                  wholeTeam
-                />
-                {view !== "Competitive Profile" &&
-                  overview.groups.map((group) => (
-                    <RankGroup
-                      key={group.name}
-                      group={group}
-                      countsKey={countsKey}
-                    />
-                  ))}
-              </div>
-              {view === "Competitive Profile" && (
-                <>
-                  <div className={s.profiles}>
-                    {overview.groups.map((group) => (
-                      <RankDistribution
-                        key={group.name}
-                        name={group.name}
-                        {...group.profile}
-                      />
-                    ))}
-                  </div>
-                  <p className={s.profileNote}>
-                    Seniors use 15&O standards where published; otherwise the
-                    stricter 15–16 or 17–18 cut for each rank. All groups use
-                    standards current on {data.asOf}.
-                  </p>
-                </>
-              )}
-            </section>
-            <SeasonTrends data={data} sets={standards.sets} />
-            <section aria-labelledby="team-highlights">
-              <h2 id="team-highlights">Athlete Highlights</h2>
-              <div className={s.leaders}>
-                {overview.leaders.map((athlete, index) => (
-                  <article key={athlete.id} className={s.athlete}>
-                    <div className={s.athleteHeading}>
-                      <span className={s.place}>{index + 1}</span>
-                      <div>
-                        <Link href={athleteHref(athlete.athleteId!)}>
-                          {athlete.name}
-                        </Link>
-                        <small>{athlete.group}</small>
-                      </div>
-                    </div>
-                    <Counts counts={athlete.counts} />
-                    <SwimList
-                      races={athlete.highlights
-                        .slice(0, 3)
-                        .map((highlight) => highlight.event.race)}
-                      sets={standards.sets}
-                    />
-                    <details className={s.expand}>
-                      <summary>
-                        All event bests <ChevronDown size={15} />
-                      </summary>
-                      <SwimList races={athlete.bests} sets={standards.sets} />
-                    </details>
-                  </article>
-                ))}
-              </div>
-              {!overview.leaders.length && (
-                <p className={s.empty}>
-                  No swims for linked competitive athletes yet.
-                </p>
-              )}
-            </section>
+            {!home && (
+              <RankReport
+                overview={overview}
+                asOf={data.asOf}
+                seasonStart={data.seasonStart}
+              />
+            )}
+            {!home && trends}
+            <TeamHighlights leaders={overview.leaders} sets={standards.sets} />
           </>
-        )
-      )}
-    </main>
+        ) : (
+          !error && <p className={s.empty}>Team ranks are unavailable.</p>
+        )}
+      </Wrapper>
+    </>
   );
 }
 
-function RankGroup({
-  group,
-  countsKey,
-  wholeTeam = false,
+function RankReport({
+  overview,
+  asOf,
+  seasonStart,
 }: {
-  group: ReturnType<typeof buildTeamOverview>["wholeTeam"];
-  countsKey: "counts" | "seasonCounts" | "profileCounts";
-  wholeTeam?: boolean;
+  overview: Overview;
+  asOf: string;
+  seasonStart: string;
 }) {
+  const [view, setView] = useState<View>("seasonCounts");
+  const { wholeTeam, groups } = overview;
   return (
-    <details className={s.group}>
-      <summary className={wholeTeam ? s.wholeTeam : undefined}>
-        <span className={s.groupName}>
-          <ChevronDown size={16} />
-          <strong>{group.name}</strong>
-          <small>
-            {group.roster.length}
-            {wholeTeam &&
-              (group.roster.length === 1 ? " athlete" : " athletes")}
-          </small>
-        </span>
-        <Counts
-          counts={
-            countsKey === "profileCounts"
-              ? group.profile.counts
-              : group[countsKey]
-          }
-        />
-      </summary>
-      <div className={s.roster}>
-        {group.roster.length ? (
-          rankTeamRoster(group.roster, countsKey).map((member) => (
-            <div key={member.id} className={s.rosterRow}>
-              <div className={s.memberInfo}>
-                <span
-                  className={s.memberPlace}
-                  aria-label={`Place ${member.place}`}
-                >
-                  #{member.place}
-                </span>
-                <span>
-                  {member.athleteId ? (
-                    <Link href={athleteHref(member.athleteId)}>
-                      {member.name}
-                    </Link>
-                  ) : (
-                    member.name
-                  )}
-                  {wholeTeam && <small>{member.group}</small>}
-                  {!member.athleteId && <small>Not linked to Times</small>}
-                </span>
-                <span className={s.memberPoints}>
-                  {member.points.toLocaleString("en-US")} <small>pts</small>
-                </span>
-              </div>
-              <Counts showIcons={false} counts={member[countsKey]} />
-            </div>
-          ))
-        ) : (
-          <p className={s.empty}>
-            {wholeTeam
-              ? "No athletes on the team."
-              : "No athletes in this group."}
+    <section className={s.ranks} aria-labelledby="team-ranks">
+      <div className={s.sectionHeading}>
+        <h2 id="team-ranks">Rank Counts</h2>
+        <div
+          className={s.viewSwitcher}
+          role="group"
+          aria-label="Rank Counts view"
+        >
+          {(Object.keys(views) as View[]).map((key) => (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={view === key}
+              onClick={() => setView(key)}
+            >
+              {views[key]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className={s.description}>
+        {view === "counts"
+          ? "Each swimmer’s fastest career time in each event and course, ranked at their age on the swim date."
+          : view === "seasonCounts"
+            ? `Each swimmer’s highest rank per event and course since September 1, ${seasonStart.slice(0, 4)}, based on age at the swim.`
+            : "Each swimmer’s career bests ranked against their current training group’s age standards. Only ranked events count."}
+      </p>
+      <details className={`${s.groups} ${s.group}`} key={view}>
+        <RankSummary group={wholeTeam} view={view} wholeTeam />
+        {groups.map((group) => (
+          <details key={group.name} className={s.group}>
+            <RankSummary group={group} view={view} />
+            {view === "profileCounts" && (
+              <RankDistribution
+                name={group.name}
+                counts={group.profile.counts}
+              />
+            )}
+            <GroupRoster group={group} view={view} />
+          </details>
+        ))}
+        {view === "profileCounts" && (
+          <p className={s.profileNote}>
+            Seniors use 15&amp;O standards where published. Otherwise, the
+            faster of the 15–16 or 17–18 cuts applies. Standards as of {asOf}.
           </p>
         )}
-      </div>
-    </details>
+      </details>
+    </section>
+  );
+}
+
+function RankSummary({
+  group,
+  view,
+  wholeTeam = false,
+}: {
+  group: Overview["wholeTeam"];
+  view: View;
+  wholeTeam?: boolean;
+}) {
+  const counts = view === "profileCounts" ? group.profile.counts : group[view];
+  const size = group.roster.length;
+  return (
+    <summary className={wholeTeam ? s.wholeTeam : undefined}>
+      <span className={s.groupName}>
+        <ChevronDown size={17} aria-hidden="true" />
+        <span>
+          <strong>{group.name}</strong>
+          {view === "profileCounts" && !wholeTeam && (
+            <small> {profileAges[group.name]}</small>
+          )}
+          <small className={s.size}>
+            {size} {size === 1 ? "athlete" : "athletes"}
+          </small>
+        </span>
+        <span className={s.memberPoints}>
+          {pointsForCounts(counts).toLocaleString("en-US")} <small>pts</small>
+        </span>
+      </span>
+      <Counts counts={counts} showLabels={wholeTeam} />
+    </summary>
+  );
+}
+
+function GroupRoster({
+  group,
+  view,
+}: {
+  group: Overview["groups"][number];
+  view: View;
+}) {
+  return (
+    <div className={s.roster}>
+      {group.roster.length ? (
+        rankTeamRoster(group.roster, view).map((member) => (
+          <div key={member.id} className={s.rosterRow}>
+            <div className={s.memberInfo}>
+              <span
+                className={s.memberPlace}
+                aria-label={`Place ${member.place}`}
+              >
+                #{member.place}
+              </span>
+              <span>
+                {member.athleteId ? (
+                  <Link href={athleteHref(member.athleteId)}>
+                    {member.name}
+                  </Link>
+                ) : (
+                  member.name
+                )}
+                {!member.athleteId && <small>Not linked to Times</small>}
+              </span>
+              <span className={s.memberPoints}>
+                {member.points.toLocaleString("en-US")} <small>pts</small>
+              </span>
+            </div>
+            <Counts showIcons={false} counts={member[view]} />
+          </div>
+        ))
+      ) : (
+        <p className={s.empty}>No athletes in this group.</p>
+      )}
+    </div>
   );
 }
 
@@ -263,9 +273,7 @@ function RankDistribution({
   return (
     <article className={s.profile}>
       <div className={s.profileHeading}>
-        <h3>
-          {name} <small>{profileAges[name]}</small>
-        </h3>
+        <h3>{name} rank distribution</h3>
         <span>
           {total} ranked event best{total === 1 ? "" : "s"}
         </span>

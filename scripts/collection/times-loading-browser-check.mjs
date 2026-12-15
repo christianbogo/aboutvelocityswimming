@@ -837,7 +837,13 @@ async function highlightsView(f, width) {
     .getByRole("region", { name: "Your points profile", exact: true })
     .waitFor();
   assert.equal(await highlights.getByRole("region").count(), 2);
-  assert.equal(await region.getByRole("switch").count(), 0);
+  assert.equal(await region.getByRole("switch").count(), 1);
+  assert.equal(
+    await region
+      .getByRole("switch", { name: "Include College", exact: true })
+      .getAttribute("aria-checked"),
+    "false",
+  );
   assert.equal(
     await highlights
       .getByRole("heading", { name: "Highlights", exact: true })

@@ -17,7 +17,7 @@ const row: AthleteAssessment = {
   qualifiedCount: 0, closeCount: 0, dequalifiedCount: 0, bonusLimit: 0, issues: [],
   meetExclusion: { status: "excluded", reason: "Age 15+ with a Senior Sectional standard.", matches: [{ swim, cut }] },
 };
-const options = { refreshedAt: "2026-12-08T20:00:00Z", latestSwimDate: "2026-11-14", closePercent: 3 };
+const options = { refreshedAt: "2026-12-08T20:00:00Z", latestSwimDate: "2026-11-14" };
 
 describe("Coach meet-wide exclusion copies and verification", () => {
   it("keeps excluded swimmers out of qualifying, close and bonus sections despite numeric gaps", () => {
@@ -28,7 +28,7 @@ describe("Coach meet-wide exclusion copies and verification", () => {
 
   it("preserves the exclusion reason and actual triggering swim in complete and ineligible copies", () => {
     const copies = [
-      formatAthleteReport(meet, row, options), formatTeamReport(meet, [row], options),
+      formatAthleteReport(meet, row), formatTeamReport(meet, [row], options),
       formatGroupReport(meet, [row], "excluded", options), formatEventReport(meet, [row], base.events[0].id, options),
     ];
     for (const text of copies) {
@@ -43,7 +43,7 @@ describe("Coach meet-wide exclusion copies and verification", () => {
 
   it("holds uncertain exclusions for verification and finds assumed-official evidence outside the meet events", () => {
     const uncertain: AthleteAssessment = { ...row, events: row.events.map(event => ({ ...event, status: "unknown" })), meetExclusion: { ...row.meetExclusion!, status: "unknown", reason: "Age may be 14 or 15 on meet day." } };
-    const text = formatAthleteReport(meet, uncertain, options);
+    const text = formatAthleteReport(meet, uncertain);
     expect(text).toContain("Verify meet eligibility: Age may be 14 or 15 on meet day.");
     expect(text).not.toContain("Qualified events");
     expect(formatGroupReport(meet, [uncertain], "close", options)).not.toContain("+0.10");

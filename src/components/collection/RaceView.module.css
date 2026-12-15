@@ -107,6 +107,7 @@
 }
 .stats small {
   font-size: 0.7rem;
+  overflow-wrap: anywhere;
   color: var(--text-muted);
   line-height: 1.5;
 }
@@ -214,6 +215,7 @@
 }
 .pointDetail > span {
   font-size: 0.75rem;
+  overflow-wrap: anywhere;
   color: var(--text-muted);
 }
 .pointDetail .bestBadge {
@@ -253,6 +255,11 @@
 }
 .table td:not(:last-child) {
   white-space: nowrap;
+}
+.table td:first-child > span {
+  display: block;
+  width: 7rem;
+  white-space: normal;
 }
 .table td:last-child {
   min-width: 11rem;

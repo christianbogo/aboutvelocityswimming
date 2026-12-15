@@ -22,7 +22,7 @@ export default function ToolsAccessGate({ children }: { children: ReactNode }) {
       <main className="p-12 text-center space-y-4">
         <h1 className="text-2xl font-semibold">Access restricted</h1>
         <p>
-          Sign in with any email to access Account, Times, and Rankings.
+          Sign in with any email to access Account, Team, Times, Rankings, and College.
         </p>
         <Link href="/login" className="underline">
           Sign in or switch accounts

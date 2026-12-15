@@ -18,10 +18,12 @@ import {
   mastersRecordEvents,
 } from "@/features/swimming/domain/masters-records";
 import { mastersGroupIncludesTeam, mastersGroupLabel } from "@/lib/records/masters-groups";
+import { clubRecordAgeGroups } from "@/lib/records/url-state";
 import type { MastersRecordGroup } from "@/lib/records/types";
 import s from "./TeamRecords.module.css";
 import loadingStyles from "./TimesLoading.module.css";
 import { SkeletonText, SkeletonStatus } from "./LoadingSkeleton";
+import { collegeTeamLabel } from "./college-team-label";
 import RelayLineup from "./RelayLineup";
 import {
   useRecordsSelection,
@@ -135,6 +137,9 @@ function RecordCell({
                 </span>
                 <span className={s.time}>{time}</span>
                 <span className={s.recordYear}>{year}</span>
+                {race.resultOrigin === "college" && (
+                  <span className={s.collegeTeam}>{collegeTeamLabel(race)}</span>
+                )}
               </>
             );
             return race.relay ? (
@@ -238,10 +243,12 @@ export function RecordsBoard({
   selection,
   onSelectionChange: updateSelection,
   publicView = false,
+  includeCollege = false,
 }: TeamRecordsProps & {
   selection: RecordsSelection;
   onSelectionChange: (update: Partial<RecordsSelection>) => void;
   publicView?: boolean;
+  includeCollege?: boolean;
 }) {
   const prefix = useId().replaceAll(":", "");
   const {
@@ -277,11 +284,11 @@ export function RecordsBoard({
           ? mastersGroupIncludesTeam(mastersGroup, race.team) &&
             race.relay === relayMode &&
             (mixed ? race.gender === "X" : race.gender !== "X")
-          : race.team === VELOCITY_TEAM.id &&
+          : (race.team === VELOCITY_TEAM.id || (includeCollege && race.resultOrigin === "college")) &&
             race.course !== "SCM" &&
             (!race.relay || race.gender !== "X"),
       ),
-    [races, masters, mastersGroup, relayMode, mixed],
+    [races, masters, mastersGroup, relayMode, mixed, includeCollege],
   );
   const records = useMemo(() => {
     const byId = new Map(visibleRaces.map((race) => [race.id, race]));
@@ -298,7 +305,7 @@ export function RecordsBoard({
         .filter(([, holders]) => !masters || holders.length),
     );
   }, [recordBoard, visibleRaces, masters]);
-  const clubGroups = ageGroups.map(
+  const clubGroups = (publicView ? clubRecordAgeGroups : ageGroups).map(
     ([key, label, minAge]) =>
       [key, key === "8&U" || key === "19&O" ? key : label, minAge] as const,
   );

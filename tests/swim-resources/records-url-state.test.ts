@@ -38,6 +38,7 @@ it("defaults to USA Swimming and honors legacy Masters bookmarks without overrid
 it("round-trips complete board filters and preserves unrelated query parameters", () => {
   for (const query of [
     "view=club&course=LCM&age=8%26U&gender=M&utm_source=team",
+    "view=club&course=SCY&age=Open&gender=F&utm_source=team",
     "view=masters&course=SCM&age=25-29&gender=M&type=individual&utm_source=team",
     "view=masters&course=SCY&age=35%2B&gender=F&type=relay&utm_source=team",
     "view=masters&course=LCM&age=120-159&gender=M&type=mixed&utm_source=team",

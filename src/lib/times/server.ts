@@ -10,8 +10,12 @@ import type {
 } from "@/features/swimming/domain/times-query";
 import { timesExpiry } from "@/features/swimming/domain/cache-policy";
 import { diagnosticCode } from "@/lib/request-diagnostics";
-import { normalizeRace } from "@/features/swimming/domain/times";
+import { normalizeRace, type Race } from "@/features/swimming/domain/times";
 import { invalidatePublicRecords } from "@/lib/records/server";
+import { collegeResultsVersion, getCollegeRaces } from "@/lib/college/results";
+import { matchesCollegeRace } from "@/lib/college/matches";
+import { mergeCollegeMyTimes } from "@/lib/college/my-times";
+import { readCollegeRankings } from "@/lib/college/rankings";
 const tag = "ies-times";
 let generation = 0;
 class InvalidatedTimesRead extends Error {}
@@ -50,7 +54,7 @@ const readCached = unstable_cache(
       if (pending.get(requestKey) === read) pending.delete(requestKey);
     }
   },
-  ["velocity-times-v7"],
+  ["velocity-times-v8", collegeResultsVersion],
   { tags: [tag], revalidate: 60 },
 );
 async function readDatabase(
@@ -69,12 +73,50 @@ async function readDatabase(
       fetch: (url, init) => fetch(url, { ...init, cache: "no-store" }),
     },
   });
-  const input = JSON.parse(serialized);
+  const { includeCollege, ...input }: TimesInput = JSON.parse(serialized);
+  if (kind === "college") {
+    const races = getCollegeRaces()
+      .filter((race) => race.athleteId === input.athleteId)
+      .sort(
+        (a, b) =>
+          b.date.localeCompare(a.date) ||
+          a.event.localeCompare(b.event) ||
+          a.round.localeCompare(b.round),
+      );
+    return { races };
+  }
+  const college =
+    includeCollege === true && !input.relay ? getCollegeRaces() : [];
+  if (college.length) {
+    if (kind === "rankings") {
+      if (Array.isArray(input.ageGroups) && input.ageGroups.includes("Open"))
+        delete input.ageGroups;
+      const eligible = college.filter((race) =>
+        matchesCollegeRace(race, input),
+      );
+      if (eligible.length) return readCollegeRankings(client, input, eligible);
+    }
+    if (
+      (kind === "my_times" || kind === "history") &&
+      input.ageGroup === "Open"
+    )
+      delete input.ageGroup;
+    if (kind === "race") {
+      const race = college.find((race) => race.id === input.raceId);
+      if (race) return { rows: [{ race }], total: 1 };
+    }
+  }
   const started = performance.now();
   let query;
   switch (kind) {
     case "history":
-      query = readSwimHistory(client, input);
+    case "meet_analysis":
+      query = readSwimHistory(
+        client,
+        kind,
+        input,
+        kind === "history" ? college : [],
+      );
       break;
     case "my_times":
       query = client.rpc(
@@ -112,12 +154,28 @@ async function readDatabase(
   if (process.env.VELOCITY_LOG_TIMES_READS === "1") {
     console.info("[velocity:times] database read completed");
   }
-  return data as unknown as Omit<TimesResponse, "expiresAt">;
+  const base = data as unknown as Omit<TimesResponse, "expiresAt">;
+  if (
+    college.length &&
+    (kind === "my_times_bests" ||
+      (kind === "my_times" && input.rankPeriod === "all"))
+  )
+    return mergeCollegeMyTimes(client, input, base, college);
+  if (college.length && kind === "ranking_years") {
+    const years = new Set(base.years);
+    for (const race of college) years.add(race.date.slice(0, 4));
+    return { ...base, years: [...years].sort().reverse() };
+  }
+  return base;
 }
+
+type HistoryKind = "history" | "meet_analysis";
 
 async function readSwimHistory(
   client: SupabaseClient<Database>,
+  kind: HistoryKind,
   input: TimesInput,
+  college: Race[],
 ) {
   // Use the same approved-team, public-athlete and moderation boundaries as
   // My Times. No private archive records or privileged credentials enter here.
@@ -130,36 +188,51 @@ async function readSwimHistory(
   if (!team.data)
     return { data: { rows: [], total: 0 }, error: null, status: 200 };
 
-  const ascending = input.sort === "oldest";
+  const ascending = kind === "meet_analysis" || input.sort === "oldest";
   const offset = Number(input.offset ?? 0);
   const limit = Math.min(Number(input.limit ?? 25), 100);
-  const result = await swimHistoryQuery(client, input)
+  const extra = college.filter((race) => matchesCollegeRace(race, input));
+  // Each college result can shift the club page by at most one position.
+  // Fetch that overlap before merging, including for deep history pages.
+  const first = Math.max(0, offset - extra.length);
+  const result = await swimHistoryQuery(client, kind, input)
     .order("swim_date", { ascending })
     .order("id", { ascending })
-    .range(offset, offset + limit - 1);
-  if (result.error?.code === "PGRST103" && offset > 0) {
+    .range(first, offset + limit - 1);
+  if (result.error?.code === "PGRST103" && first > 0) {
     // PostgREST returns 416, without a count, when refreshed results no longer
     // reach this page. Return a fresh total so the UI can select a valid page.
-    const count = await swimHistoryQuery(client, input, true);
+    const count = await swimHistoryQuery(client, kind, input, true);
     if (count.error) return count;
     return {
-      data: { rows: [], total: count.count ?? 0 },
+      data: { rows: [], total: (count.count ?? 0) + extra.length },
       error: null,
       status: 200,
     };
   }
   if (result.error) return result;
+  const races = (result.data ?? []).map((row) =>
+    normalizeRace({
+      id: row.id!,
+      athlete_id: row.athlete_id!,
+      swim_date: row.swim_date!,
+      data: row.data,
+    }),
+  );
+  if (extra.length) {
+    races.push(...extra);
+    races.sort((a, b) => {
+      const left = a.date === b.date ? a.id : a.date;
+      const right = a.date === b.date ? b.id : b.date;
+      return (ascending ? 1 : -1) * (left < right ? -1 : left > right ? 1 : 0);
+    });
+  }
   return {
     data: {
-      rows: (result.data ?? []).map((row) => ({
-        race: normalizeRace({
-          id: row.id!,
-          athlete_id: row.athlete_id!,
-          swim_date: row.swim_date!,
-          data: row.data,
-        }),
-      })),
-      total: result.count ?? 0,
+      rows: races
+        .slice(offset - first, offset - first + limit)
+        .map((race) => ({ race })),
+      total: (result.count ?? 0) + extra.length,
     },
     error: null,
     status: result.status,
@@ -168,6 +241,7 @@ async function readSwimHistory(
 
 function swimHistoryQuery(
   client: SupabaseClient<Database>,
+  kind: HistoryKind,
   input: TimesInput,
   head = false,
 ) {
@@ -181,14 +255,19 @@ function swimHistoryQuery(
     .eq("times_team", VELOCITY_TEAM_ID)
     .eq("times_relay", false)
     .is("times_leg", null)
-    .eq("times_split", false)
-    .not("times_event", "like", "25\\_%");
+    .eq("times_split", false);
+  // Some meets offer 25s. Analyze every course and event for this athlete.
+  if (kind === "meet_analysis") return query;
+  query = query.not("times_event", "like", "25\\_%");
   if (input.course !== "ALL")
     query = query.eq("times_course", String(input.course || "SCY"));
   if (input.meetSearch) {
     // Escape every regex metacharacter for a literal, case-insensitive substring.
     // Unlike ILIKE, imatch does not turn a typed asterisk into a wildcard.
-    const literal = String(input.meetSearch).replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+    const literal = String(input.meetSearch).replace(
+      /[\\^$.*+?()[\]{}|]/g,
+      "\\$&",
+    );
     query = query.filter("times_meet_name", "imatch", literal);
   }
   if (input.event) query = query.eq("times_event", String(input.event));

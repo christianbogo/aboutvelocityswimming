@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { ArrowUpRight, Search, UserRound } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "@/features/auth/context";
@@ -35,6 +36,27 @@ import { SkeletonText } from "./LoadingSkeleton";
 import SelectionDropdown from "./TimesSelectionDropdown";
 import selectionStyles from "./TimesSelectionDropdown.module.css";
 import FindAthleteDialog from "./FindAthleteDialog";
+import IncludeCollege, { useIncludeCollege } from "./IncludeCollege";
+import { collegeTeamLabel } from "./college-team-label";
+import RaceDate from "./RaceDate";
+
+const MeetAnalysis = dynamic(() => import("./MeetAnalysis"), {
+  loading: () => <MyTimesSkeleton view="meet-analysis" full={false} />,
+});
+
+const views = {
+  highlights: "Highlights",
+  "bests-grid": "Bests Grid",
+  history: "Swim History",
+  race: "Race View",
+  "meet-analysis": "Meet Analysis",
+};
+
+function timesView(value: string) {
+  return Object.hasOwn(views, value)
+    ? (value as keyof typeof views)
+    : "highlights";
+}
 
 export type MyTimesRankingSelection = {
   event: string;
@@ -51,23 +73,11 @@ const defaultFilters = {
   endYear: "",
 };
 
-function swimDate(value: string) {
-  return new Date(`${value.slice(0, 10)}T12:00:00Z`).toLocaleDateString(
-    "en-US",
-    {
-      month: "numeric",
-      day: "numeric",
-      year: "2-digit",
-      timeZone: "UTC",
-    },
-  );
-}
-
 function swimAgeGroup(age: number | null | undefined) {
   const group = ageGroups.find(
     ([, , min, max]) => age != null && age >= min && age <= max,
   );
-  return group ? group[0].replace("-", "–") : "age unavailable";
+  return group?.[1] ?? "age unavailable";
 }
 
 function MyTimesResults({
@@ -81,13 +91,12 @@ function MyTimesResults({
 }) {
   const cardId = useId();
   const [selectedView, setView] = useTimesSelection("myView", "highlights");
-  const view = ["bests-grid", "history", "race"].includes(selectedView)
-    ? (selectedView as "bests-grid" | "history" | "race")
-    : "highlights";
+  const view = timesView(selectedView);
   const [athleteId, setAthleteId] = useTimesSelection("myAthlete", "");
   const [findAthleteOpen, setFindAthleteOpen] = useState(false);
   const athleteTrigger = useRef<HTMLButtonElement>(null);
   const [filters, setFilters] = useTimesSelection("myFilters", defaultFilters);
+  const includeCollege = useIncludeCollege();
   const athletes = [
     ...(preferences.primaryAthlete ? [preferences.primaryAthlete] : []),
     ...preferences.favoriteAthletes.filter(
@@ -121,9 +130,10 @@ function MyTimesResults({
   }, [athleteId, needsLookup, lookupAttempt, lookupResolved]);
   const athlete = athleteId ? (followed ?? resolved?.athlete) : athletes[0];
   if (needsLookup && resolved?.athlete) athletes.push(resolved.athlete);
-  const course = (["ALL", "SCY", "LCM", "SCM"] as const).find(
-    (candidate) => candidate === filters.course,
-  ) ?? "ALL";
+  const course =
+    (["ALL", "SCY", "LCM", "SCM"] as const).find(
+      (candidate) => candidate === filters.course,
+    ) ?? "ALL";
   const mode = ["all", "age", "years"].includes(filters.mode)
     ? filters.mode
     : "all";
@@ -291,24 +301,9 @@ function MyTimesResults({
         className={`${selectionStyles.filterPanel} ${s.filters}`}
         aria-label="Times filters"
       >
-        <SelectionDropdown
-          label="View"
-          selection={
-            {
-              highlights: "Highlights",
-              "bests-grid": "Bests Grid",
-              history: "Swim History",
-              race: "Race View",
-            }[view]
-          }
-        >
+        <SelectionDropdown label="View" selection={views[view]}>
           {(close) =>
-            [
-              ["highlights", "Highlights"],
-              ["bests-grid", "Bests Grid"],
-              ["history", "Swim History"],
-              ["race", "Race View"],
-            ].map(([key, label]) => (
+            Object.entries(views).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
@@ -360,28 +355,30 @@ function MyTimesResults({
             </>
           )}
         </SelectionDropdown>
-        <SelectionDropdown label="Course" selection={courseNames[course]}>
-          {(close) =>
-            [
-              ["ALL", "All"],
-              ["SCY", "Short Course Yards"],
-              ["LCM", "Long Course Meters"],
-              ["SCM", "Short Course Meters"],
-            ].map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={course === key}
-                onClick={() => {
-                  setFilters((current) => ({ ...current, course: key }));
-                  close();
-                }}
-              >
-                {label}
-              </button>
-            ))
-          }
-        </SelectionDropdown>
+        {view !== "meet-analysis" && (
+          <SelectionDropdown label="Course" selection={courseNames[course]}>
+            {(close) =>
+              [
+                ["ALL", "All"],
+                ["SCY", "Short Course Yards"],
+                ["LCM", "Long Course Meters"],
+                ["SCM", "Short Course Meters"],
+              ].map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={course === key}
+                  onClick={() => {
+                    setFilters((current) => ({ ...current, course: key }));
+                    close();
+                  }}
+                >
+                  {label}
+                </button>
+              ))
+            }
+          </SelectionDropdown>
+        )}
         {showBests && (
           <>
             <SelectionDropdown
@@ -482,18 +479,29 @@ function MyTimesResults({
                 )}
               </SelectionDropdown>
             )}
-            {invalidYears && (
-              <p className={s.filterNotice} role="alert">
-                Start year must be earlier than or equal to end year.
-              </p>
-            )}
           </>
+        )}
+        {view !== "meet-analysis" && (
+          <span className={s.collegeFilter}>
+            <IncludeCollege />
+          </span>
+        )}
+        {showBests && invalidYears && (
+          <p className={s.filterNotice} role="alert">
+            Start year must be earlier than or equal to end year.
+          </p>
         )}
       </section>
       {athleteSearch}
-      {view === "history" ? (
+      {view === "meet-analysis" ? (
+        <MeetAnalysis
+          key={athlete.id}
+          athlete={athlete}
+          standards={standards}
+        />
+      ) : view === "history" ? (
         <SwimHistory
-          key={`${athlete.id}-${course}`}
+          key={`${athlete.id}-${course}-${includeCollege}`}
           athleteId={athlete.id}
           athleteName={athlete.name}
           course={course}
@@ -613,6 +621,9 @@ function MyTimesResults({
                                       <p className={s.noEvents}>No events</p>
                                     )}
                                     {cards.map((event) => {
+                                      const school = collegeTeamLabel(
+                                        event.race,
+                                      );
                                       const rank = eventRanks.get(
                                         `${gridCourse}:${event.event}`,
                                       );
@@ -693,14 +704,10 @@ function MyTimesResults({
                                           >
                                             {event.race ? (
                                               <>
-                                                <time
-                                                  dateTime={event.race.date.slice(
-                                                    0,
-                                                    10,
-                                                  )}
-                                                >
-                                                  {swimDate(event.race.date)}
-                                                </time>{" "}
+                                                <RaceDate
+                                                  race={event.race}
+                                                  compact
+                                                />{" "}
                                                 <span className={s.swimAge}>
                                                   (
                                                   {swimAgeGroup(
@@ -708,6 +715,13 @@ function MyTimesResults({
                                                   )}
                                                   )
                                                 </span>
+                                                {school && (
+                                                  <span
+                                                    className={s.collegeTeam}
+                                                  >
+                                                    {school}
+                                                  </span>
+                                                )}
                                               </>
                                             ) : (
                                               "No time in this selection"
@@ -780,13 +794,7 @@ function MyTimesLoading() {
           ? filters.course
           : "SCY"
       }
-      view={
-        view === "history" || view === "race"
-          ? view
-          : view === "bests-grid"
-            ? "bests-grid"
-            : "highlights"
-      }
+      view={timesView(view)}
     />
   );
 }

@@ -25,10 +25,31 @@ remain supported. Invalid values fall back to selectable defaults, including the
 different Masters relay age groups for yards and meters. Extended Masters age
 groups remain valid when published in the loaded record board.
 
-Hall of Fame links contain only the view because its ranking includes all record
-categories. Switching views removes inapplicable record parameters and preserves
+Hall of Fame links contain only the view because its ranking spans all primary
+age groups. Switching views removes inapplicable record parameters and preserves
 unrelated URL parameters. During the same visit, the UI retains each program's
 last selection when switching between views.
+
+## College swims
+
+The club age-group menu includes the database's **Open** category. **Include
+College** starts off and shares a browser preference with My Times and Rankings.
+This preference stays local when sharing a URL. The switch also applies to the
+USA Swimming section of the Hall of Fame. It has no effect on Masters records.
+
+During the club board read, the server compares reviewed individual college
+swims with each published club winner. An eligible swim can win its verified
+age group and Open. A college swim without a verified age can win Open only.
+The existing club projection requires a reported age for individual swims,
+including Open. College relay teams, relay legs, splits and invalid results
+are excluded. Equal times share a slot, with the earliest swim for each
+athlete retained.
+
+The page includes only the additional college winners, affected record slots
+and recalculated USA Swimming leaderboard. The switch chooses between the two
+snapshots immediately, leaving the underlying Velocity records unchanged.
+College holders display the school below their name. The [College directory
+notes](college-swimmers.md) describe coverage.
 
 ## Server reads and cost
 
@@ -96,9 +117,10 @@ The Hall of Fame is computed on the server during the same cached board read.
 It counts one appearance per athlete per displayed record slot (course, age
 group, event and gender), including named relay members and co-holders. Repeated
 tied performances or repeated relay entries for the same athlete in one slot do
-not add extra credit. It includes every displayed course and age, independent of
-the visitor's current filters, and excludes hidden overlapping club age buckets,
-club SCM/mixed records and the same unsupported events hidden by the record board.
+not add extra credit. It includes every displayed course and primary age group,
+independent of the visitor's filters. Overlapping age categories such as Open
+are excluded to prevent double counting. Club SCM, mixed records and unsupported
+events hidden by the record board are also excluded.
 
 USA Swimming and US Masters each have women and men lists. The Hall of Fame’s
 US Masters lists use the All Wenatchee Masters board, covering VS Masters and

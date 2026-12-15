@@ -24,6 +24,7 @@ export default function SiteAccount() {
     <Link
       href={getToolsHome(user)}
       className={className}
+      data-home={pathname === "/"}
       aria-label={`Account: ${user.email ?? "Signed in"}`}
       title={user.email ?? "Signed in"}
     >

@@ -18,11 +18,9 @@ import { formatSwimTime } from "@/features/swim-resources/lib/domain/swim-time";
 import SelectionDropdown from "./TimesSelectionDropdown";
 import { useTimesSelection } from "./use-times-selection";
 import { useRaceHistory } from "./use-race-history";
-import {
-  isTimedRace,
-  raceDateLabel,
-  summarizeRaceCourse,
-} from "./race-view-data";
+import { collegeTeamLabel } from "./college-team-label";
+import RaceDate, { raceDateLabel } from "./RaceDate";
+import { isTimedRace, summarizeRaceCourse } from "./race-view-data";
 import { SkeletonText } from "./LoadingSkeleton";
 import selection from "./TimesSelectionDropdown.module.css";
 import loading from "./TimesLoading.module.css";
@@ -33,6 +31,18 @@ const courses = [
   ["LCM", "Long Course Meters"],
   ["SCM", "Short Course Meters"],
 ] as const;
+
+function meetLabel(race: Race) {
+  return [race.meet || "Meet unavailable", collegeTeamLabel(race)]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function swimDateAndTeam(race: Race) {
+  return [raceDateLabel(race), collegeTeamLabel(race)]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 function RaceTrend({
   summary,
@@ -66,12 +76,14 @@ function RaceTrend({
       </p>
     );
   }
+  const hasRanges = summary.timed.some((race) => race.datePrecision === "meet");
+  const staggerDates = hasRanges && plotWidth < 600 && summary.points.length > 1;
   const width = plotWidth,
     height = width < 480 ? 260 : 290,
     left = width < 480 ? 62 : 74,
     right = 24,
     top = 24,
-    bottom = 48;
+    bottom = staggerDates ? 64 : 48;
   const values = summary.timed.map((race) => race.time);
   const min = values.reduce(
     (lowest, value) => Math.min(lowest, value),
@@ -103,7 +115,7 @@ function RaceTrend({
   const ticks = [ceiling, (ceiling + floor) / 2, floor];
   const labelIndexes = [
     ...new Set(
-      width < 480
+      width < 480 || staggerDates
         ? [0, summary.points.length - 1]
         : [
             0,
@@ -173,7 +185,7 @@ function RaceTrend({
               tabIndex={race.id === active?.race.id ? 0 : -1}
               role="button"
               aria-keyshortcuts="ArrowLeft ArrowRight"
-              aria-label={`${formatSwimTime(race.time)}, ${raceDateLabel(race.date)}, ${race.meet || "meet unavailable"}${personalBest ? ", personal best" : ""}`}
+              aria-label={`${formatSwimTime(race.time)}, ${raceDateLabel(race)}, ${meetLabel(race)}${personalBest ? ", personal best" : ""}`}
               aria-pressed={race.id === active?.race.id}
               onFocus={() => setSelectedId(race.id)}
               onMouseEnter={() => setSelectedId(race.id)}
@@ -201,7 +213,7 @@ function RaceTrend({
                 }
               }}
             >
-              <title>{`${formatSwimTime(race.time)} · ${raceDateLabel(race.date)} · ${race.meet}`}</title>
+              <title>{`${formatSwimTime(race.time)} · ${raceDateLabel(race)} · ${meetLabel(race)}`}</title>
             </circle>
           ))}
           {labelIndexes.map((index) => (
@@ -210,7 +222,7 @@ function RaceTrend({
               className={s.axisLabel}
               aria-hidden="true"
               x={x(index)}
-              y={height - bottom + 24}
+              y={height - bottom + (staggerDates && index > 0 ? 40 : 24)}
               textAnchor={
                 summary.points.length === 1
                   ? "middle"
@@ -221,23 +233,34 @@ function RaceTrend({
                       : "middle"
               }
             >
-              {raceDateLabel(summary.points[index].race.date)}
+              {raceDateLabel(summary.points[index].race)}
             </text>
           ))}
         </svg>
       </div>
       <p className={s.chartCaption}>
-        Each point is a swim in date order. Personal bests use each day’s
-        fastest time; race order within a day may be unavailable.{" "}
-        {summary.bestUpdates} {summary.bestUpdates === 1 ? "day" : "days"} with
-        a personal-best improvement after the first recorded day.
+        Each point is a swim in date order.{" "}
+        {hasRanges ? (
+          <>
+            Date ranges show meets where the exact swim day is unknown. Personal
+            bests use the fastest time for each date or range. The swimmer set{" "}
+            {summary.bestUpdates} new personal{" "}
+            {summary.bestUpdates === 1 ? "best" : "bests"} after the first result.
+          </>
+        ) : (
+          <>
+            Personal bests use each day’s fastest time. Race order within a day
+            may be unavailable. {summary.bestUpdates}{" "}
+            {summary.bestUpdates === 1 ? "day" : "days"} with a personal-best
+            improvement after the first recorded day.
+          </>
+        )}
       </p>
       {active && (
         <div className={s.pointDetail} aria-live="polite">
           <strong>{formatSwimTime(active.race.time)}</strong>
           <span>
-            {raceDateLabel(active.race.date)} ·{" "}
-            {active.race.meet || "Meet unavailable"}
+            {raceDateLabel(active.race)} · {meetLabel(active.race)}
           </span>
           {active.personalBest && (
             <span className={s.bestBadge}>Personal best</span>
@@ -295,9 +318,7 @@ function ResultsList({
             {visible.map((race) => (
               <tr key={race.id}>
                 <td>
-                  <time dateTime={race.date.slice(0, 10)}>
-                    {raceDateLabel(race.date)}
-                  </time>
+                  <RaceDate race={race} />
                 </td>
                 <td>
                   <strong>
@@ -314,7 +335,12 @@ function ResultsList({
                 </td>
                 <td>{race.ageAtSwim ?? "—"}</td>
                 <td>{rounds[race.round] || race.round || "—"}</td>
-                <td>{race.meet || "Meet unavailable"}</td>
+                <td>
+                  {race.meet || "Meet unavailable"}
+                  {race.resultOrigin === "college" && (
+                    <small>{collegeTeamLabel(race)}</small>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -377,22 +403,30 @@ function CourseProgress({
             {summary.best ? formatSwimTime(summary.best.time) : "—"}
           </strong>
           <small>
-            {summary.best ? raceDateLabel(summary.best.date) : "No timed swims"}
+            {summary.best ? swimDateAndTeam(summary.best) : "No timed swims"}
           </small>
         </div>
         <div>
-          <span>Latest day’s best</span>
+          <span>
+            {summary.latest?.datePrecision === "meet"
+              ? "Latest meet’s best"
+              : "Latest day’s best"}
+          </span>
           <strong>
             {summary.latest ? formatSwimTime(summary.latest.time) : "—"}
           </strong>
           <small>
             {summary.latest
-              ? raceDateLabel(summary.latest.date)
+              ? swimDateAndTeam(summary.latest)
               : "No timed swims"}
           </small>
         </div>
         <div>
-          <span>First recorded day to best</span>
+          <span>
+            {summary.first?.datePrecision === "meet"
+              ? "First recorded meet to best"
+              : "First recorded day to best"}
+          </span>
           <strong>
             {summary.improvement !== null
               ? `${(summary.improvement / 1000).toFixed(2)}s`
@@ -401,7 +435,9 @@ function CourseProgress({
           <small>
             {summary.improvementPercent !== null
               ? `${summary.improvementPercent.toFixed(1)}% faster`
-              : "Needs two timed days"}
+              : summary.first?.datePrecision === "meet"
+                ? "Needs two dated results"
+                : "Needs two timed days"}
           </small>
         </div>
         <div>

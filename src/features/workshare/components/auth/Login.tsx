@@ -3,6 +3,7 @@ import { useUpdateBlocker } from "@/hooks/useUpdateBlocker";
 import { errorCode, errorMessage } from "../../lib/errors";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { signInWithEmailAndPassword } from "@/lib/auth";
 import { browserClient } from "@/lib/supabase/client";
 import {
@@ -49,15 +50,16 @@ export function Login() {
   );
   const toolsHome = getToolsHome(user);
   const canOpenTools = toolsHome !== "/login";
+  const fromTeam = useSearchParams().get("team") === "1";
 
   useEffect(() => () => passkeyRequest.current?.abort(), []);
 
   useEffect(() => {
     if (!authLoading && canOpenTools) {
       // A signed-out prefetch may have cached a redirect back to login.
-      window.location.replace(toolsHome);
+      window.location.replace(fromTeam ? "/#team" : toolsHome);
     }
-  }, [authLoading, canOpenTools, toolsHome]);
+  }, [authLoading, canOpenTools, fromTeam, toolsHome]);
 
   useEffect(() => {
     if (step === "code" && otpInputRef.current) {
@@ -155,7 +157,7 @@ export function Login() {
     setSuccessMessage("");
     setProviderLoading(provider);
     try {
-      await signInWithAccountProvider(provider);
+      await signInWithAccountProvider(provider, fromTeam ? "/#team" : "/tools");
     } catch (err: unknown) {
       setError(
         accountSecurityError(
@@ -210,8 +212,8 @@ export function Login() {
           </p>
 
           <p className="text-sm text-center mb-5">
-            Sign in with any email to access Account, Times, Rankings, Records,
-            and Standards.
+            Sign in with any email to access Account, Team, Times, Rankings,
+            and College.
           </p>
           {user && !authLoading && !canOpenTools && (
             <div className="text-sm text-center mb-5 space-y-2" role="status">

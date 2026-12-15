@@ -13,6 +13,8 @@ import { timesUrl } from "@/features/swimming/domain/times-query";
 import { formatSwimTime } from "@/features/swim-resources/lib/domain/swim-time";
 import { useTimes, useDebouncedSearch } from "./use-times";
 import { useTimesSelection } from "./use-times-selection";
+import CollegeSource from "./CollegeSource";
+import RaceDate, { raceDateKey, raceDateLabel } from "./RaceDate";
 import SelectionDropdown from "./TimesSelectionDropdown";
 import { SkeletonStatus, SkeletonText } from "./LoadingSkeleton";
 import selection from "./TimesSelectionDropdown.module.css";
@@ -42,26 +44,14 @@ const statuses = [
   ["SCR", "Scratched"],
 ] as const;
 
-function dateLabel(value: string) {
-  const date = new Date(`${value.slice(0, 10)}T12:00:00Z`);
-  return Number.isFinite(date.getTime())
-    ? date.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        timeZone: "UTC",
-      })
-    : "Date unavailable";
-}
-
 function groupRaces(races: Race[], byMeet: boolean) {
   const groups = new Map<string, { title: string; races: Race[] }>();
   for (const race of races) {
     const key = byMeet
-      ? race.meetId || `${race.meet}:${race.date.slice(0, 10)}`
-      : race.date.slice(0, 10);
+      ? race.meetId || `${race.meet}:${raceDateKey(race)}`
+      : raceDateKey(race);
     const group = groups.get(key) ?? {
-      title: byMeet ? race.meet || "Meet unavailable" : dateLabel(race.date),
+      title: byMeet ? race.meet || "Meet unavailable" : raceDateLabel(race),
       races: [],
     };
     group.races.push(race);
@@ -417,11 +407,12 @@ export default function SwimHistory({
                       <div className={s.raceDetails}>
                         <span className={s.meet}>
                           {byMeet ? (
-                            <time dateTime={race.date.slice(0, 10)}>
-                              {dateLabel(race.date)}
-                            </time>
+                            <RaceDate race={race} />
                           ) : (
                             race.meet || "Meet unavailable"
+                          )}
+                          {race.resultOrigin === "college" && (
+                            <> · <CollegeSource race={race} /></>
                           )}
                         </span>
                         <span>Age {race.ageAtSwim ?? "unavailable"}</span>

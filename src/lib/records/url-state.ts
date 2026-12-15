@@ -5,6 +5,13 @@ import { mastersGroupBoard, normalizeMastersGroup } from "./masters-groups";
 
 export type RecordsView = RecordProgram | "hall-of-fame";
 
+// The public projection already includes Open. Keep it outside the primary
+// age groups used for scoring and Hall of Fame credit.
+export const clubRecordAgeGroups: typeof ageGroups = [
+  ...ageGroups,
+  ["Open", "Open", 0, Infinity],
+];
+
 export function defaultRecordsSelection(program: RecordProgram): RecordsSelection {
   return {
     course: "SCY",
@@ -31,7 +38,7 @@ export function normalizeRecordsSelection(
   const relay = masters && selection.relay === true;
   const groups = masters
     ? mastersRecordGroups(course, relay, boardRecords)
-    : ageGroups.map(([key]) => key);
+    : clubRecordAgeGroups.map(([key]) => key);
   return {
     course,
     ageGroup: groups.includes(selection.ageGroup)

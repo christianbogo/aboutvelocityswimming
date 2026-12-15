@@ -1,0 +1,128 @@
+.section {
+  min-width: 0;
+}
+.section .heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.section .heading h2 {
+  margin: 0;
+}
+.heading button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 99px;
+  padding: 9px 14px;
+  background: var(--background-alt);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.heading button:hover {
+  color: var(--accent-hover);
+}
+.viewport {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  overflow-anchor: none;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.viewport:hover,
+.viewport:focus-within {
+  scrollbar-color: var(--border) transparent;
+}
+/* Fade the moving cards at the viewport edges, keeping focused links clear. */
+.viewport:not(:focus-within):has(.card + .card) {
+  --fade: clamp(16px, 4%, 44px);
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--fade),
+    black calc(100% - var(--fade)),
+    transparent
+  );
+}
+.track {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding-bottom: 8px;
+}
+.card {
+  flex: 0 0 min(340px, 90%);
+  min-width: 0;
+  padding: clamp(14px, 2vw, 20px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.identity a {
+  display: block;
+  font: 700 17px/1.1 var(--font-heading);
+}
+.identity small {
+  display: block;
+  line-height: 1.15;
+}
+.place {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--accent-hover);
+  font: italic 750 19px/1 var(--font-heading);
+}
+.ranks {
+  padding: 10px 4px;
+  margin-top: 16px;
+  border-radius: 10px;
+  background: var(--background-alt);
+}
+.ranks > span {
+  gap: 2px;
+}
+.ranks > span > span {
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+}
+.expand {
+  border-top: 1px solid var(--border);
+}
+.expand > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 14px;
+  color: var(--accent-hover);
+  font-size: 12px;
+  font-weight: 650;
+}
+.expand[open] > summary svg {
+  transform: rotate(180deg);
+}
+.empty {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewport {
+    scrollbar-color: var(--border) transparent;
+  }
+}

@@ -17,7 +17,7 @@ export interface MeetDefinition {
     source: MeetDefinition["source"]; cuts: MeetCut[];
   };
   rules: {
-    bonusLimit: number; bonusRequiresQualified: number; dailyIndividualLimit: number | null; bonusNoTime: boolean; closePercent: number;
+    bonusLimit: number; bonusRequiresQualified: number; dailyIndividualLimit: number | null; bonusNoTime: boolean;
     /** Exact recorded qualifier counts; omitted counts receive no bonuses. */
     bonusByQualifiedCount?: Record<string, number>;
     qualificationMode?: "minimum" | "maximum"; estimatedEntryTimes?: boolean;

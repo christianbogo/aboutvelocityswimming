@@ -9,7 +9,7 @@ import type { TeamMeet } from "@/components/collection/team-data";
 
 const source = { filename: "test.pdf", pages: "1", sha256: "" };
 function report(id: string, start: string, end = start): MeetDefinition {
-  return { id, name: id, shortName: id, startDate: start, endDate: end, location: "Pool", source, notes: [], entryDeadline: null, qualificationStart: null, qualificationEnd: null, events: [], rules: { bonusLimit: 0, bonusRequiresQualified: 0, bonusNoTime: false, closePercent: 3, dailyIndividualLimit: null } };
+  return { id, name: id, shortName: id, startDate: start, endDate: end, location: "Pool", source, notes: [], entryDeadline: null, qualificationStart: null, qualificationEnd: null, events: [], rules: { bonusLimit: 0, bonusRequiresQualified: 0, bonusNoTime: false, dailyIndividualLimit: null } };
 }
 const past: TeamMeet[] = [
   { id: "recent", name: "Latest meet", start: "2026-12-05", date: "2026-12-06" },
@@ -76,88 +76,101 @@ describe("Coach meet timeline", () => {
   });
 });
 
-describe("Meet picker", () => {
-  beforeEach(() => {
-    Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, value: function (this: HTMLDialogElement) { this.open = true; } });
-    Object.defineProperty(HTMLDialogElement.prototype, "close", { configurable: true, value: function (this: HTMLDialogElement) { this.open = false; this.dispatchEvent(new Event("close")); } });
-  });
+describe("Inline meet selector", () => {
+  const props = { meets: reports, pastMeets: past, selectedKey: "report:January championship", onSelect: vi.fn() };
 
-  it("opens a labeled dialog, selects a past breakdown, and returns focus to its trigger", () => {
+  it("shows the selected meet, date context and next choices without a dialog", () => {
     const onSelect = vi.fn();
-    render(createElement(MeetTimeline, { meets: reports, pastMeets: past, selectedKey: "report:January championship", onSelect }));
-    const trigger = screen.getByRole("button", { name: /Browse meets/ });
-    fireEvent.click(trigger);
-    const dialog = screen.getByRole("dialog", { name: "Meets" });
-    expect(within(dialog).getByRole("button", { name: /January championship.*Selected/ }).getAttribute("aria-current")).toBe("true");
-    expect(within(dialog).getByText("Today")).toBeTruthy();
-    expect(within(dialog).getByText("Schedule · report pending")).toBeTruthy();
-    expect(within(dialog).queryByRole("button", { name: /Older meet.*Meet breakdown/ })).toBeNull();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Load all past meets" }));
-    fireEvent.click(within(dialog).getByRole("button", { name: /Older meet.*Meet breakdown/ }));
-    expect(onSelect).toHaveBeenCalledWith("past:old");
+    render(createElement(MeetTimeline, { ...props, onSelect }));
+    const list = within(screen.getByRole("list", { name: "Meet timeline" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    expect(list.getByRole("button", { name: /January championship.*Next report/ }).getAttribute("aria-current")).toBe("true");
+    expect(list.getByText("Today")).toBeTruthy();
+    expect(list.getByText("Schedule · report pending")).toBeTruthy();
+    expect(list.queryByRole("button", { name: /Older meet/ })).toBeNull();
+    fireEvent.click(list.getByRole("button", { name: /Latest meet.*Latest results/ }));
+    expect(onSelect).toHaveBeenCalledWith("past:recent");
   });
 
-  it("keeps an old selection named in the trigger and never reveals expired reports", () => {
+  it("exposes a shared selection older than one year and keeps expired reports hidden", () => {
     render(createElement(MeetTimeline, {
-      meets: [...reports, report("Expired qualification", "2026-11-01")], pastMeets: past,
-      selectedKey: "past:old", onSelect: vi.fn(),
+      ...props, meets: [...reports, report("Expired qualification", "2026-11-01")], selectedKey: "past:old",
     }));
-    const trigger = screen.getByRole("button", { name: /Browse meets.*Older meet/ });
-    fireEvent.click(trigger);
-    const dialog = screen.getByRole("dialog", { name: "Meets" });
-    expect(within(dialog).queryByRole("button", { name: /Older meet/ })).toBeNull();
-    expect(within(dialog).queryByRole("button", { name: /Expired qualification/ })).toBeNull();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Load all past meets" }));
-    expect(within(dialog).getByRole("button", { name: /Older meet.*Selected/ })).toBeTruthy();
-    expect(within(dialog).queryByRole("button", { name: /Expired qualification/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /Older meet/ }).getAttribute("aria-current")).toBe("true");
+    expect(screen.queryByRole("button", { name: /Expired qualification/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Load all past meets" })).toBeNull();
   });
 
-  it("centers Today after delayed results arrive and on reopen, without resetting unrelated renders", () => {
-    const props = { meets: reports, pastMeets: [] as TeamMeet[], selectedKey: "report:January championship", onSelect: vi.fn(), loading: true };
-    const mounted = render(createElement(MeetTimeline, props));
-    const container = screen.getByRole("list", { name: "Meet timeline", hidden: true }).parentElement!;
-    const marker = screen.getByText("Today").parentElement!;
-    Object.defineProperty(container, "clientHeight", { configurable: true, value: 400 });
-    vi.spyOn(container, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 100, 500, 400));
-    vi.spyOn(marker, "getBoundingClientRect").mockImplementation(() => new DOMRect(0,
-      100 + 80 + container.querySelectorAll('[data-meet-key^="past:"]').length * 100 - container.scrollTop, 200, 20));
-    fireEvent.click(screen.getByRole("button", { name: /Browse meets/ }));
-    expect(container.scrollTop).toBe(0);
-    const loaded = Array.from({ length: 10 }, (_, index) => ({ id: `recent-${index}`, name: `Recent ${index}`, start: `2026-11-${String(index + 1).padStart(2, "0")}`, date: `2026-11-${String(index + 1).padStart(2, "0")}` }));
-    mounted.rerender(createElement(MeetTimeline, { ...props, pastMeets: loaded, loading: false }));
-    expect(container.scrollTop).toBe(890);
-    container.scrollTop = 300;
-    mounted.rerender(createElement(MeetTimeline, { ...props, meets: [...reports], pastMeets: [...loaded], loading: false }));
-    expect(container.scrollTop).toBe(300);
-    fireEvent.click(screen.getByRole("button", { name: "Close meet picker" }));
-    fireEvent.click(screen.getByRole("button", { name: /Browse meets/ }));
-    expect(container.scrollTop).toBe(890);
+  it("centers the selection after results arrive, preserves manual scrolling and jumps back to Today", () => {
+    const mounted = render(createElement(MeetTimeline, { ...props, pastMeets: [], loading: true }));
+    const list = screen.getByRole("list", { name: "Meet timeline" });
+    const viewport = list.parentElement!;
+    const selected = list.querySelector<HTMLElement>("[aria-current]")!;
+    const marker = within(list).getByText("Today").parentElement!;
+    Object.defineProperty(viewport, "clientWidth", { configurable: true, value: 400 });
+    vi.spyOn(viewport, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 0, 400, 100));
+    vi.spyOn(selected, "getBoundingClientRect").mockImplementation(() => new DOMRect(900 - viewport.scrollLeft, 0, 200, 80));
+    vi.spyOn(marker, "getBoundingClientRect").mockImplementation(() => new DOMRect(600 - viewport.scrollLeft, 0, 60, 80));
+    mounted.rerender(createElement(MeetTimeline, props));
+    expect(viewport.scrollLeft).toBe(700);
+    viewport.scrollLeft = 300;
+    mounted.rerender(createElement(MeetTimeline, { ...props, meets: [...reports], pastMeets: [...past] }));
+    expect(viewport.scrollLeft).toBe(300);
+    fireEvent.click(screen.getByRole("button", { name: "Jump to today" }));
+    expect(viewport.scrollLeft).toBe(330);
   });
 
   it("preserves the visible meet's position when older results are prepended", () => {
-    render(createElement(MeetTimeline, { meets: reports, pastMeets: past, selectedKey: "", onSelect: vi.fn() }));
-    fireEvent.click(screen.getByRole("button", { name: /Browse meets/ }));
-    const container = screen.getByRole("list", { name: "Meet timeline" }).parentElement!;
-    const recent = container.querySelector<HTMLElement>('[data-meet-key="past:recent"]')!;
-    vi.spyOn(container, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 100, 500, 400));
-    vi.spyOn(recent, "getBoundingClientRect").mockImplementation(() => new DOMRect(0,
-      100 + 150 + (container.querySelector('[data-meet-key="past:old"]') ? 300 : 0) - container.scrollTop, 500, 80));
-    container.scrollTop = 75;
-    const before = recent.getBoundingClientRect().top;
-    expect(container.contains(screen.getByRole("button", { name: "Load all past meets" }))).toBe(true);
+    render(createElement(MeetTimeline, props));
+    const viewport = screen.getByRole("list", { name: "Meet timeline" }).parentElement!;
+    const recent = screen.getByRole("button", { name: /Latest meet/ });
+    vi.spyOn(recent, "getBoundingClientRect").mockImplementation(() => new DOMRect(
+      150 + (viewport.querySelector('[data-meet-key="past:old"]') ? 300 : 0) - viewport.scrollLeft, 0, 200, 80));
+    viewport.scrollLeft = 75;
+    const before = recent.getBoundingClientRect().left;
     fireEvent.click(screen.getByRole("button", { name: "Load all past meets" }));
-    expect(container.scrollTop).toBe(375);
-    expect(recent.getBoundingClientRect().top).toBe(before);
-    expect(document.activeElement).toBe(recent.querySelector("button"));
+    expect(viewport.scrollLeft).toBe(375);
+    expect(recent.getBoundingClientRect().left).toBe(before);
+    expect(document.activeElement).toBe(recent);
     expect(screen.getByRole("button", { name: /Older meet/ })).toBeTruthy();
+  });
+
+  it("maps vertical wheel input to the timeline even at its edges and preserves native horizontal input and zoom", () => {
+    render(createElement(MeetTimeline, props));
+    const list = screen.getByRole("list", { name: "Meet timeline" });
+    const viewport = list.parentElement!;
+    Object.defineProperties(viewport, { clientWidth: { value: 400 }, scrollWidth: { value: 1200 } });
+    expect(fireEvent.wheel(list, { deltaY: 90 })).toBe(false);
+    expect(viewport.scrollLeft).toBe(90);
+    expect(fireEvent.wheel(list, { deltaMode: 1, deltaY: -2 })).toBe(false);
+    expect(viewport.scrollLeft).toBe(58);
+    expect(fireEvent.wheel(list, { deltaY: 90, ctrlKey: true })).toBe(true);
+    expect(fireEvent.wheel(list, { deltaX: 50 })).toBe(true);
+    expect(viewport.scrollLeft).toBe(58);
+    viewport.scrollLeft = 800;
+    expect(fireEvent.wheel(list, { deltaY: 90 })).toBe(false);
+  });
+
+  it("pages by button and lets the keyboard move between meets without selecting one", () => {
+    const onSelect = vi.fn();
+    render(createElement(MeetTimeline, { ...props, onSelect }));
+    const viewport = screen.getByRole("list", { name: "Meet timeline" }).parentElement!;
+    Object.defineProperties(viewport, { clientWidth: { value: 400 }, scrollWidth: { value: 1200 } });
+    fireEvent.click(screen.getByRole("button", { name: "Later meets" }));
+    expect(viewport.scrollLeft).toBe(320);
+    fireEvent.scroll(viewport);
+    fireEvent.click(screen.getByRole("button", { name: "Earlier meets" }));
+    expect(viewport.scrollLeft).toBe(0);
+    fireEvent.keyDown(screen.getByRole("button", { name: /January championship/ }), { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /Scheduled invite/ }));
+    fireEvent.keyDown(document.activeElement!, { key: "End" });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /March championship/ }));
+    expect(onSelect).not.toHaveBeenCalled();
   });
 
   it("keeps future reports selectable when past meets fail to load", () => {
     const onRetry = vi.fn();
-    render(createElement(MeetTimeline, { meets: reports, pastMeets: [], selectedKey: "", onSelect: vi.fn(), error: "Past results unavailable.", onRetry }));
-    fireEvent.click(screen.getByRole("button", { name: /Browse meets/ }));
+    render(createElement(MeetTimeline, { ...props, pastMeets: [], error: "Past results unavailable.", onRetry }));
     expect(screen.getByRole("button", { name: /January championship/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retry past meets" }));
     expect(onRetry).toHaveBeenCalledTimes(1);

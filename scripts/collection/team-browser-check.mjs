@@ -31,6 +31,61 @@ const today = new Intl.DateTimeFormat("en-CA", {
 const seasonYear =
   Number(today.slice(0, 4)) - (Number(today.slice(5, 7)) < 9 ? 1 : 0);
 const seasonStart = `${seasonYear}-09-01`;
+async function checkMissionPhoto(page) {
+  const photo = page.getByAltText("Velocity Swimming Practice", {
+    exact: true,
+  });
+  assert.equal(await photo.count(), 1);
+  await photo.evaluate((image) => image.decode());
+  assert.ok(
+    await photo.evaluate((image) => {
+      const bounds = image.getBoundingClientRect();
+      const section = image.closest("header")?.querySelector("#overview");
+      const progress = document.getElementById("team-progress");
+      if (!section || !progress) return false;
+      const mission = section.getBoundingClientRect();
+      return (
+        bounds.height >= innerHeight - 1 &&
+        bounds.top <= mission.top &&
+        bounds.left <= mission.left &&
+        bounds.right >= mission.right &&
+        bounds.bottom >= mission.bottom - 1 &&
+        progress.getBoundingClientRect().top >= bounds.bottom - 1
+      );
+    }),
+    "The full-screen practice photo covers the mission and ends before the ranks",
+  );
+}
+async function checkHomeTeam(page) {
+  await checkMissionPhoto(page);
+  const team = page.locator("#team");
+  const details = team.locator("#team-progress");
+  const link = team.locator('header a[href="#team-progress"]');
+  assert.equal(await team.getByText(/^As of /).count(), 0);
+  assert.equal(await team.locator("header dl").count(), 0);
+  assert.equal(
+    await details
+      .getByRole("group", { name: "Whole Team season ranks" })
+      .count(),
+    1,
+  );
+  if (seasonYear === 2026) {
+    const top = link.getByRole("progressbar");
+    const byRank = details.getByRole("progressbar");
+    assert.equal(await top.getAttribute("aria-valuemax"), "1500");
+    assert.equal(
+      await byRank.getAttribute("aria-valuenow"),
+      await top.getAttribute("aria-valuenow"),
+    );
+    await link.click();
+    await page.waitForFunction(() => {
+      const ranks = document
+        .querySelector("#team-progress dl")
+        ?.getBoundingClientRect();
+      return ranks && ranks.top >= 0 && ranks.bottom <= innerHeight;
+    });
+  }
+}
 const writes = [
   { path: `meets/${meet}`, after: { name: "Team browser meet" } },
   { path: `meets/${previous}`, after: { name: "Previous Team meet" } },
@@ -288,80 +343,92 @@ try {
       teamRequests.push(request.url());
   });
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.route("**/*.supabase.co/**", (route) => {
+  const blockHostedBackend = (route) => {
     errors.push("Hosted backend requested");
     return route.abort();
-  });
+  };
+  await page.route("**/*.supabase.co/**", blockHostedBackend);
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto(base + "/tools/team");
   await page.getByRole("heading", { name: "Rank Counts" }).waitFor();
-  assert.ok(
-    (await page
-      .locator('main[aria-label=Team] [aria-label="Platinum: 2"]')
-      .count()) > 0,
+  const highlights = page.getByRole("region", { name: "Athlete Highlights" });
+  const expectedLeaders = new Set(
+    latest.data.bests.map((race) => race.athleteId),
   );
   assert.equal(
-    await page.getByRole("heading", { name: "Athlete Highlights" }).count(),
-    1,
+    await highlights.getByRole("article").count(),
+    Math.min(8, expectedLeaders.size),
   );
-  assert.equal(await page.locator("main[aria-label=Team] article").count(), 3);
-  const wholeTeam = page.locator("details").filter({
-    has: page.locator("summary", { hasText: "Whole Team" }),
-  });
-  await wholeTeam.locator("summary").click();
-  for (const { name } of athletes) {
-    await wholeTeam.getByRole("link", { name: `${name} Teamcheck` }).waitFor();
+  const ranks = page.getByRole("region", { name: "Rank Counts" });
+  const team = ranks.locator(":scope > details");
+  const groupRows = team.locator(":scope > details");
+  const wholeTeam = team.locator(":scope > summary");
+  const trends = page.getByRole("region", { name: /Season Trends/ });
+  assert.equal(await trends.getByRole("combobox").count(), 1);
+  assert.equal(
+    await trends.getByRole("button", { name: /play|pause/i }).count(),
+    0,
+  );
+  const goal = page.getByRole("progressbar");
+  if (seasonYear === 2026) {
+    assert.equal(await goal.getAttribute("aria-valuemax"), "1500");
+    const score = await goal.getAttribute("aria-valuetext");
+    assert.match(score, /^[\d,]+ of 1,500 points$/);
+    const points = score.split(" ")[0];
+    await trends
+      .getByRole("button", {
+        name: new RegExp(`^${points} points?$`),
+      })
+      .waitFor();
+    if (today >= "2026-11-20") {
+      await trends.locator('[data-meet-gain="2026-11-20"]').hover();
+      await trends
+        .getByRole("tooltip")
+        .getByText("Team browser meet", { exact: true })
+        .waitFor();
+    }
   }
-  await wholeTeam.getByText("Unlinked Teamcheck").waitFor();
-  await wholeTeam.locator("summary").click();
-  const group = page
-    .locator("main[aria-label=Team] details")
-    .filter({ has: page.locator(":scope > summary", { hasText: "Prep" }) })
-    .first();
-  await group.locator(":scope > summary").click();
-  await group.getByText("Unlinked Teamcheck", { exact: false }).waitFor();
-  assert.equal(
-    await page
-      .getByRole("link", { name: "Avery Teamcheck" })
-      .first()
-      .getAttribute("href"),
-    `/tools/my-times?myAthlete=${encodeURIComponent(athletes[0].id)}`,
-  );
-  assert.equal(await page.getByRole("combobox", { name: "Meet", exact: true }).count(), 0);
-  assert.equal(await page.getByRole("heading", { name: "Meet Breakdown" }).count(), 0);
-  assert.equal(await page.getByRole("heading", { name: "Ranks added" }).count(), 0);
   const countBeforeViews = teamRequests.length;
-  await page
-    .getByRole("button", { name: "Competitive Profile", exact: true })
-    .click();
-  await page.getByText("10&U", { exact: true }).waitFor();
-  await page
-    .getByRole("button", { name: "Season Progress", exact: true })
-    .click();
-  await page
-    .getByText(
-      `Best rank earned per event and course since September 1, ${seasonYear}. Ranks use age on the swim date.`,
-      { exact: true },
-    )
-    .waitFor();
-  await page.getByRole("button", { name: "Career View", exact: true }).click();
+  for (const view of [
+    "Season Progress",
+    "Competitive Profile",
+    "Career View",
+  ]) {
+    await ranks.getByRole("button", { name: view }).click();
+    assert.equal(await ranks.locator("summary:visible").count(), 1);
+    await wholeTeam.click();
+    assert.equal(await groupRows.count(), 4);
+    assert.equal(await ranks.getByRole("link").count(), 0);
+    if (view === "Competitive Profile")
+      await ranks.getByText("10&U", { exact: true }).waitFor();
+    for (const [index, athlete] of athletes.entries()) {
+      const group = groupRows.nth(index);
+      await group.locator(":scope > summary").click();
+      const link = group.getByRole("link", {
+        name: `${athlete.name} Teamcheck`,
+      });
+      await link.waitFor();
+      assert.equal(
+        await link.getAttribute("href"),
+        `/tools/my-times?myAthlete=${encodeURIComponent(athlete.id)}`,
+      );
+      if (index === 0) await group.getByText("Unlinked Teamcheck").waitFor();
+      await group.locator(":scope > summary").click();
+    }
+  }
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   assert.equal(
     teamRequests.length,
     countBeforeViews,
     "Views and focus do not refetch Team",
   );
-  if (!(await group.getAttribute("open")))
-    await group.evaluate((element) => {
-      element.open = true;
-    });
-  assert.equal(
-    await group.evaluate((element) => element.open),
-    true,
-    "Team roster can remain expanded without meet navigation",
+  assert.ok(
+    teamRequests.every((url) => !url.includes("scope=meet")),
+    "No separate meet requests",
   );
-  assert.ok(teamRequests.every((url) => !url.includes("scope=meet")), "Team no longer requests separate meet breakdowns");
-  await page.getByText("All event bests", { exact: false }).first().click();
+  const pause = highlights.getByRole("button", { name: "Pause highlights" });
+  if (await pause.isVisible()) await pause.click();
+  await highlights.getByText("All event bests").first().click();
   await mkdir("/tmp/velocity-team-check", { recursive: true });
   await page.screenshot({
     path: "/tmp/velocity-team-check/desktop.png",
@@ -371,6 +438,8 @@ try {
   await page
     .getByRole("button", { name: "Competitive Profile", exact: true })
     .click();
+  await wholeTeam.click();
+  await groupRows.first().locator(":scope > summary").click();
   await page.screenshot({
     path: "/tmp/velocity-team-check/competitive-desktop.png",
     fullPage: true,
@@ -421,6 +490,55 @@ try {
   await page.unroute("**/api/times/team*");
   await page.getByRole("button", { name: "Retry", exact: true }).click();
   await page.getByRole("heading", { name: "Rank Counts" }).waitFor();
+  await page.goto(base + "/");
+  const homeTeam = page.locator("main > #team:first-child");
+  await homeTeam.getByRole("heading", { name: "Athlete Highlights" }).waitFor();
+  await checkHomeTeam(page);
+  assert.equal(
+    await homeTeam.getByRole("heading", { name: /Season Trends/ }).count(),
+    0,
+  );
+  await homeTeam.getByRole("button", { name: "Learn More" }).click();
+  await homeTeam.getByRole("heading", { name: "How scoring works" }).waitFor();
+  await homeTeam.getByRole("heading", { name: /Season Trends/ }).waitFor();
+  await checkMissionPhoto(page);
+  const summary = homeTeam.getByRole("group", {
+    name: "Whole Team season ranks",
+  });
+  assert.equal(await summary.locator("dt").count(), 7);
+  await summary.getByRole("img", { name: "VS", exact: true }).waitFor();
+  await summary.getByText("Total", { exact: true }).waitFor();
+  assert.ok(
+    await homeTeam
+      .locator("#overview")
+      .evaluate((overview) =>
+        Boolean(
+          overview.compareDocumentPosition(
+            document.getElementById("team-highlights"),
+          ) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ),
+      ),
+  );
+  assert.equal(await homeTeam.getByRole("combobox").count(), 0);
+  assert.equal(
+    await homeTeam.getByRole("group", { name: "Rank Counts view" }).count(),
+    0,
+  );
+  assert.equal(
+    await homeTeam.locator("summary").filter({ hasText: "Whole Team" }).count(),
+    0,
+  );
+  assert.equal(await page.locator("main").count(), 1);
+  const guest = await browser.newPage({
+    viewport: { width: 1440, height: 1100 },
+  });
+  await guest.route("**/*.supabase.co/**", blockHostedBackend);
+  await guest.goto(base + "/");
+  await guest
+    .getByRole("link", { name: "Sign in for athlete highlights" })
+    .waitFor();
+  await checkHomeTeam(guest);
+  await guest.close();
   assert.deepEqual(errors, []);
   console.log(
     "Team database permissions, roster/bests/meet reads, rank views, desktop/mobile athlete bests, removed meet navigation, and retry checks passed.",

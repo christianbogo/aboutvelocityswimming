@@ -396,6 +396,7 @@ describe("released tools for any verified email", () => {
     "/tools",
     "/tools/my-times",
     "/tools/rankings",
+    "/tools/college",
     "/tools/records",
     "/tools/masters",
     "/tools/standards",

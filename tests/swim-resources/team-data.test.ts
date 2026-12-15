@@ -71,7 +71,7 @@ describe("Team ranks", () => {
       countRanks([swim("expired", 65000, { date: "2029-01-01" })], sets).AA,
     ).toBe(0);
   });
-  it("keeps unlinked members, deduplicates links, and selects three leaders by rank counts", () => {
+  it("keeps unlinked members, deduplicates links, and orders leaders by rank counts", () => {
     const data: TeamData = {
       asOf: "2026-11-27",
       seasonStart: "2026-09-01",
@@ -132,6 +132,7 @@ describe("Team ranks", () => {
       "two",
       "three",
       "four",
+      "one",
     ]);
     expect(result.groups.map((group) => group.name)).toEqual([
       "Prep",
@@ -140,6 +141,41 @@ describe("Team ranks", () => {
       "Seniors",
     ]);
   });
+});
+
+it("selects just the eight highest ranked linked athletes before shuffling", () => {
+  const ids = Array.from({ length: 10 }, (_, i) => String(i));
+  const result = buildTeamOverview(
+    {
+      roster: ids.map((id) => ({
+        id,
+        name: id,
+        group: "Juniors",
+        athleteId: id,
+      })),
+      bests: ids.map((id) =>
+        swim(id, 95000 - Number(id) * 5000, { athleteId: id }),
+      ),
+      seasonStart: "2026-09-01",
+      asOf: "2026-11-27",
+      meets: [],
+      meet: null,
+      before: [],
+      swims: [],
+      seasonSwims: [],
+    },
+    sets,
+  );
+  expect(result.leaders.map((leader) => leader.id)).toEqual([
+    "9",
+    "8",
+    "7",
+    "6",
+    "5",
+    "4",
+    "3",
+    "2",
+  ]);
 });
 
 describe("Season timeline", () => {
@@ -211,6 +247,29 @@ describe("Season timeline", () => {
       { date: "2026-11-01", total: 1, points: 10, counts: { AA: 1 } },
       { date: data.asOf, total: 1, points: 10, counts: { AA: 1 } },
     ]);
+  });
+
+  it("attributes each gain to the contributing meets for the selected metric and group", () => {
+    const seasonSwims = [
+      swim("first", 95000, { date: data.seasonStart, meet: "Opener" }),
+      swim("prelim", 85000, { meet: "Fall Invite" }),
+      swim("final", 75000, { meet: "Fall Invite" }),
+      swim("new", 85000, { athleteId: "two", meet: "Autumn Classic" }),
+      swim("slow", 99000, { meet: "No change" }),
+      swim("flag", 40000, { meet: "Flagged", moderationStatus: "flagged" }),
+    ];
+    const season = { ...data, seasonSwims };
+    expect(
+      seasonTimeline(season, sets, data.roster).map((day) => day.meets),
+    ).toEqual([
+      { points: ["Opener"], total: ["Opener"] },
+      { points: ["Autumn Classic", "Fall Invite"], total: ["Autumn Classic"] },
+      { points: [], total: [] },
+    ]);
+    expect(seasonTimeline(season, sets, [data.roster[0]])[1].meets).toEqual({
+      points: ["Fall Invite"],
+      total: [],
+    });
   });
 
   it("returns a single zero snapshot for an empty opening day", () => {

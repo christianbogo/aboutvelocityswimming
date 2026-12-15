@@ -1,6 +1,7 @@
 import { VELOCITY_TEAM_ID } from "@/features/swim-resources/lib/domain/entities";
 import { timesAgeGroups, type Race } from "./times";
 export const timesKinds = [
+  "college",
   "facets",
   "rankings",
   "ranking_years",
@@ -10,6 +11,7 @@ export const timesKinds = [
   "my_times",
   "my_times_bests",
   "history",
+  "meet_analysis",
 ] as const;
 export type TimesKind = (typeof timesKinds)[number];
 export interface MyTimesEvent {
@@ -93,6 +95,31 @@ export function parseTimesQuery(params: URLSearchParams): {
   const kind = params.get("view") as TimesKind;
   if (!timesKinds.includes(kind)) throw new Error("Choose a valid times view.");
   const input: TimesInput = { team: VELOCITY_TEAM_ID };
+  for (const [key, fallback] of [
+    ["offset", 0],
+    ["limit", 25],
+  ] as const) {
+    const raw = params.get(key);
+    const value = raw === null ? fallback : Number(raw);
+    if (
+      !Number.isSafeInteger(value) ||
+      value < (key === "limit" ? 1 : 0) ||
+      value > (key === "limit" ? 100 : 1000000)
+    )
+      throw new Error("Invalid pagination.");
+    input[key] = value;
+  }
+  if (kind === "meet_analysis") {
+    // Keep history filters out of the qualification and exclusion windows.
+    const athleteId = params.get("athleteId")?.trim();
+    if (!athleteId || athleteId.length > 200 || /[\u0000-\u001f]/.test(athleteId))
+      throw new Error("Choose a valid athlete.");
+    if ((params.get("course") ?? "ALL") !== "ALL")
+      throw new Error("Invalid course.");
+    if ((params.get("sort") ?? "oldest") !== "oldest")
+      throw new Error("Invalid sort.");
+    return { kind, input: { ...input, athleteId, course: "ALL", sort: "oldest" } };
+  }
   for (const key of [
     "course",
     "event",
@@ -147,19 +174,11 @@ export function parseTimesQuery(params: URLSearchParams): {
       input[key] = values;
     }
   }
-  for (const [key, fallback] of [
-    ["offset", 0],
-    ["limit", 25],
-  ] as const) {
-    const raw = params.get(key);
-    const value = raw === null ? fallback : Number(raw);
-    if (
-      !Number.isSafeInteger(value) ||
-      value < (key === "limit" ? 1 : 0) ||
-      value > (key === "limit" ? 100 : 1000000)
-    )
-      throw new Error("Invalid pagination.");
-    input[key] = value;
+  if (params.has("includeCollege")) {
+    const college = params.get("includeCollege");
+    if (college !== "true" && college !== "false")
+      throw new Error("Invalid college filter.");
+    if (college === "true") input.includeCollege = true;
   }
   if (params.has("relay")) {
     if (!["true", "false"].includes(params.get("relay")!))
@@ -220,6 +239,8 @@ export function parseTimesQuery(params: URLSearchParams): {
   )
     throw new Error("Choose an age or both years.");
   if (kind === "rankings") {
+    if (input.includeCollege && !input.relay && !input.event)
+      throw new Error("Choose an event for college rankings.");
     input.genders ??= ["F"];
     input.mode ??= "bests";
   }
@@ -235,6 +256,7 @@ export function parseTimesQuery(params: URLSearchParams): {
       throw new Error("Invalid individual event.");
   }
   const required: Partial<Record<TimesKind, string[]>> = {
+    college: ["athleteId"],
     history: ["athleteId"],
     my_times: ["athleteId"],
     my_times_bests: ["athleteId"],

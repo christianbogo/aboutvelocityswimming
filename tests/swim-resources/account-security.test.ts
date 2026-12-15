@@ -44,6 +44,12 @@ describe("account sign-in linking", () => {
     expect(mocks.release).not.toHaveBeenCalled();
     expect(mocks.addEventListener).toHaveBeenCalledWith("pageshow", mocks.release, { once: true });
   });
+  it("returns Team visitors to the homepage after Google sign-in", async () => {
+    await signInWithAccountProvider("google", "/#team");
+    expect(mocks.signInWithOAuth.mock.calls[0][0].options.redirectTo).toBe(
+      "https://velocity.example/auth/callback?next=%2F%23team",
+    );
+  });
   it("links Google to the current account and returns through the account callback", async () => {
     await linkAccountProvider("google");
     expect(mocks.linkIdentity).toHaveBeenCalledExactlyOnceWith({

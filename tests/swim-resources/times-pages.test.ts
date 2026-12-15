@@ -136,6 +136,77 @@ it("rankings keeps athlete links, row navigation, and result details", () => {
   expect(mocks.push).not.toHaveBeenCalled();
 });
 
+it("switches college rankings from the first page while keeping the search and filters", () => {
+  mocks.times.mockReturnValue({
+    data: { rows: [{ race: rankingRace, rank: 1 }], total: 70 },
+    loading: false,
+    error: "",
+  });
+  const filters = JSON.stringify({ ...initialFilters, year: "2026" });
+  window.history.replaceState(
+    {},
+    "",
+    `/tools/rankings?${new URLSearchParams({ filters, page: "2", search: "Avery" })}`,
+  );
+  const screen = render(createElement(RankingsPage));
+  const toggle = screen.getByRole("switch", { name: "Include College" });
+  expect(toggle.getAttribute("aria-checked")).toBe("false");
+  for (const checked of ["true", "false"]) {
+    fireEvent.click(toggle);
+    screen.rerender(createElement(RankingsPage));
+    expect(toggle.getAttribute("aria-checked")).toBe(checked);
+    const params = new URLSearchParams(window.location.search);
+    expect(params.has("page")).toBe(false);
+    expect(params.get("search")).toBe("Avery");
+    expect(params.get("filters")).toBe(filters);
+    const url = new URL(
+      mocks.times.mock.calls.at(-1)![0],
+      window.location.origin,
+    );
+    expect(url.searchParams.get("offset")).toBe("0");
+    expect(url.searchParams.get("limit")).toBe("25");
+    if (checked === "true") {
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      expect(new URLSearchParams(window.location.search).get("page")).toBe("1");
+    }
+  }
+});
+
+it("links the school in the athlete cell separately from the profile and omits college moderation", () => {
+  const race: Race = {
+    ...rankingRace,
+    resultOrigin: "college",
+    team: "college-example",
+    teamName: "Example University",
+    collegeSource: "https://example.edu/swimming/results",
+    datePrecision: "meet",
+    meetEndDate: "2026-11-23",
+    moderationStatus: "flagged",
+  };
+  mocks.times.mockReturnValue({
+    data: { rows: [{ race, rank: 1 }], total: 1 },
+    loading: false,
+    error: "",
+  });
+  const screen = render(createElement(RankingsPage));
+  const source = screen.getByRole("link", {
+    name: /College · Example University.*View result source/,
+  });
+  expect(source.closest("td")?.textContent).toContain("Avery Swimmer");
+  expect(source.getAttribute("href")).toBe(race.collegeSource);
+  expect(source.getAttribute("target")).toBe("_blank");
+  expect(screen.getByText(/Nov 21.*23, 2026/)).toBeTruthy();
+  expect(screen.queryByText("Nov 21, 2026")).toBeNull();
+  expect(screen.queryByText(/Under review/)).toBeNull();
+  source.addEventListener("click", (event) => event.preventDefault());
+  fireEvent.click(source);
+  expect(mocks.push).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Avery Swimmer"));
+  expect(mocks.push).toHaveBeenCalledWith(
+    expect.stringContaining("myAthlete=avery"),
+  );
+});
+
 it("recent relay results omit ranks and retain individual lineup links", () => {
   window.history.replaceState(
     {},
@@ -169,6 +240,7 @@ it("recent relay results omit ranks and retain individual lineup links", () => {
     error: "",
   });
   const screen = render(createElement(RankingsPage));
+  expect(screen.queryByRole("switch", { name: "Include College" })).toBeNull();
   expect(
     screen.getByRole("table", {
       name: "Recent event results, newest first",

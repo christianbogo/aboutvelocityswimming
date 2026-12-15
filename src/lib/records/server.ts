@@ -3,8 +3,10 @@ import { createClient } from "@supabase/supabase-js";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { VELOCITY_TEAM_ID } from "@/features/swim-resources/lib/domain/entities";
 import { validPerformance, type Race } from "@/features/swimming/domain/times";
+import { collegeResultsVersion, getCollegeRaces } from "@/lib/college/results";
 import type { Database } from "@/lib/supabase/database.types";
 import { diagnosticCode } from "@/lib/request-diagnostics";
+import { collegeRecordChanges } from "./college";
 import { buildRecordsHallOfFame } from "./hall-of-fame";
 import { mastersGroupIncludesTeam, mastersGroupTeams } from "./masters-groups";
 import type {
@@ -106,21 +108,44 @@ async function readDatabase(
       return [cell, holders.filter((id) => typeof id === "string" && ids.has(id))];
     }),
   );
+  const changes = program === "club"
+    ? collegeRecordChanges({ races: eligibleRaces, records }, getCollegeRaces())
+    : undefined;
   return {
     races,
     records,
     recordsUpdatedAt:
       typeof board.recordsUpdatedAt === "string" ? board.recordsUpdatedAt : null,
     hallOfFame: buildRecordsHallOfFame({ races: eligibleRaces, records }, program, mastersGroup),
+    ...(changes && {
+      college: {
+        records: changes.records,
+        races: changes.races.map((race) => ({ ...displayRace(race), resultOrigin: "college" as const })),
+        hallOfFame: buildRecordsHallOfFame({
+          races: [...eligibleRaces, ...changes.races],
+          records: { ...records, ...changes.records },
+        }, program, mastersGroup, true),
+      },
+    }),
   };
 }
 
 // The repository does not enable Cache Components. This persistent Next Data
 // Cache is shared across requests/deployments, unlike a process-only memo.
+function collegeVersion(program: RecordProgram) {
+  return program === "club" ? collegeResultsVersion : "";
+}
+
 const readCached = unstable_cache(
-  async (url: string, key: string, program: RecordProgram, mastersGroup: MastersRecordGroup = "vs") => {
+  async (
+    url: string,
+    key: string,
+    program: RecordProgram,
+    mastersGroup: MastersRecordGroup = "vs",
+    version = collegeVersion(program),
+  ) => {
     const startedGeneration = generation;
-    const requestKey = JSON.stringify([url, key, program, mastersGroup, startedGeneration]);
+    const requestKey = JSON.stringify([url, key, program, mastersGroup, version, startedGeneration]);
     let read = pendingDatabase.get(requestKey);
     if (!read) {
       read = readDatabase(url, key, program, mastersGroup);
@@ -134,7 +159,7 @@ const readCached = unstable_cache(
       if (pendingDatabase.get(requestKey) === read) pendingDatabase.delete(requestKey);
     }
   },
-  ["velocity-public-records-v4"],
+  ["velocity-public-records-v5"],
   { tags: [tag], revalidate: 300 },
 );
 
@@ -150,7 +175,7 @@ export async function readPublicRecordBoard(
     const requestKey = JSON.stringify([url, key, program, mastersGroup, startedGeneration]);
     let read = pendingCache.get(requestKey);
     if (!read) {
-      read = readCached(url, key, program, mastersGroup);
+      read = readCached(url, key, program, mastersGroup, collegeVersion(program));
       pendingCache.set(requestKey, read);
     }
     try {

@@ -1,0 +1,15 @@
+.count {
+  position: relative;
+  display: inline-block;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.digits {
+  position: absolute;
+  inset: 0;
+  user-select: none;
+  pointer-events: none;
+}
+.digits:not(:empty) + span {
+  opacity: 0;
+}

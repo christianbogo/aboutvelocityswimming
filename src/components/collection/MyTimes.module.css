@@ -50,6 +50,47 @@
   font-size: 0.8rem;
   color: var(--text-main);
 }
+.collegeFilter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 10rem;
+  min-width: 0;
+  padding: 0.4rem;
+  border-left: 1px solid var(--border);
+}
+.filters .collegeFilter > button {
+  max-width: 100%;
+  padding-inline: 0.25rem;
+  white-space: normal;
+  line-height: 1.3;
+}
+.collegeFilter > button > span {
+  flex-shrink: 0;
+}
+@container times-workspace (550px < width < 1030px) {
+  .filters > div {
+    flex-basis: 0;
+  }
+  .collegeFilter {
+    flex-basis: 100%;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+}
+@container times-workspace (max-width: 550px) {
+  .filters > div:nth-of-type(odd) > [role="group"] {
+    left: 0;
+    right: auto;
+  }
+  .collegeFilter {
+    flex-basis: 50%;
+    border-top: 1px solid var(--border);
+  }
+  .collegeFilter:nth-child(odd) {
+    border-left: 0;
+  }
+}
 .summary {
   display: flex;
   flex-wrap: wrap;
@@ -124,6 +165,7 @@
 }
 .raceDate {
   display: block;
+  overflow-wrap: anywhere;
   margin-bottom: 0.75rem;
   text-align: center;
   color: var(--text-muted);
@@ -132,6 +174,13 @@
 }
 .swimAge {
   white-space: nowrap;
+}
+.collegeTeam {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--text-main);
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 .teamRank {
   display: block;

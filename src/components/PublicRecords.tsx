@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
+import IncludeCollege, { useIncludeCollege } from "@/components/collection/IncludeCollege";
 import { RecordsBoard } from "@/components/collection/TeamRecords";
 import SelectionDropdown from "@/components/collection/TimesSelectionDropdown";
 import selectionStyles from "@/components/collection/TimesSelectionDropdown.module.css";
 import { mastersRecordGroups } from "@/features/swimming/domain/masters-records";
-import { ageGroups, recordCourses } from "@/features/swimming/domain/times";
+import { recordCourses } from "@/features/swimming/domain/times";
 import type { PublicRecordsData, RecordsSelection } from "@/lib/records/types";
 import {
   mastersGroupBoard,
@@ -15,6 +16,7 @@ import {
   normalizeMastersGroup,
 } from "@/lib/records/masters-groups";
 import {
+  clubRecordAgeGroups,
   defaultRecordsSelection,
   normalizeRecordsSelection,
   readRecordsLocation,
@@ -22,9 +24,12 @@ import {
   type RecordsView,
 } from "@/lib/records/url-state";
 import RecordsHallOfFame from "./RecordsHallOfFame";
+import PublicRecordsSkeleton from "./PublicRecordsSkeleton";
 import s from "./PublicRecords.module.css";
 
 type Program = "club" | "masters";
+
+const subscribeHydration = () => () => {};
 
 function RecordFilter<T extends string>({
   label,
@@ -65,12 +70,27 @@ function RecordFilter<T extends string>({
 }
 
 export default function PublicRecords({
-  records,
+  records: snapshot,
 }: {
   records: PublicRecordsData;
 }) {
   const params = useSearchParams();
-  const { view, selection } = readRecordsLocation(params, records);
+  const { view, selection } = readRecordsLocation(params, snapshot);
+  const hydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
+  const includeCollege = useIncludeCollege() && view !== "masters";
+  const records = useMemo(() => {
+    const club = snapshot.club;
+    if (!includeCollege || !club?.college) return snapshot;
+    return {
+      ...snapshot,
+      club: {
+        ...club,
+        races: [...club.races, ...club.college.races],
+        records: { ...club.records, ...club.college.records },
+        hallOfFame: club.college.hallOfFame,
+      },
+    };
+  }, [includeCollege, snapshot]);
   const hallOfFame = view === "hall-of-fame";
   const program = view === "masters" ? "masters" : "club";
   const [selections, setSelections] = useState<
@@ -80,6 +100,13 @@ export default function PublicRecords({
     masters: defaultRecordsSelection("masters"),
   }));
   const masters = program === "masters";
+  // The preference is browser-local. Keep the requested skeleton until we
+  // can select the right holders, but only on boards where they could differ.
+  if (!hydrated && !masters && snapshot.club?.college && (
+    hallOfFame || Object.keys(snapshot.club.college.records).some((slot) =>
+      slot.startsWith(`${selection.course}:${selection.ageGroup}:`))
+  )) return <PublicRecordsSkeleton location={{ view, selection }} />;
+
   const mastersGroup = normalizeMastersGroup(selection.mastersGroup);
   const board = masters ? mastersGroupBoard(records, mastersGroup) : records.club;
   const disabled = hallOfFame || !board;
@@ -88,7 +115,7 @@ export default function PublicRecords({
     : recordCourses.filter(([course]) => course !== "SCM");
   const groups: [string, string][] = masters
     ? mastersRecordGroups(selection.course, selection.relay, board?.records ?? {}).map((group) => [group, group])
-    : ageGroups.map(([key, label]) => [
+    : clubRecordAgeGroups.map(([key, label]) => [
         key,
         key === "8&U" ? "8 & under" : key === "19&O" ? "19 & over" : label,
       ]);
@@ -184,11 +211,24 @@ export default function PublicRecords({
             onChange={(mobileGender) => updateSelection({ mobileGender })}
           />
         </div>
+        {!masters && (
+          <div className={s.collegeFilter}>
+            <IncludeCollege />
+          </div>
+        )}
       </section>
+      {includeCollege && board && (
+        <p className={s.collegeNote}>
+          {hallOfFame
+            ? "Only age-group records count toward the USA Swimming totals. Open records are excluded."
+            : "Open compares Velocity’s published records with college swims of any age, including those without a reported age."}
+        </p>
+      )}
       {hallOfFame ? <RecordsHallOfFame records={records} /> : board ? (
         <>
           <RecordsBoard
             publicView
+            includeCollege={includeCollege}
             masters={masters}
             mastersGroup={mastersGroup}
             races={board.races}

@@ -1,6 +1,15 @@
 .pill { position: fixed; bottom: .75rem; z-index: 1100; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-main); padding: .6rem 1rem; box-shadow: var(--shadow-sm); font-size: .875rem; text-decoration: none; }
 .account { right: .75rem; max-width: min(70vw, 24rem); display: flex; align-items: center; gap: .375rem; }
 .icon { width: 1.2em; height: 1.2em; flex-shrink: 0; }
+/* Leave room for the team chart and the horizontally scrolling cards. */
+.account[data-home="true"] {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+}
+.account[data-home="true"] .icon { width: 22px; height: 22px; }
+.account[data-home="true"] .email { display: none; }
 .email { position: relative; display: block; min-width: 4.5rem; max-width: 100%; white-space: nowrap; }
 .emailText { display: block; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 550px) { .pill { font-size: .75rem; padding: .65rem .8rem; } }

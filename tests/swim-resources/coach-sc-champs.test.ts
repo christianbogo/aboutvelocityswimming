@@ -63,7 +63,7 @@ describe("2027 IES SC Champs announcement", () => {
       expect(assess(id, [swim(code, cut)], { ...athlete, age: 12 }).status).toBe("no-time");
     }
     expect(assess("50-fly", [swim("100_FL_SCY", 74390)], { ...athlete, age: 19 }).status).toBe("qualified");
-    const text = formatAthleteReport(meet, report([swim("100_BK_SCY", 76890)]), { closePercent: 3, refreshedAt: "2026-12-09T18:00:00Z", latestSwimDate: "2026-12-05" });
+    const text = formatAthleteReport(meet, report([swim("100_BK_SCY", 76890)]));
     expect(text).toContain("50 Back\n✓ SCY (100y back): 1:16.89");
     expect(text).toContain("This meet has no bonus events.");
     expect(text).not.toContain("BONUS OPTIONS");

@@ -19,8 +19,7 @@
       "bonusLimit": 3,
       "bonusRequiresQualified": 1,
       "dailyIndividualLimit": 3,
-      "bonusNoTime": true,
-      "closePercent": 3
+      "bonusNoTime": true
     },
     "notes": [
       "No qualifying date window is stated. All recorded eligible times are considered.",
@@ -30,8 +29,7 @@
       "Confirm the host invitation for swimmers outside Pacific Northwest Swimming, registration eligibility and applicable adult athlete protection training.",
       "The 1000 and 1650 freestyle may be limited to four heats per competition category and require positive check-in.",
       "Men’s 1500m cut is interpreted as 18:40.00 from the printed 18.40.00. Verify with the host before relying solely on that standard.",
-      "Relays have no qualifying times and permit relay-only swimmers. Relay composition and entry limits are not calculated in this individual report.",
-      "Close means within 3% above a cut by default; this is a coaching filter, not a meet rule."
+      "Relays have no qualifying times and permit relay-only swimmers. Relay composition and entry limits are not calculated in this individual report."
     ],
     "events": [
       {
@@ -556,8 +554,7 @@
         "2027-02-14": 3
       },
       "meetIndividualLimit": 8,
-      "bonusNoTime": false,
-      "closePercent": 3
+      "bonusNoTime": false
     },
     "notes": [
       "Cuts follow the sanctioned November 30 packet sent to IES coaches and the accompanying entry file. A club-hosted copy has different cut times.",
@@ -2439,8 +2436,7 @@
       "bonusRequiresQualified": 1,
       "dailyIndividualLimit": 3,
       "meetIndividualLimit": 8,
-      "bonusNoTime": false,
-      "closePercent": 3
+      "bonusNoTime": false
     },
     "reportNotice": "Standard age eligibility is 19 and under on February 26, 2027. NCAA/NAIA and disability age-limit exceptions require manual review. Time qualification does not establish registration, proof of time or entry acceptance.",
     "notes": [
@@ -4977,8 +4973,7 @@
       "bonusRequiresQualified": 1,
       "dailyIndividualLimit": 3,
       "meetIndividualLimit": 7,
-      "bonusNoTime": false,
-      "closePercent": 3
+      "bonusNoTime": false
     },
     "notes": [
       "This report checks the regular qualifying window: October 1, 2025 through March 22, 2027. First-time event qualifiers achieved March 23–28 may use the separate new-entry process by noon MDT March 29; those later swims require manual review and are not included in this report. Previously submitted seed times and bonus times cannot be improved after the regular deadline.",
@@ -4992,7 +4987,7 @@
       "Entries open January 6, 2027 at 10:00 a.m. Mountain Time and may close early at the 650-athlete cap. The packet calls January 6 Wednesday on page 1 but Monday on page 5; confirm opening details in OME. Late entries for prior qualifiers close noon MDT March 29 and carry additional fees.",
       "Para qualification uses the separate standards on page 10 and requires admin-referee review; this report does not assess para classification or those alternative standards.",
       "Relay-only athletes are permitted and relays have no time standards. Relay composition and limits are not calculated in this individual report.",
-      "Close defaults to within 3% above an applicable cut; this is a coaching filter, not an entry rule. Qualification in this report does not establish registration, capacity or entry acceptance."
+      "Qualification in this report does not establish registration, capacity or entry acceptance."
     ],
     "events": [
       {
@@ -5793,8 +5788,7 @@
       "bonusLimit": 0,
       "bonusRequiresQualified": 1,
       "dailyIndividualLimit": null,
-      "bonusNoTime": false,
-      "closePercent": 3
+      "bonusNoTime": false
     },
     "reportNotice": "Swimmers age 15+ with a recorded 2027 Spring Senior Sectional cut are excluded from this meet. The exclusion checks all available recorded history because the host gives no lookback window; the applicable seasonal cuts and window await the complete announcement. Published Regional standards comparison only: final entry eligibility remains provisional. Ages use March 18, 2027 provisionally; the qualifying window, entry deadline and bonus rules remain unconfirmed.",
     "notes": [
@@ -5807,7 +5801,6 @@
       "The KING host listing excludes swimmers age 15 and older who have achieved one or more Senior Sectional time standards. The report applies the published 2027 Spring Western Region Senior Sectional individual cuts for the March championship to all available recorded history; any matching actual course/distance closes the whole meet, including events with a Regional standard. Excluded swimmers remain visible with evidence in Ineligible and full-team reports. The host does not specify the seasonal table or lookback window, so this basis remains provisional until the complete PDF is published: https://www.gomotionapp.com/team/king/page/legacy?url=%2FEventShow.jsp%3FreturnPage%3D%252FEventsCurrent.jsp%253Fteam%253Dking%26id%3D1783075%26team%3Dking.",
       "No bonus eligibility or entry allowances are calculated until the meet announcement is verified. Daily limits, meet totals, event dates, registration eligibility, out-of-LSC eligibility and other entry restrictions require review.",
       "The source chart's printed times are preserved exactly, including girls 15–18 SCM 50 fly at 30.19, girls 15–18 SCY 100 breast at 1:12.19 (slower than the age-14 1:11.59), and boys 15–18 LCM 100/200 breast at 1:14.89/2:44.59 (slower than age-14 1:14.09/2:43.09). Relay standards are published but relay composition and qualification are not calculated in this individual report.",
-      "Close means within 3% above a standard by default; this is a coaching filter, not a meet eligibility rule.",
       "The Sectional exclusion contains 84 individual cuts from the Spring table at the top of page 1 (14 events, two competition categories, SCY/SCM/LCM). All match page 4 of the sanctioned Kona packet. Summer, relay and bonus-entry rows do not trigger this exclusion. Sectional cuts: https://www.pns.org/pnws2/UserFiles/Image/QuickUpload/2027-western-region-sectional-time-standards-002592_044132.pdf. Corroborating packet: https://www.gomotionapp.com/mtms/UserFiles/Image/QuickUpload/sanctioned-2027-nw-speedo-sectionals---kona_062909.pdf.",
       "Kona Sectionals uses a December 1, 2025–March 10, 2027 regular qualifying window, with March 11–14 first-time qualifiers. Those entry rules are not treated as the unconfirmed Regionals exclusion window. Para classification and alternative Sectional standards require separate review."
     ],
@@ -10158,8 +10151,7 @@
       },
       "dailyIndividualLimit": 3,
       "meetIndividualLimit": 7,
-      "bonusNoTime": false,
-      "closePercent": 3
+      "bonusNoTime": false
     },
     "reportNotice": "Uses the host packet’s SCY and LCM cuts. The 11–12 200 fly cuts conflict with the Snake River sheet; confirm with the host before entry. No SCM cuts are published. SCM and altitude-adjusted qualification require manual review.",
     "notes": [
@@ -12190,8 +12182,7 @@
       "bonusRequiresQualified": 1,
       "dailyIndividualLimit": 3,
       "meetIndividualLimit": 6,
-      "bonusNoTime": false,
-      "closePercent": 3
+      "bonusNoTime": false
     },
     "reportNotice": "Regular-entry comparison: December 1, 2025–March 10, 2027. March 11–14 first-time qualifiers, late entries and bonus-to-qualified changes require manual review by March 14 at 11:59 p.m. Pacific. Bonus times must be in SWIMS. Para standards require separate classification review.",
     "notes": [

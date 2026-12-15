@@ -56,11 +56,13 @@ export function buildRecordsHallOfFame(
   board: Pick<PublicRecordBoard, "races" | "records">,
   program: RecordProgram,
   mastersGroup: MastersRecordGroup = "vs",
+  includeCollege = false,
 ): RecordsHallOfFame {
   const masters = program === "masters";
   const eligible = board.races.filter((race) => (masters
     ? mastersGroupIncludesTeam(mastersGroup, race.team)
-    : race.team === VELOCITY_TEAM_ID) && validPerformance(race));
+    : race.team === VELOCITY_TEAM_ID ||
+      (includeCollege && race.resultOrigin === "college")) && validPerformance(race));
   const byId = new Map(eligible.map((race) => [race.id, race]));
   const known = new Map<string, Holder>();
   const names = new Map<string, Set<string>>();

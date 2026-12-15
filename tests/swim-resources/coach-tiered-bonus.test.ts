@@ -60,7 +60,7 @@ describe("tiered meet bonuses", () => {
     expect(policy).toContain("1 qualifying event: up to 3 bonuses; 2 qualifying events: up to 2 bonuses; 3 qualifying events: up to 1 bonus");
     expect(policy).toContain("No bonuses for other qualifying-event counts");
     expect(policy).toContain("Counts use recorded qualifying events; entry selections are not tracked");
-    const text = formatAthleteReport(meet, assess(2), { refreshedAt: "2026-12-08T20:00:00Z", latestSwimDate: "2026-11-14", closePercent: 3 });
+    const text = formatAthleteReport(meet, assess(2));
     expect(text).toContain(policy);
     expect(text).toContain("BONUS OPTIONS (1)\nChoose up to 2");
     expect(text).not.toContain("Choose up to 3");

@@ -1,12 +1,16 @@
 import type { Race } from "@/features/swimming/domain/times";
 import { timesUrl } from "@/features/swimming/domain/times-query";
 import { loadTimes } from "./load-times";
+import { raceDateKey } from "./RaceDate";
 
-export type RaceHistoryQuery = {
-  athleteId: string;
-  event: string;
-  course: string;
-};
+export type RaceHistoryQuery =
+  | {
+      athleteId: string;
+      event: string;
+      course: string;
+      includeCollege?: boolean;
+    }
+  | { athleteId: string; course: "ALL" };
 
 export class IncompleteRaceHistoryError extends Error {
   constructor() {
@@ -16,7 +20,7 @@ export class IncompleteRaceHistoryError extends Error {
   }
 }
 
-/** Fetch every page before returning an event's history or calculating its trend. */
+/** A trend or a qualification report must use every page for the same athlete. */
 export async function loadRaceHistory(
   query: RaceHistoryQuery,
   signal: AbortSignal,
@@ -28,7 +32,7 @@ export async function loadRaceHistory(
   do {
     signal.throwIfAborted();
     const response = await loadTimes(
-      timesUrl("history", {
+      timesUrl("event" in query ? "history" : "meet_analysis", {
         ...query,
         sort: "oldest",
         offset: races.length,
@@ -52,8 +56,8 @@ export async function loadRaceHistory(
     for (const { race } of rows) {
       if (
         seen.has(race.id) ||
-        race.event !== query.event ||
-        race.event.startsWith("25_") ||
+        ("event" in query &&
+          (race.event !== query.event || race.event.startsWith("25_"))) ||
         race.athleteId !== query.athleteId ||
         (query.course !== "ALL" && race.course !== query.course)
       ) {
@@ -84,7 +88,7 @@ export function summarizeRaceCourse(races: Race[]) {
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const days = new Map<string, Race[]>();
   for (const race of timed) {
-    const key = race.date.slice(0, 10);
+    const key = raceDateKey(race);
     const swims = days.get(key) ?? [];
     swims.push(race);
     days.set(key, swims);
@@ -127,16 +131,4 @@ export function summarizeRaceCourse(races: Race[]) {
     improvementPercent:
       improvement !== null && first ? (improvement / first.time) * 100 : null,
   };
-}
-
-export function raceDateLabel(value: string) {
-  const date = new Date(`${value.slice(0, 10)}T12:00:00Z`);
-  return Number.isFinite(date.getTime())
-    ? date.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        timeZone: "UTC",
-      })
-    : "Date unavailable";
 }

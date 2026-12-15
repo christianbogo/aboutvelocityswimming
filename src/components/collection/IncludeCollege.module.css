@@ -1,0 +1,43 @@
+.toggle.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 8px 12px;
+  min-height: 42px;
+  color: var(--text-main);
+  font: 600 13px var(--font-body);
+  white-space: nowrap;
+  border-radius: 8px;
+  background: transparent;
+}
+
+.toggle span {
+  width: 34px;
+  padding: 3px;
+  background: var(--text-muted);
+  border-radius: 20px;
+}
+
+.toggle span::before {
+  content: "";
+  display: block;
+  height: 14px;
+  width: 14px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.toggle[aria-checked="true"] span {
+  background: var(--accent);
+}
+
+.toggle[aria-checked="true"] span::before {
+  transform: translateX(14px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toggle span::before {
+    transition: transform 140ms ease;
+  }
+}

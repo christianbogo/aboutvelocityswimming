@@ -2,6 +2,7 @@ import type { ToolsCapabilities } from "./tools-access";
 import {
   BarChart3,
   ClipboardList,
+  GraduationCap,
   Shield,
   ClipboardCheck,
   Timer,
@@ -49,6 +50,13 @@ export const toolDirectory = {
     href: timesViewPaths.rankings,
     homeHref: timesViewPaths.rankings,
     icon: BarChart3,
+  },
+  college: {
+    title: "College",
+    description: "Velocity swimmers, their college teams and individual times.",
+    href: "/tools/college",
+    homeHref: "/tools/college",
+    icon: GraduationCap,
   },
   admin: {
     title: "Admin",
