@@ -6,6 +6,7 @@ The website and tools share one Next.js app and Supabase project `hgsghjqefynhba
 - `/records` displays public club and Masters records from shared server caches. Course, age, and team filters run locally without further database queries. See [public records](docs/public-records.md) for refresh behavior.
 - `/tools/my-times` and `/tools/rankings` display eligible canonical data. Flagged and other excluded results remain stored. Time standards are public at `/standards`, under the main site's More menu.
 - `/tools/admin` is the separate staff Accounts & Roster and Workshare tool.
+- [Email](docs/email.md) at `/tools/email` is the owner's private campaign editor. Its optional Codex connection only prepares drafts for manual review and copying.
 
 Data management requires the verified owner account in both the API and database. Workshare staff permissions do not grant swimming-data management. Historical review URLs redirect to Data; collector tokens, approval queues, and prepared imports are retired.
 

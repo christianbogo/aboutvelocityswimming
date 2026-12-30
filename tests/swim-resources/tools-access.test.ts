@@ -12,11 +12,15 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@supabase/ssr", () => ({ createServerClient: mocks.createClient }));
 import { config, proxy } from "@/proxy";
+import { getAvailableTools } from "@/lib/tool-directory";
+import { getToolPages } from "@/lib/tool-pages";
 import {
   canAccessToolsPath,
   getToolsCapabilities,
   getToolsHome,
   getToolsSignInDestination,
+  isEmailOwner,
+  isToolsApi,
   isToolsAdmin,
 } from "@/lib/tools-access";
 
@@ -229,6 +233,7 @@ describe("scoped staff Admin access", () => {
       allTools: false,
       staff: true,
       coach: true,
+      emailOwner: false,
     });
     expect(canAccessToolsPath("/tools/admin", domainIdentity)).toBe(true);
     expect(canAccessToolsPath("/tools", domainIdentity)).toBe(true);
@@ -359,6 +364,7 @@ describe("scoped staff Admin access", () => {
       allTools: false,
       staff: true,
       coach: false,
+      emailOwner: false,
     });
     expect(getToolsHome(staffIdentity)).toBe("/tools");
     expect(getToolsSignInDestination(staffIdentity)).toBe("/tools");
@@ -383,6 +389,68 @@ describe("scoped staff Admin access", () => {
     expect(getToolsHome({ ...staffIdentity, email: admin.email })).toBe(
       "/tools",
     );
+  });
+});
+
+describe("private Email drafts", () => {
+  const owner = { email: admin.email.toUpperCase(), emailVerified: true, staff: false };
+  const paths = ["/tools/email", "/api/email", "/api/email/campaigns/example"];
+
+  it("shows a standalone Email page for the verified owner without a staff grant", () => {
+    const tools = getAvailableTools(getToolsCapabilities(owner));
+    expect(tools.find(([id]) => id === "email")?.[1]).toMatchObject({
+      title: "Email",
+      homeHref: "/tools/email",
+    });
+    expect(getToolPages("email")).toEqual([]);
+    expect(getToolsSignInDestination(owner, "/tools/email?campaign=1")).toBe("/tools/email?campaign=1");
+    for (const path of paths) expect(canAccessToolsPath(path, owner)).toBe(true);
+    expect(isEmailOwner(admin.email, false)).toBe(false);
+    expect(isToolsApi("/api/email-other")).toBe(false);
+  });
+
+  it.each([
+    { ...owner, emailVerified: false },
+    { ...staffIdentity, workshareStaff: true },
+    { ...staffIdentity, email: "coach@velocity-swimming.com" },
+    { ...staffIdentity, email: "christiancuttero2@gmail.com" },
+    { ...staffIdentity, email: "christiancutter02+alias@gmail.com" },
+  ])("hides Email and rejects deep links for %j", (user) => {
+    const tools = getAvailableTools(getToolsCapabilities(user));
+    expect(tools.map(([id]) => id)).not.toContain("email");
+    expect(getToolsSignInDestination(user, "/tools/email")).not.toBe("/tools/email");
+    for (const path of paths) expect(canAccessToolsPath(path, user)).toBe(false);
+  });
+
+  it.each(paths)("requires the owner's verified cookie session for %s, including prefetch", async (path) => {
+    expect(unstable_doesMiddlewareMatch({ config, nextConfig: {}, url: path })).toBe(true);
+    const req = request(path, {
+      rsc: "1",
+      "next-router-prefetch": "1",
+      authorization: "Bearer unrelated-token",
+    });
+    const api = path.startsWith("/api/");
+    expect((await proxy(req)).status).toBe(api ? 401 : 307);
+    mocks.getUser.mockResolvedValueOnce({ data: { user: null }, error: { name: "AuthRetryableFetchError" } });
+    expect((await proxy(req)).status).toBe(503);
+    mocks.rpc.mockResolvedValue({ data: true, error: null });
+    for (const user of [
+      { ...admin, is_anonymous: true },
+      { ...admin, email_confirmed_at: null },
+      { ...admin, email: "coach@velocity-swimming.com" },
+      { ...staffUser, user_metadata: { email: admin.email } },
+    ]) {
+      mocks.getUser.mockResolvedValue({ data: { user }, error: null });
+      const denied = await proxy(req);
+      expect(denied.status).toBe(api ? 403 : 307);
+      expect(denied.headers.get("cache-control")).toBe("private, no-store");
+    }
+    mocks.getUser.mockResolvedValue({ data: { user: admin }, error: null });
+    const allowed = await proxy(req);
+    expect(allowed.headers.get("x-middleware-next")).toBe("1");
+    expect(allowed.headers.get("cache-control")).toBe("private, no-store");
+    expect(mocks.getUser).toHaveBeenCalledWith();
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 });
 

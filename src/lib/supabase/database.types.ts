@@ -1773,6 +1773,20 @@ export type Database = {
         Args: { expected_version: string; ticket_id: string }
         Returns: Json
       }
+      email_connection: {
+        Args: { p_action: string; p_hash?: string }
+        Returns: Json
+      }
+      email_workspace: {
+        Args: {
+          p_action: string
+          p_id?: string
+          p_revision?: number
+          p_content?: Json
+          p_token?: string
+        }
+        Returns: Json
+      }
       export_records: {
         Args: { after_path?: string }
         Returns: {

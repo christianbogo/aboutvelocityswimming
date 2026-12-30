@@ -3,6 +3,7 @@ import {
   BarChart3,
   ClipboardList,
   GraduationCap,
+  Mail,
   Shield,
   ClipboardCheck,
   Timer,
@@ -84,6 +85,15 @@ export const toolDirectory = {
     icon: ClipboardList,
     adminOnly: true,
   },
+  email: {
+    title: "Email",
+    description:
+      "Write personalized drafts in batches and copy each email for review.",
+    href: "/tools/email",
+    homeHref: "/tools/email",
+    icon: Mail,
+    adminOnly: true,
+  },
 } as const satisfies Record<string, Tool>;
 
 export type ToolId = keyof typeof toolDirectory;
@@ -91,6 +101,7 @@ export type ToolId = keyof typeof toolDirectory;
 export function getAvailableTools(access: ToolsCapabilities) {
   const tools = Object.entries(toolDirectory) as [ToolId, Tool][];
   return tools.filter(([id, tool]) => {
+    if (id === "email") return access.emailOwner === true;
     if (id === "coach") return access.coach === true;
     if (id === "admin") return access.staff;
     if (tool.adminOnly) return access.allTools;

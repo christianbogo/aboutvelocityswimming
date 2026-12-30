@@ -9,6 +9,9 @@ import {
   isToolsPage,
   isCoach,
   isCoachPath,
+  isEmailOwner,
+  isEmailPath,
+  isTemporaryAuthError,
 } from "@/lib/tools-access";
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -67,8 +70,13 @@ export async function proxy(request: NextRequest) {
         data: { user },
         error,
       } = await client.auth.getUser();
+      if (isEmailPath(request.nextUrl.pathname) && isTemporaryAuthError(error)) return deny(503);
       if (error || !user) return deny(401);
       if (user.is_anonymous || !user.email_confirmed_at) return deny(403);
+      if (isEmailPath(request.nextUrl.pathname)) {
+        if (!isEmailOwner(user.email, true)) return deny(403);
+        return finish(response);
+      }
       if (isCoachPath(request.nextUrl.pathname)) {
         if (!isCoach(user.email, true)) return deny(403);
         return finish(response);
@@ -103,5 +111,6 @@ export const config = {
     "/api/times/:path*",
     "/api/masters/:path*",
     "/api/coach/:path*",
+    "/api/email/:path*",
   ],
 };

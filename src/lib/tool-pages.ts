@@ -20,8 +20,8 @@ export function getToolPages(tool: ToolId): ToolPage[] {
     case "college":
     case "admin":
     case "coach":
-      return [];
     case "data":
+    case "email":
       return [];
   }
 }

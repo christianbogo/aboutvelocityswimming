@@ -1,11 +1,18 @@
-// Draft tools are restricted to their owner; released tools accept verified accounts.
-export function isToolsAdmin(
-  email: string | null | undefined,
-  verified: boolean,
-) {
-  return (
-    verified && email?.trim().toLowerCase() === "christiancutter02@gmail.com"
-  );
+const ownerEmail = "christiancutter02@gmail.com";
+
+function isVerifiedOwner(email: string | null | undefined, verified: boolean) {
+  return verified && email?.trim().toLowerCase() === ownerEmail;
+}
+
+// Keep Email tied to one verified identity even if general admin access expands.
+export const isToolsAdmin = isVerifiedOwner;
+export const isEmailOwner = isVerifiedOwner;
+
+// An Auth outage should block access without telling a running editor to
+// dispose of unsaved work as if the session had been revoked.
+export function isTemporaryAuthError(error: { name: string; status?: number } | null) {
+  return error?.name === "AuthRetryableFetchError" || error?.status === 429 ||
+    (error?.status ?? 0) >= 500;
 }
 
 export function isToolsPage(pathname: string) {
@@ -14,14 +21,22 @@ export function isToolsPage(pathname: string) {
 
 export function isCoach(email: string | null | undefined, verified: boolean) {
   const normalized = email?.trim().toLowerCase() ?? "";
-  return verified && (normalized === "christiancutter02@gmail.com" ||
-    /^[^@\s]+@velocity-swimming\.com$/.test(normalized));
+  return (
+    verified &&
+    (normalized === ownerEmail || /^[^@\s]+@velocity-swimming\.com$/.test(normalized))
+  );
 }
 
 export function isToolsApi(pathname: string) {
-  return ["/api/data", "/api/attendance", "/api/workshare", "/api/times", "/api/masters", "/api/coach"].some(
-    (prefix) => pathname === prefix || pathname.startsWith(prefix + "/"),
-  );
+  return [
+    "/api/data",
+    "/api/attendance",
+    "/api/workshare",
+    "/api/times",
+    "/api/masters",
+    "/api/coach",
+    "/api/email",
+  ].some((prefix) => within(pathname, prefix));
 }
 
 export interface ToolsIdentity {
@@ -36,6 +51,7 @@ export interface ToolsCapabilities {
   allTools: boolean;
   staff: boolean;
   coach?: boolean;
+  emailOwner?: boolean;
 }
 
 export function getToolsCapabilities(
@@ -45,6 +61,7 @@ export function getToolsCapabilities(
     signedIn: Boolean(user?.email?.trim()) && user?.emailVerified === true,
     allTools: isToolsAdmin(user?.email, user?.emailVerified === true),
     coach: isCoach(user?.email, user?.emailVerified === true),
+    emailOwner: isEmailOwner(user?.email, user?.emailVerified === true),
     staff:
       user?.emailVerified === true &&
       (user.staff === true || user.workshareStaff === true),
@@ -57,6 +74,10 @@ function within(pathname: string, prefix: string) {
 
 export function isCoachPath(pathname: string) {
   return within(pathname, "/tools/coach") || within(pathname, "/api/coach");
+}
+
+export function isEmailPath(pathname: string) {
+  return within(pathname, "/tools/email") || within(pathname, "/api/email");
 }
 
 /** Admin endpoints use database-confirmed staff authority. */
@@ -97,6 +118,7 @@ export function canAccessToolsPath(
 ) {
   if (!isToolsPage(pathname) && !isToolsApi(pathname)) return false;
   const access = getToolsCapabilities(user);
+  if (isEmailPath(pathname)) return access.emailOwner === true;
   if (isCoachPath(pathname)) return access.coach === true;
   return (
     access.allTools ||
